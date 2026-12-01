@@ -28,7 +28,8 @@ const at = (key: string) => stateOf(quote, key);
 
 <style is:global>
   @layer wf-parts {
-    .wf-quote {
+    /* alone in its section it keeps the head's width; several sit on the grid's columns (WfGrid) */
+    .wf-section-body > .wf-quote {
       grid-column: 1 / span var(--wf-head-span);
     }
   }

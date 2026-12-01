@@ -39,13 +39,19 @@ function clearVisual(v: HTMLElement) {
   const words = v.querySelector("span");
   if (words) words.textContent = v.dataset.wfVisual ?? "";
 }
+/** A file of the site (« /wf/media/… ») from where the wireframes really are: under a proxy's path in OP System. */
+const rooted = (src: string) => {
+  if (!src.startsWith("/") || src.startsWith("//")) return src;
+  const at = location.pathname.lastIndexOf("/wf");
+  return at > 0 ? location.pathname.slice(0, at) + src : src;
+};
 function picture(v: HTMLElement, src: string) {
   const img = document.createElement("img");
   img.className = "wf-visual-media";
   img.alt = "";
   img.decoding = "async";
   img.loading = "lazy";
-  img.src = src;
+  img.src = rooted(src);
   v.prepend(img);
 }
 /** A Vimeo film's poster, asked of Vimeo once per visit. */
@@ -101,7 +107,7 @@ function fillVisual(v: HTMLElement) {
     film.muted = true;
     film.playsInline = true;
     film.preload = "metadata";
-    film.src = video;
+    film.src = rooted(video);
     v.prepend(film);
   }
   const play = document.createElement("button");
@@ -130,7 +136,7 @@ function playVisual(v: HTMLElement) {
     film.controls = true;
     film.autoplay = true;
     film.playsInline = true;
-    film.src = video;
+    film.src = rooted(video);
     v.prepend(film);
   }
 }
