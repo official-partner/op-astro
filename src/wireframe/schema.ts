@@ -163,7 +163,8 @@ export const page = z.looseObject({ items: z.array(section) });
 /* The map: src/data/wf/site.json */
 const navLink = z.object({ id, text: z.string(), to: to.optional(), pending: pending.optional() }).strict();
 export type NavLink = z.infer<typeof navLink>;
-const linkGroup = z.object({ id, label: z.string().optional(), links: z.array(navLink), pending: pending.optional() }).strict();
+/** a group of links; `span` its columns of the site's grid in the foot, on a computer (2 by default) */
+const linkGroup = z.object({ id, label: z.string().optional(), links: z.array(navLink), span: z.number().int().min(1).max(12).optional(), pending: pending.optional() }).strict();
 export const site = z
   .object({
     /** the wireframes' language: the interface words follow it */

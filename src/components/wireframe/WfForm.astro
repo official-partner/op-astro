@@ -16,11 +16,11 @@ interface Props {
   [attribute: string]: unknown;
 }
 
-const { fields, submit, source, ...rest } = Astro.props;
+const { fields, submit, source, class: className, ...rest } = Astro.props;
 const types = { text: "text", email: "email", phone: "tel", date: "text" } as const;
 ---
 
-<form class="wf-form" data-wf-form {...rest}>
+<form class:list={["wf-form", className]} data-wf-form {...rest}>
   <div class="wf-form-fields" data-op-list={source ? "fields" : undefined} data-op-source={source}>
     {
       fields.map((f) =>
@@ -62,10 +62,15 @@ const types = { text: "text", email: "email", phone: "tel", date: "text" } as co
       gap: var(--wf-space-6);
       min-width: 0;
     }
+    /* the fields on the columns of the area the form sits in (--wf-cols), a half field over --wf-half of them */
     .wf-form-fields {
+      --wf-half: var(--wf-cols, var(--wf-columns));
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--wf-space-4) var(--wf-grid-gap);
+      grid-template-columns: repeat(var(--wf-cols, var(--wf-columns)), minmax(0, 1fr));
+      gap: var(--wf-space-4) var(--wf-gutter);
+    }
+    .wf-form-fields > * {
+      grid-column: 1 / -1;
     }
     .wf-field {
       display: flex;
@@ -91,10 +96,15 @@ const types = { text: "text", email: "email", phone: "tel", date: "text" } as co
     }
     @media (width >= 48rem) {
       .wf-form-fields {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        --wf-half: 4;
       }
-      .wf-form-fields > :not(.is-half) {
-        grid-column: 1 / -1;
+      .wf-form-fields > .is-half {
+        grid-column: span var(--wf-half);
+      }
+    }
+    @media (width >= 64rem) {
+      .wf-form-fields {
+        --wf-half: 3;
       }
     }
   }

@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "about": "The wireframes' system (docs/wireframes.md): the same on every OP site, from the kit validated on OP · Canevas (boards K to R, Nov 30). npm run system writes src/styles/wireframe.css from it; a value lives here and nowhere else. A size is [at the phone, at the computer]; between the two it slides with the screen.",
   "scale": {
     "phone": 390,
@@ -137,13 +137,6 @@
     ]
   },
   "sizes": {
-    "page-pad": {
-      "value": [
-        16,
-        48
-      ],
-      "job": "the page's sides: the bar, every section, the foot"
-    },
     "section-space": {
       "value": [
         40,
@@ -158,33 +151,12 @@
       ],
       "job": "between a section's head and its content"
     },
-    "grid-gap": {
-      "value": [
-        12,
-        12
-      ],
-      "job": "between two columns"
-    },
     "row-gap": {
       "value": [
         24,
         32
       ],
       "job": "between two rows of cards"
-    },
-    "head-width": {
-      "value": [
-        600,
-        600
-      ],
-      "job": "the widest a section's head goes"
-    },
-    "label-width": {
-      "value": [
-        120,
-        210
-      ],
-      "job": "the label's column in a row"
     },
     "control": {
       "value": [
@@ -253,11 +225,31 @@
   "motion": {
     "fade": {
       "value": 250,
-      "job": "every fade: a page, the menu, the video view, a filter"
+      "job": "a fade inside a page: the menu, the video view, a filter"
+    },
+    "page-out": {
+      "value": 240,
+      "job": "a page leaving, before the next one shows"
+    },
+    "page-in": {
+      "value": 420,
+      "job": "the next page showing, once the last one has gone"
+    },
+    "back-out": {
+      "value": 360,
+      "job": "Close: the page leaving, slower"
+    },
+    "back-in": {
+      "value": 640,
+      "job": "Close: the page you left showing again, at the place you left it"
     },
     "ease": {
       "value": "cubic-bezier(0.23, 1, 0.32, 1)",
       "job": "OP's --ease-out, the same curve as the site's"
+    },
+    "ease-in": {
+      "value": "cubic-bezier(0.55, 0, 1, 0.45)",
+      "job": "OP's --ease-in: what leaves"
     }
   },
   "layers": {
@@ -267,6 +259,38 @@
   "decisions": [
     "2026-11-30, Sam: one family (Geist), four text styles, one light theme, grey and one orange. Values from the canvas kit (wireframes.css, boards K to R).",
     "2026-11-30, Sam (Q1): two marks only. The orange ground for lorem ipsum alone (state write); a dotted underline in the waiting orange for everything suggested (states proposed and decide).",
-    "2026-11-30, Sam: motion is fades only, --wf-fade; reduced motion turns them off."
-  ]
+    "2026-11-30, Sam: motion is fades only, --wf-fade; reduced motion turns them off.",
+    "2026-12-01, Sam: every part on the site's grid (its columns, margin and gutter, read from system/site.json), so the wireframe sits on the columns OP System's Grille draws. A page fades out then in, more visibly; Close fades slower and lands where you left, with no scroll seen."
+  ],
+  "grid": {
+    "from": "system/site.json, layout and scale: the site's own grid, the one OP System's Grille draws",
+    "columns": [
+      4,
+      8,
+      12
+    ],
+    "at": [
+      "48rem",
+      "64rem"
+    ],
+    "margin": [
+      16,
+      48
+    ],
+    "gutter": [
+      16,
+      32
+    ],
+    "head": [
+      4,
+      6,
+      6
+    ],
+    "label": [
+      2,
+      2,
+      2
+    ],
+    "job": "every part sits on the site's columns: a section's head spans `head` of them, a row's label `label`; the sides are the site's margin, the gaps its gutter"
+  }
 }

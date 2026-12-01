@@ -174,19 +174,23 @@ try {
       if (played) break;
     }
     if (!played) check("close", true, "no page with Close (nothing to play)");
-    // opened at its own address, Close goes home
+    // opened at its own address in a new tab, Close goes home (Close goes back to the last page of the tab: Dec 1, so
+    // each page is opened in a tab of its own, with nothing behind it)
     const own = closers.find((c) => c.wireframe.kind === "page");
     if (played && own) {
-      const fresh2 = await browser.newPage();
       for (const p of closers) {
+        const fresh2 = await browser.newPage();
         await fresh2.goto(`${server.base}${urlOf(p)}`);
-        if (!(await fresh2.locator("[data-wf-back]").count())) continue;
+        if (!(await fresh2.locator("[data-wf-back]").count())) {
+          await fresh2.close();
+          continue;
+        }
         await fresh2.locator("[data-wf-back]").first().click();
         await fresh2.waitForLoadState("load");
         check("close alone", new URL(fresh2.url()).pathname === "/wf/", `${urlOf(p)} opened alone › Close: ${new URL(fresh2.url()).pathname}`);
+        await fresh2.close();
         break;
       }
-      await fresh2.close();
     }
     await context.close();
   }

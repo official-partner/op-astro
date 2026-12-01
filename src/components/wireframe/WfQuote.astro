@@ -29,7 +29,7 @@ const at = (key: string) => stateOf(quote, key);
 <style is:global>
   @layer wf-parts {
     .wf-quote {
-      max-width: var(--wf-head-width);
+      grid-column: 1 / span var(--wf-head-span);
     }
   }
 </style>

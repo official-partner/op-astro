@@ -120,13 +120,28 @@ const cards = (s: Section): Card[] => ("items" in s && Array.isArray(s.items) ? 
         case "form":
           return (
             <WfSection section={s} level={level} {...item}>
-              <WfGrid columns={s.rows?.length ? 2 : 1}>
-                <WfForm fields={s.fields} submit={s.submit} source={marked ? `${source}#${s.id}.fields` : undefined} />
-                {s.rows?.length ? <WfRows rows={s.rows} {...inner(s, "rows")} /> : null}
-              </WfGrid>
+              <WfForm class="wf-split-main" fields={s.fields} submit={s.submit} source={marked ? `${source}#${s.id}.fields` : undefined} />
+              {s.rows?.length ? <WfRows class="wf-split-side" rows={s.rows} {...inner(s, "rows")} /> : null}
             </WfSection>
           );
       }
     })
   }
 </div>
+
+<style is:global>
+  @layer wf-parts {
+    /* a form and its facts side by side on a computer (Dec 1, Sam): the form over six columns, a column apart, the facts
+       over the five after it; each lays its own parts on those columns (--wf-cols) */
+    @media (width >= 64rem) {
+      .wf-section-body > .wf-split-main {
+        --wf-cols: 6;
+        grid-column: 1 / span 6;
+      }
+      .wf-section-body > .wf-split-side {
+        --wf-cols: 5;
+        grid-column: span 5 / -1;
+      }
+    }
+  }
+</style>

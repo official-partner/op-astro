@@ -50,11 +50,13 @@ const hasBody = Astro.slots.has("default");
 
 <style is:global>
   @layer wf-parts {
+    /* on the site's grid (Dec 1, Sam): its columns, the head over --wf-head-span of them, the content across */
     .wf-section {
-      display: flex;
-      flex-direction: column;
-      gap: var(--wf-head-gap);
-      margin-inline: var(--wf-page-pad);
+      display: grid;
+      grid-template-columns: repeat(var(--wf-columns), minmax(0, 1fr));
+      column-gap: var(--wf-gutter);
+      row-gap: var(--wf-head-gap);
+      margin-inline: var(--wf-margin);
       padding-block: var(--wf-section-space);
       border-top: var(--wf-line-width) solid var(--wf-hair);
     }
@@ -62,19 +64,24 @@ const hasBody = Astro.slots.has("default");
       border-top: 0;
     }
     .wf-section-head {
+      grid-column: 1 / span var(--wf-head-span);
       align-items: flex-start;
-    }
-    /* the head's words keep to its width; its buttons and filters may run longer */
-    .wf-section-head > :not(.wf-acts) {
-      max-width: var(--wf-head-width);
+      min-width: 0;
     }
     .wf-section-head > .wf-acts {
       margin-top: var(--wf-space-2);
     }
+    /* the content: the same columns, each part across them unless it says otherwise */
     .wf-section-body {
-      display: flex;
-      flex-direction: column;
-      gap: var(--wf-head-gap);
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(var(--wf-columns), minmax(0, 1fr));
+      column-gap: var(--wf-gutter);
+      row-gap: var(--wf-head-gap);
+      min-width: 0;
+    }
+    .wf-section-body > * {
+      grid-column: 1 / -1;
       min-width: 0;
     }
   }

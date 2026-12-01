@@ -334,7 +334,7 @@ export function generate(system, reset) {
 // [at the phone, at the computer]: a clamp() between the two widths of its "scale".
 const WF_FILE = "system/wireframe.json";
 const WF_SHEET = "src/styles/wireframe.css";
-export function generateWireframe(wf) {
+export function generateWireframe(wf, site = null) {
   const { phone = 390, computer = 1440 } = wf.scale ?? {};
   const rem = (px) => `${num(px / 16)}rem`;
   const size = (pair) => {
@@ -380,13 +380,41 @@ export function generateWireframe(wf) {
   w("  /* Sizes */");
   for (const [k, v] of Object.entries(wf.sizes ?? {})) w(`  --wf-${k}: ${size(valueOf(v))};`);
   w();
+  // the grid (Dec 1, Sam: « tout aligné avec la grille »): the site's own columns, margin and gutter (site.json layout,
+  // on the site's scale), so a wireframe sits on the columns OP System's Grille draws; wireframe.json's when the site
+  // has none. The names the Grille reads (--site-*) say the same.
+  const grid = wf.grid ?? {};
+  const layout = site?.layout ?? {};
+  const sMin = site?.scale?.min ?? 320, sMax = site?.scale?.max ?? 1440;
+  const siteSize = (pair) => {
+    const [a, b] = Array.isArray(pair) ? pair : [pair, pair];
+    if (a === b) return rem(a);
+    const slope = (b - a) / (sMax - sMin);
+    return `clamp(${rem(Math.min(a, b))}, ${rem(a - slope * sMin)} + ${num(slope * 100)}vw, ${rem(Math.max(a, b))})`;
+  };
+  const columns = Array.isArray(layout.columns) && layout.columns.length === 3 ? layout.columns : grid.columns ?? [4, 8, 12];
+  const spans = (key, at) => (Array.isArray(grid[key]) ? grid[key][at] : grid[key]) ?? null;
+  w("  /* The grid: the site's columns, margin and gutter (system/site.json), the Grille's */");
+  w(`  --wf-margin: ${siteSize(layout["site-margin"] ?? grid.margin ?? [16, 48])};`);
+  w(`  --wf-gutter: ${siteSize(layout["site-gutter"] ?? grid.gutter ?? [16, 32])};`);
+  w(`  --wf-columns: ${columns[0]};`);
+  w(`  --wf-head-span: ${spans("head", 0) ?? columns[0]};`);
+  w(`  --wf-label-span: ${spans("label", 0) ?? 2};`);
+  w(`  --wf-value-start: ${(spans("label", 0) ?? 2) + 1};`);
+  w("  --wf-page-pad: var(--wf-margin);");
+  w("  --site-margin: var(--wf-margin);");
+  w("  --site-gutter: var(--wf-gutter);");
+  w("  --site-columns: var(--wf-columns);");
+  w();
   w("  /* Radius */");
   for (const [k, v] of Object.entries(wf.radius ?? {})) w(`  --wf-radius-${k}: ${rem(valueOf(v))};`);
   w();
-  w("  /* Motion: one fade, on OP's out curve */");
+  w("  /* Motion: fades only, on OP's curves */");
   const motion = wf.motion ?? {};
   w(`  --wf-fade: ${num(valueOf(motion.fade) ?? 250)}ms;`);
+  for (const k of ["page-out", "page-in", "back-out", "back-in"]) if (motion[k]) w(`  --wf-${k}: ${num(valueOf(motion[k]))}ms;`);
   w(`  --wf-ease: ${valueOf(motion.ease) ?? "ease-out"};`);
+  if (motion["ease-in"]) w(`  --wf-ease-in: ${valueOf(motion["ease-in"])};`);
   w();
   w("  /* Layers */");
   for (const [k, v] of Object.entries(wf.layers ?? {})) w(`  --wf-layer-${k}: ${v};`);
@@ -402,6 +430,20 @@ export function generateWireframe(wf) {
   w("  }");
   w("}");
   w();
+  w("/* The grid's columns on a tablet and a computer (Lumos's Grid breakpoints, as base.css) */");
+  (grid.at ?? ["48rem", "64rem"]).forEach((at, i) => {
+    w(`@media (width >= ${at}) {`);
+    w("  :root {");
+    w(`    --wf-columns: ${columns[i + 1]};`);
+    if (spans("head", i + 1) !== null) w(`    --wf-head-span: ${spans("head", i + 1)};`);
+    if (spans("label", i + 1) !== null) {
+      w(`    --wf-label-span: ${spans("label", i + 1)};`);
+      w(`    --wf-value-start: ${spans("label", i + 1) + 1};`);
+    }
+    w("  }");
+    w("}");
+  });
+  w();
   w("/* A change of page: the browser's own cross-document fade (no router, no script); the bar holds still */");
   w("@view-transition {");
   w("  navigation: auto;");
@@ -411,12 +453,49 @@ export function generateWireframe(wf) {
   w("    navigation: none;");
   w("  }");
   w("}");
-  w("::view-transition-group(*),");
-  w("::view-transition-old(*),");
-  w("::view-transition-new(*) {");
-  w("  animation-duration: var(--wf-fade);");
-  w("  animation-timing-function: var(--wf-ease);");
-  w("}");
+  if (motion["page-out"] && motion["page-in"]) {
+    // the page leaves, then the next shows (not a cross-fade: one is gone before the other comes, Sam Dec 1: « qu'on le
+    // voie un peu plus »); Close, typed « wf-back » by the layout's script, slower
+    w("::view-transition-group(*) {");
+    w("  animation-duration: var(--wf-page-in);");
+    w("}");
+    w("::view-transition-old(root) {");
+    w("  animation: var(--wf-page-out) var(--wf-ease-in) both wf-page-out;");
+    w("}");
+    w("::view-transition-new(root) {");
+    w("  animation: var(--wf-page-in) var(--wf-ease) var(--wf-page-out) both wf-page-in;");
+    w("}");
+    w("html:active-view-transition-type(wf-back)::view-transition-old(root) {");
+    w("  animation-duration: var(--wf-back-out);");
+    w("}");
+    w("html:active-view-transition-type(wf-back)::view-transition-new(root) {");
+    w("  animation-duration: var(--wf-back-in);");
+    w("  animation-delay: var(--wf-back-out);");
+    w("}");
+    w("@keyframes wf-page-out {");
+    w("  to {");
+    w("    opacity: 0;");
+    w("  }");
+    w("}");
+    w("@keyframes wf-page-in {");
+    w("  from {");
+    w("    opacity: 0;");
+    w("  }");
+    w("}");
+    w("@media (prefers-reduced-motion: reduce) {");
+    w("  ::view-transition-old(root),");
+    w("  ::view-transition-new(root) {");
+    w("    animation: none;");
+    w("  }");
+    w("}");
+  } else {
+    w("::view-transition-group(*),");
+    w("::view-transition-old(*),");
+    w("::view-transition-new(*) {");
+    w("  animation-duration: var(--wf-fade);");
+    w("  animation-timing-function: var(--wf-ease);");
+    w("}");
+  }
   w();
   w("@layer wf-base {");
   w("  *,");
@@ -548,7 +627,13 @@ export function wireframeFromFiles(root) {
   } catch {
     return null;
   }
-  return generateWireframe(JSON.parse(text));
+  let site = null;
+  try {
+    site = JSON.parse(readFileSync(path.join(root, FILE), "utf8"));
+  } catch {
+    site = null;
+  }
+  return generateWireframe(JSON.parse(text), site);
 }
 
 // What the site's files give, or null when the site has no system file (a site made before it)

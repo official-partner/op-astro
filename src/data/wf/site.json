@@ -15,51 +15,114 @@
     "all": "Tout",
     "video": "Vidéo"
   },
-  "nav": { "button": { "text": "Démarrer un projet", "to": "/wf/contact" } },
-  "pages": [
-    { "id": "example", "path": "", "title": "Accueil" },
-    { "id": "example-b", "path": "accueil-b", "title": "Accueil, option B", "option": "example" },
-    { "id": "contact", "path": "contact", "title": "Contact", "bar": "close", "footer": false }
-  ],
-  "templates": [{ "id": "team-item", "collection": "team", "path": "equipe", "title": "{name}" }],
-  "cards": {
-    "team": { "visual": "Portrait", "shape": "tall", "name": "{name}", "quiet": "{role}", "to": "/wf/equipe/{slug}" }
+  "nav": {
+    "button": {
+      "text": "Démarrer un projet",
+      "to": "/wf/contact"
+    }
   },
+  "pages": [
+    {
+      "id": "example",
+      "path": "",
+      "title": "Accueil"
+    },
+    {
+      "id": "example-b",
+      "path": "accueil-b",
+      "title": "Accueil, option B",
+      "option": "example"
+    },
+    {
+      "id": "contact",
+      "path": "contact",
+      "title": "Contact",
+      "bar": "close",
+      "footer": false
+    }
+  ],
+  "templates": [],
+  "cards": {},
   "menu": {
     "groups": [
       {
         "id": "pages",
         "links": [
-          { "id": "accueil", "text": "Accueil", "to": "/wf/" },
-          { "id": "services", "text": "Services", "to": "/wf/#services" },
-          { "id": "equipe", "text": "Équipe", "to": "/wf/#equipe" },
-          { "id": "contact", "text": "Contact", "to": "/wf/contact" }
+          {
+            "id": "accueil",
+            "text": "Accueil",
+            "to": "/wf/"
+          },
+          {
+            "id": "services",
+            "text": "Services",
+            "to": "/wf/#services"
+          },
+          {
+            "id": "equipe",
+            "text": "Équipe",
+            "to": "/wf/#equipe"
+          },
+          {
+            "id": "contact",
+            "text": "Contact",
+            "to": "/wf/contact"
+          }
         ]
       }
     ],
     "line": [
-      { "id": "email", "text": "@email", "to": "@email" },
-      { "id": "phone", "text": "@phone", "to": "@phone" }
+      {
+        "id": "email",
+        "text": "@email",
+        "to": "@email"
+      },
+      {
+        "id": "phone",
+        "text": "@phone",
+        "to": "@phone"
+      }
     ]
   },
   "footer": {
-    "brand": ["@company"],
+    "brand": [
+      "@company"
+    ],
     "columns": [
       {
         "id": "pages",
         "label": "Pages",
         "links": [
-          { "id": "accueil", "text": "Accueil", "to": "/wf/" },
-          { "id": "contact", "text": "Contact", "to": "/wf/contact" }
+          {
+            "id": "accueil",
+            "text": "Accueil",
+            "to": "/wf/"
+          },
+          {
+            "id": "contact",
+            "text": "Contact",
+            "to": "/wf/contact"
+          }
         ]
       },
       {
         "id": "contact",
         "label": "Contact",
         "links": [
-          { "id": "email", "text": "@email", "to": "@email" },
-          { "id": "phone", "text": "@phone", "to": "@phone" },
-          { "id": "address", "text": "@address" }
+          {
+            "id": "email",
+            "text": "@email",
+            "to": "@email"
+          },
+          {
+            "id": "phone",
+            "text": "@phone",
+            "to": "@phone"
+          },
+          {
+            "id": "address",
+            "text": "@address"
+          }
         ]
       }
     ],

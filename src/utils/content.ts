@@ -19,12 +19,12 @@ import { PICTURE, rejected } from "./content-loader";
 /** A picture: a committed image, or one in OP's storage not committed yet (the staging only). */
 export type RemotePicture = { src: string; width?: number; height?: number };
 export type Picture = ImageMetadata | RemotePicture;
+/* an entry's data; a record when the site has no collection yet (the starter: Dec 1, its samples gone) */
+type EntryData<C extends CollectionKey> = CollectionEntry<C> extends { data: infer D } ? D : Record<string, unknown>;
 type Data<C extends CollectionKey> = {
-  [
-    K in keyof CollectionEntry<C>["data"]
-  ]: CollectionEntry<C>["data"][K] extends ImageMetadata | undefined
-    ? Picture | Extract<CollectionEntry<C>["data"][K], undefined>
-    : CollectionEntry<C>["data"][K];
+  [K in keyof EntryData<C>]: EntryData<C>[K] extends ImageMetadata | undefined
+    ? Picture | Extract<EntryData<C>[K], undefined>
+    : EntryData<C>[K];
 };
 export type Item<C extends CollectionKey> = { id: string; data: Data<C> };
 
@@ -133,7 +133,7 @@ async function files<C extends CollectionKey>(
   collection: C,
 ): Promise<Item<C>[]> {
   const entries = await getCollection(collection);
-  return entries.map((e) => ({ id: e.id, data: e.data as Data<C> }));
+  return (entries as { id: string; data: unknown }[]).map((e) => ({ id: e.id, data: e.data as Data<C> }));
 }
 
 /** A collection's visible items, in their `order` (then by id). */

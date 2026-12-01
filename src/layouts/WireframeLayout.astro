@@ -44,9 +44,73 @@ const { title, bar = "site", footer = true, kind = "page", id, option, template,
   data-wf-collection={template?.collection}
   data-wf-item={template?.item}
   data-wf-source={source}
+  data-wf-bar={bar}
 >
   <head>
     <BaseHead title={title} noindex />
+    <!--
+      Close lands where you left (Dec 1, Sam: « qu'on arrive au bon endroit… qu'on ne voie pas la fenêtre scroller »).
+      Each page keeps the place it is left at; a page that is not a short stop is Close's way back (wf-from). A page
+      reached by Close (wf-back) waits to be read whole before it shows (rel=expect), takes its place back before its
+      first frame, and fades as Close does (the view transition's type wf-back: wireframe.css). Before the page's
+      script, so nothing shows first at the top.
+    -->
+    <script is:inline>
+      (() => {
+        const at = (u) => `wf-at:${u}`;
+        const keep = () => {
+          try {
+            sessionStorage.setItem(at(location.href), String(Math.round(scrollY)));
+          } catch {}
+        };
+        addEventListener("pageswap", keep);
+        addEventListener("pagehide", keep);
+        let back = null;
+        try {
+          back = sessionStorage.getItem("wf-back");
+          sessionStorage.removeItem("wf-back");
+          if (document.documentElement.dataset.wfBar !== "close") sessionStorage.setItem("wf-from", location.href);
+        } catch {}
+        if (back !== location.href) return;
+        history.scrollRestoration = "manual";
+        const wait = document.createElement("link");
+        wait.rel = "expect";
+        wait.href = "#wf-end";
+        wait.setAttribute("blocking", "render");
+        document.head.append(wait);
+        let y = 0;
+        try {
+          y = Number(sessionStorage.getItem(at(location.href))) || 0;
+        } catch {}
+        const put = () => {
+          const root = document.documentElement;
+          root.style.scrollBehavior = "auto";
+          scrollTo(0, y);
+          root.style.scrollBehavior = "";
+        };
+        addEventListener(
+          "pagereveal",
+          (e) => {
+            put();
+            e.viewTransition?.types?.add("wf-back");
+          },
+          { once: true },
+        );
+        document.addEventListener("DOMContentLoaded", put, { once: true });
+        // once the type is in, the page has its height: the place again, unless the person moved since
+        let moved = false;
+        const still = () => {
+          moved = true;
+        };
+        for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(type, still, { once: true, passive: true });
+        document.fonts?.ready.then(() => {
+          if (!moved) put();
+        });
+        addEventListener("load", () => {
+          if (!moved) put();
+        }, { once: true });
+      })();
+    </script>
   </head>
   <body>
     <WfNav bar={bar} />
@@ -57,6 +121,7 @@ const { title, bar = "site", footer = true, kind = "page", id, option, template,
     {bar === "site" && <WfMenu />}
     <WfPlayer />
     <CopyCase />
+    <div id="wf-end" hidden></div>
     <script>
       import "@/components/wireframe/wf.ts";
     </script>

@@ -1,6 +1,6 @@
 ---
 /**
- * A grid of cards, tiles or numbers: one column on a phone, two on a tablet, `columns` on a computer. `tiles` (logos,
+ * A grid of cards, tiles or numbers on the site's columns: one a row on a phone, two on a tablet, `columns` on a computer. `tiles` (logos,
  * badges): two on a phone, three on a tablet, its rows as close as its columns when `logos`.
  */
 interface Props {
@@ -20,40 +20,52 @@ const { columns = 3, tiles = false, logos = false, class: className, ...rest } =
 
 <style is:global>
   @layer wf-parts {
+    /* cards on the site's columns (Dec 1, Sam: « aligné sur la grille »): each spans --wf-span of them; a phone one a
+       row (tiles two), a tablet two (tiles four), a computer `columns` a row. Five and seven do not divide twelve: six a
+       row, the rest on the next. --wf-cols is the columns of the area it sits in (a part of a row: WfSections) */
     .wf-grid {
+      --wf-span: var(--wf-cols, var(--wf-columns));
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--wf-row-gap) var(--wf-grid-gap);
+      grid-template-columns: repeat(var(--wf-cols, var(--wf-columns)), minmax(0, 1fr));
+      gap: var(--wf-row-gap) var(--wf-gutter);
+    }
+    .wf-grid > * {
+      grid-column: span var(--wf-span);
+      min-width: 0;
     }
     .wf-grid.is-tiles {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      --wf-span: 2;
     }
     .wf-grid.is-logos {
-      row-gap: var(--wf-grid-gap);
+      row-gap: var(--wf-gutter);
     }
     @media (width >= 48rem) {
       .wf-grid:where(:not(.is-1)) {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        --wf-span: 4;
       }
-      .wf-grid.is-tiles:where(:not(.is-1, .is-2)) {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      .wf-grid.is-tiles:where(:not(.is-1)) {
+        --wf-span: 2;
       }
     }
     @media (width >= 64rem) {
-      .wf-grid.is-3 {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      .wf-grid.is-1 {
+        --wf-span: 12;
       }
-      .wf-grid.is-4 {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+      .wf-grid.is-2 {
+        --wf-span: 6;
       }
-      .wf-grid.is-5 {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+      .wf-grid.is-3,
+      .wf-grid.is-tiles.is-3 {
+        --wf-span: 4;
       }
-      .wf-grid.is-6 {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+      .wf-grid.is-4,
+      .wf-grid.is-tiles.is-4 {
+        --wf-span: 3;
       }
+      .wf-grid.is-5,
+      .wf-grid.is-6,
       .wf-grid.is-7 {
-        grid-template-columns: repeat(7, minmax(0, 1fr));
+        --wf-span: 2;
       }
     }
   }

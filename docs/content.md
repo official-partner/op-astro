@@ -49,11 +49,10 @@ Read before adding or changing a collection, a field, a list the team edits on t
   but the name) inside `<When field="<field>" value={data.<field>} as="p" class="…">` (`src/components/system/When.astro`),
   which renders the element only when the value is there (a text not blank, a list not empty, a picture, a number, true)
   and marks it `data-op-when="<field>"` for OP's bridge; its `else` slot (marked `data-op-empty`) holds what shows in
-  its place, when the layout needs one (the initials of `CardTeam` without a photo). A list of items is marked
+  its place, when the layout needs one (a person's initials without a photo). A list of items is marked
   `data-op-list="<name>" data-op-source="astro:<name>"` and each item `data-op-item={id}` (op-system's `docs/bridge.md`, Lists).
-  `src/components/content/CardTeam.astro` on `src/pages/test-contenu.astro` is the sample: a new site keeps it as the
-  model, or removes the `team` collection, its files, its pictures, the card, the page and its entries in consts.ts and
-  op.config.json together.
+  The starter holds no sample collection since Dec 1, 2026 (Sam: the `team` collection, its card and the page
+  `test-contenu` were never used on a site and stayed behind): the first collection is the site's own.
 - The staging is live: Cloudflare's build of `review` (`WORKERS_CI_BRANCH`, or `OP_LIVE=1` by hand) renders every page
   but the 404 on demand in the Worker (`@astrojs/cloudflare` 14.3.4, pinned for Astro 7.3; `integrations/op-live.mjs`),
   and `getItems` reads OP's working copy of each collection (`src/live.config.ts`, made from content.config.ts's own
@@ -117,7 +116,7 @@ Read before adding or changing a collection, a field, a list the team edits on t
   entry stops the build and says which; a picture through `picture(path, file)`, optimised as any import. What is
   code stays code: a link built from another file, a component per kind, a default.
 - The page marks it: `{...listMarks("<name>", "src/data/<name>.json")}` on the list, `data-op-item={item.id}` on each
-  of its direct children (`data-op-min`, `data-op-max` as before). src/pages/test-contenu.astro has one.
+  of its direct children (`data-op-min`, `data-op-max` as before).
 - Why: OP System writes that file itself when someone copies, deletes or moves an item on the canvas (a commit
   « Edit: … (OP) » on review, a copy under the id `<id>-copy`): no request to Claude, no wait. A list written in a
   .ts file or in the page still works on the canvas, but each change waits for Claude. When a change touches such a

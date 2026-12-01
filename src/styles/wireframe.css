@@ -1,4 +1,4 @@
-/* The wireframes' system, version 1.0.0: written from system/wireframe.json by npm run system, never by hand.
+/* The wireframes' system, version 1.1.0: written from system/wireframe.json by npm run system, never by hand.
    Loaded by src/layouts/WireframeLayout.astro only: a wireframe never wears the site's look (docs/wireframes.md). */
 
 @font-face {
@@ -57,13 +57,9 @@
   --wf-space-9: clamp(3rem, 2.629rem + 1.524vw, 4rem);
 
   /* Sizes */
-  --wf-page-pad: clamp(1rem, 0.257rem + 3.048vw, 3rem);
   --wf-section-space: clamp(2.5rem, 1.943rem + 2.286vw, 4rem);
   --wf-head-gap: clamp(1.5rem, 1.129rem + 1.524vw, 2.5rem);
-  --wf-grid-gap: 0.75rem;
   --wf-row-gap: clamp(1.5rem, 1.314rem + 0.762vw, 2rem);
-  --wf-head-width: 37.5rem;
-  --wf-label-width: clamp(7.5rem, 5.411rem + 8.571vw, 13.125rem);
   --wf-control: clamp(1.875rem, 2.389rem + -0.571vw, 2.25rem);
   --wf-tile: 2.75rem;
   --wf-tag: 1.5rem;
@@ -72,14 +68,31 @@
   --wf-mark-width: 0.125rem;
   --wf-mark-offset: 0.25rem;
 
+  /* The grid: the site's columns, margin and gutter (system/site.json), the Grille's */
+  --wf-margin: clamp(1rem, 0.429rem + 2.857vw, 3rem);
+  --wf-gutter: clamp(1rem, 0.714rem + 1.429vw, 2rem);
+  --wf-columns: 4;
+  --wf-head-span: 4;
+  --wf-label-span: 2;
+  --wf-value-start: 3;
+  --wf-page-pad: var(--wf-margin);
+  --site-margin: var(--wf-margin);
+  --site-gutter: var(--wf-gutter);
+  --site-columns: var(--wf-columns);
+
   /* Radius */
   --wf-radius-box: 0.375rem;
   --wf-radius-round: 62.438rem;
   --wf-radius-tiny: 0.25rem;
 
-  /* Motion: one fade, on OP's out curve */
+  /* Motion: fades only, on OP's curves */
   --wf-fade: 250ms;
+  --wf-page-out: 240ms;
+  --wf-page-in: 420ms;
+  --wf-back-out: 360ms;
+  --wf-back-in: 640ms;
   --wf-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --wf-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 
   /* Layers */
   --wf-layer-nav: 2;
@@ -96,6 +109,24 @@
   }
 }
 
+/* The grid's columns on a tablet and a computer (Lumos's Grid breakpoints, as base.css) */
+@media (width >= 48rem) {
+  :root {
+    --wf-columns: 8;
+    --wf-head-span: 6;
+    --wf-label-span: 2;
+    --wf-value-start: 3;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --wf-columns: 12;
+    --wf-head-span: 6;
+    --wf-label-span: 2;
+    --wf-value-start: 3;
+  }
+}
+
 /* A change of page: the browser's own cross-document fade (no router, no script); the bar holds still */
 @view-transition {
   navigation: auto;
@@ -105,11 +136,37 @@
     navigation: none;
   }
 }
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
-  animation-duration: var(--wf-fade);
-  animation-timing-function: var(--wf-ease);
+::view-transition-group(*) {
+  animation-duration: var(--wf-page-in);
+}
+::view-transition-old(root) {
+  animation: var(--wf-page-out) var(--wf-ease-in) both wf-page-out;
+}
+::view-transition-new(root) {
+  animation: var(--wf-page-in) var(--wf-ease) var(--wf-page-out) both wf-page-in;
+}
+html:active-view-transition-type(wf-back)::view-transition-old(root) {
+  animation-duration: var(--wf-back-out);
+}
+html:active-view-transition-type(wf-back)::view-transition-new(root) {
+  animation-duration: var(--wf-back-in);
+  animation-delay: var(--wf-back-out);
+}
+@keyframes wf-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wf-page-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 @layer wf-base {

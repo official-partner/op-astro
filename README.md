@@ -58,8 +58,8 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   shape on every build), `<When>` for a field that may be empty (`src/components/system/When.astro`, `data-op-when`),
   `data-op-field` on each field's text. The staging (`review`) is rendered on demand by the Worker and reads OP's
   working copy of the collections, so a save shows on the page in about one round trip to OP; `main` stays static.
-  How it works, the Worker's two secrets and the checks: docs/content.md. A sample: the `team` collection,
-  `src/components/content/CardTeam.astro` and the page `test-contenu` (under Système). A collection only for items
+  How it works, the Worker's two secrets and the checks: docs/content.md. The starter has no collection and no
+  sample (Dec 1, 2026, Sam: never used on a site, they stayed behind); docs/content.md shows each pattern. A collection only for items
   with a page of their own or the same items on several pages (Oct 28, 2026, Sam); every other list is a block of its
   page, marked for Modifier (docs/content.md).
 - `wrangler.jsonc`: an assets-only Worker on Cloudflare, its workers.dev address, and a preview address for every

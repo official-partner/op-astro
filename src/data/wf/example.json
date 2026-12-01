@@ -4,10 +4,19 @@
       "id": "ouverture",
       "type": "opening",
       "title": "Des meubles faits pour durer, dessinés avec vous.",
-      "text": ["Un atelier de six personnes à Montréal. On dessine, on fabrique et on livre, du premier croquis à la dernière vis."],
-      "buttons": [{ "text": "Démarrer un projet", "to": "/wf/contact" }],
+      "text": [
+        "Un atelier de six personnes à Montréal. On dessine, on fabrique et on livre, du premier croquis à la dernière vis."
+      ],
+      "buttons": [
+        {
+          "text": "Démarrer un projet",
+          "to": "/wf/contact"
+        }
+      ],
       "visual": "Vidéo de l’atelier",
-      "pending": { "title": "proposed" }
+      "pending": {
+        "title": "proposed"
+      }
     },
     {
       "id": "services",
@@ -15,9 +24,45 @@
       "title": "Services",
       "columns": 3,
       "items": [
-        { "id": "sur-mesure", "label": "01", "name": "Sur mesure", "quiet": "Une pièce dessinée pour votre espace.", "button": { "text": "Voir", "to": "#sur-mesure", "line": true } },
-        { "id": "restauration", "label": "02", "name": "Restauration", "quiet": "Lorem ipsum dolor sit amet, consectetur.", "button": { "text": "Voir", "to": "#restauration", "line": true }, "pending": { "quiet": "write" } },
-        { "id": "commercial", "label": "03", "name": "Commercial", "quiet": "Comptoirs, bibliothèques et présentoirs.", "button": { "text": "Voir", "to": "#commercial", "line": true }, "pending": { "name": "decide" } }
+        {
+          "id": "sur-mesure",
+          "label": "01",
+          "name": "Sur mesure",
+          "quiet": "Une pièce dessinée pour votre espace.",
+          "button": {
+            "text": "Voir",
+            "to": "#sur-mesure",
+            "line": true
+          }
+        },
+        {
+          "id": "restauration",
+          "label": "02",
+          "name": "Restauration",
+          "quiet": "Lorem ipsum dolor sit amet, consectetur.",
+          "button": {
+            "text": "Voir",
+            "to": "#restauration",
+            "line": true
+          },
+          "pending": {
+            "quiet": "write"
+          }
+        },
+        {
+          "id": "commercial",
+          "label": "03",
+          "name": "Commercial",
+          "quiet": "Comptoirs, bibliothèques et présentoirs.",
+          "button": {
+            "text": "Voir",
+            "to": "#commercial",
+            "line": true
+          },
+          "pending": {
+            "name": "decide"
+          }
+        }
       ]
     },
     {
@@ -25,11 +70,42 @@
       "type": "work",
       "label": "01 · Sur mesure",
       "title": "Une pièce dessinée pour votre espace.",
-      "text": ["On prend les mesures chez vous, on dessine, puis on fabrique à l’atelier."],
-      "buttons": [{ "text": "Parlons de votre projet", "to": "/wf/contact?service=sur-mesure", "line": true }],
+      "text": [
+        "On prend les mesures chez vous, on dessine, puis on fabrique à l’atelier."
+      ],
+      "buttons": [
+        {
+          "text": "Parlons de votre projet",
+          "to": "/wf/contact?service=sur-mesure",
+          "line": true
+        }
+      ],
       "items": [
-        { "id": "table-erable", "visual": "Visuel", "name": "Table en érable", "sub": "Salle à manger", "text": "Une table de douze couverts, en érable du Québec.", "link": { "text": "Voir le projet", "to": "/wf/#sur-mesure" } },
-        { "id": "bibliotheque", "visual": "Visuel", "name": "Bibliothèque", "sub": "Salon", "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do.", "link": { "text": "Voir le projet", "to": "/wf/#sur-mesure" }, "pending": { "text": "write" } }
+        {
+          "id": "table-erable",
+          "visual": "Visuel",
+          "name": "Table en érable",
+          "sub": "Salle à manger",
+          "text": "Une table de douze couverts, en érable du Québec.",
+          "link": {
+            "text": "Voir le projet",
+            "to": "/wf/#sur-mesure"
+          }
+        },
+        {
+          "id": "bibliotheque",
+          "visual": "Visuel",
+          "name": "Bibliothèque",
+          "sub": "Salon",
+          "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do.",
+          "link": {
+            "text": "Voir le projet",
+            "to": "/wf/#sur-mesure"
+          },
+          "pending": {
+            "text": "write"
+          }
+        }
       ]
     },
     {
@@ -37,22 +113,63 @@
       "type": "text",
       "label": "02 · Restauration",
       "title": "Lorem ipsum dolor sit amet.",
-      "text": ["Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation."],
-      "pending": { "title": "write", "text.0": "write" }
+      "text": [
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation."
+      ],
+      "pending": {
+        "title": "write",
+        "text.0": "write"
+      }
     },
     {
       "id": "commercial",
       "type": "text",
       "label": "03 · Commercial",
       "title": "Comptoirs, bibliothèques et présentoirs.",
-      "text": ["Pour les boutiques, les cafés et les bureaux qui veulent du bois massif."]
+      "text": [
+        "Pour les boutiques, les cafés et les bureaux qui veulent du bois massif."
+      ]
     },
     {
       "id": "equipe",
       "type": "people",
       "label": "Équipe",
       "title": "Les gens de l’atelier",
-      "list": "equipe-test"
+      "items": [
+        {
+          "id": "lea",
+          "visual": "Portrait",
+          "shape": "tall",
+          "name": "Léa Tremblay",
+          "quiet": "Direction",
+          "pending": {
+            "name": "write",
+            "quiet": "proposed"
+          }
+        },
+        {
+          "id": "marc",
+          "visual": "Portrait",
+          "shape": "tall",
+          "name": "Marc Gagnon",
+          "quiet": "Ébénisterie",
+          "pending": {
+            "name": "write",
+            "quiet": "proposed"
+          }
+        },
+        {
+          "id": "sophie",
+          "visual": "Portrait",
+          "shape": "tall",
+          "name": "Sophie Roy",
+          "quiet": "Finition",
+          "pending": {
+            "name": "write",
+            "quiet": "proposed"
+          }
+        }
+      ]
     },
     {
       "id": "contact",
@@ -60,12 +177,27 @@
       "label": "Contact",
       "title": "@email",
       "buttons": [
-        { "text": "Copier le courriel", "copy": "@email" },
-        { "text": "Ouvrir dans le courriel", "to": "@email", "line": true }
+        {
+          "text": "Copier le courriel",
+          "copy": "@email"
+        },
+        {
+          "text": "Ouvrir dans le courriel",
+          "to": "@email",
+          "line": true
+        }
       ],
       "rows": [
-        { "id": "phone", "label": "Téléphone", "value": "@phone" },
-        { "id": "address", "label": "Adresse", "value": "@address" }
+        {
+          "id": "phone",
+          "label": "Téléphone",
+          "value": "@phone"
+        },
+        {
+          "id": "address",
+          "label": "Adresse",
+          "value": "@address"
+        }
       ]
     }
   ]

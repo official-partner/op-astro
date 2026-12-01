@@ -35,10 +35,20 @@ kit's values, boards K to R of OP · Canevas, Nov 30). Each size has two ends, a
 
 - Tokens: `--wf-ground`, `--wf-ink`, `--wf-quiet`, `--wf-line`, `--wf-hair`, `--wf-fill`, `--wf-pending` (the lorem's
   orange ground), `--wf-proposed` (the dotted underline's orange); `--wf-font`; `--wf-{title,body,strong,small}-{size,
-  line,weight}`; `--wf-space-1` to `-9`; `--wf-page-pad`, `--wf-section-space`, `--wf-head-gap`, `--wf-grid-gap`,
-  `--wf-row-gap`, `--wf-head-width`, `--wf-label-width`, `--wf-control` (36 on a phone, 30 on a computer), `--wf-tile`,
-  `--wf-tag`, `--wf-visual-full`, `--wf-line-width`, `--wf-mark-width`, `--wf-mark-offset`; `--wf-radius-box`,
-  `-round`, `-tiny`; `--wf-fade` (250 ms), `--wf-ease`; `--wf-layer-nav`, `--wf-layer-dialog`; `--wf-nav-height`.
+  line,weight}`; `--wf-space-1` to `-9`; `--wf-section-space`, `--wf-head-gap`, `--wf-row-gap`, `--wf-control` (36 on
+  a phone, 30 on a computer), `--wf-tile`, `--wf-tag`, `--wf-visual-full`, `--wf-line-width`, `--wf-mark-width`,
+  `--wf-mark-offset`; `--wf-radius-box`, `-round`, `-tiny`; `--wf-fade` (250 ms, inside a page), `--wf-page-out`,
+  `--wf-page-in`, `--wf-back-out`, `--wf-back-in`, `--wf-ease`, `--wf-ease-in`; `--wf-layer-nav`, `--wf-layer-dialog`;
+  `--wf-nav-height`.
+- The grid (Dec 1, Sam: « tout aligné avec la grille »): the site's own, read from system/site.json (`layout`:
+  columns, margin and gutter, on the site's `scale`), so a wireframe sits on the columns OP System's Grille draws.
+  `--wf-columns` (4, 8, 12 at Lumos's 48rem and 64rem), `--wf-margin` (the page's sides; `--wf-page-pad` says the same),
+  `--wf-gutter`, `--wf-head-span` (a section's head: 4, 6, 6 columns), `--wf-label-span` and `--wf-value-start` (a
+  row's label: 2 columns), and the Grille's own names `--site-columns`, `--site-margin`, `--site-gutter`. Every part
+  places itself on those columns: a section and its content, the cards (`--wf-span`: one a row on a phone, two on a
+  tablet, `columns` a row on a computer; 5 and 7 go six a row), a row's label and value, a form's fields, the foot's
+  groups (`span` in the map's footer, 2 by default; the brand over what is left). A part inside a part of the row says
+  its columns (`--wf-cols`): a form over six with its facts over the five at the end, a column apart.
 - Classes of the sheet: `.wf-text-title`, `.wf-text-body`, `.wf-text-strong`, `.wf-text-small` (the only type),
   `.wf-quiet`, `.wf-stack` (a column, close together), `.wf-acts` (a row of buttons or words), the marks
   `.wf-proposed`, `.wf-decide`, `.wf-write`, and `.wf-sr` (for a screen reader only).
@@ -202,23 +212,28 @@ wireframe, in the same collection the site will read, and carry their own `pendi
 
 ## Motion and paths
 
-One movement, the fade (`--wf-fade`, on `--wf-ease`); the care goes to the paths. The browser's own scroll, no Lenis.
+One movement, the fade; the care goes to the paths. The browser's own scroll, no Lenis.
 
 - A change of page: the browser's cross-document transitions (`@view-transition { navigation: auto; }` in
-  wireframe.css). No router, no script: each page is a real page, back brings back its scroll by itself, a new page
-  opens at its top. The bar holds still (`view-transition-name: wf-nav`). A browser without them changes page with no
-  fade; nothing breaks.
+  wireframe.css). No router: each page is a real page, back brings back its scroll by itself, a new page opens at its
+  top. The page fades out, then the next fades in (`--wf-page-out` on `--wf-ease-in`, then `--wf-page-in`; Dec 1, Sam:
+  « qu'on le voie un peu plus »), not a cross-fade. The bar holds still (`view-transition-name: wf-nav`). A browser
+  without them changes page with no fade; nothing breaks.
 - The menu and the video view: full-screen `<dialog>`s written once in the layout. The page stays under them: closing
   (Close, Escape) leaves you where you were, the focus back on what opened them; the page does not scroll behind them.
   They fade in and out in CSS (`@starting-style`, `allow-discrete`).
 - A link to a section lands it under the bar (`scroll-margin-top: var(--wf-nav-height)` on every `[id]` of the page);
   smooth only when motion is welcome.
 - A menu link to the page you are on closes the menu and goes to its section (wf.ts).
-- Close on a page with `bar: "close"` goes back to the exact place you came from (`history.back()`), the home when the
-  page was opened from its own address.
+- Close on a page with `bar: "close"` goes back to the last page of the tab that was not a short stop, at the place it
+  was left, with no scroll seen (Dec 1, Sam): WireframeLayout's head script keeps each page's place as it is left
+  (`pageswap`, `pagehide`) and the last such page (`wf-from`, sessionStorage); the page reached by Close waits to be
+  read whole (`rel=expect` on `#wf-end`), takes its place back before its first frame and again once its type is in,
+  and fades slower (the view transition's type `wf-back`: `--wf-back-out`, `--wf-back-in`). The home when nothing is
+  behind. A whole address, not /wf/ alone: in OP System's frame the pages sit under the proxy's path.
 - A filter keeps what carries its group (`data-wf-group`, a section's `group` or a card's `groups`), in a fade
   (`startViewTransition`, where there is one), the address keeps it (`?group=`), a reload reads it again.
-- Less motion asked: `--wf-fade` is 0, no cross-document fade, no smooth scroll (one rule each in wireframe.css).
+- Less motion asked: `--wf-fade` is 0, no page fade, no smooth scroll (one rule each in wireframe.css).
 - `wf.ts` runs in `onPage`, as every script of the starter. The site's finishing touches (op.config.json `loader`,
   `transition`, `smoothScroll`) never apply to the wireframes.
 

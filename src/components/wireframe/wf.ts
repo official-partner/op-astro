@@ -2,7 +2,7 @@
    real page with its own fade (@view-transition in wireframe.css), back restores the scroll by itself, the menu and
    the video view are <dialog>s (Escape closes them, the focus comes back). What is left:
    - the menu: open, close, and a link to the page you are on closes it and goes to its section;
-   - Close (data-wf-back): back to the exact place you came from, the home when nothing of the wireframes is behind;
+   - Close (data-wf-back): back to the last page, at the place it was left (WireframeLayout's head script), else the home;
    - the filters: keep what carries the chosen group, the address keeps it (?group=), read again at load;
    - the video view: filled from the card that plays it;
    - a copy of a fact; a form that sends nothing; a choice picked from the address (?service=events). */
@@ -43,18 +43,23 @@ onPage((signal) => {
       return;
     }
 
-    // Close: back where you came from, when it is a page of these wireframes
+    // Close: back to the last page that was not a short stop, at the place it was left (the layout's head script keeps
+    // both and puts it back before the page shows); its own link (the home) when there is none. A page's address,
+    // whole: in OP System's frame the wireframes sit under the proxy's path, where /wf/ alone does not lead
     const back = at.closest<HTMLAnchorElement>("[data-wf-back]");
     if (back) {
-      let from: URL | null = null;
+      let from = "";
       try {
-        from = document.referrer ? new URL(document.referrer) : null;
+        from = sessionStorage.getItem("wf-from") ?? "";
       } catch {
-        from = null;
+        from = "";
       }
-      if (from && from.origin === location.origin && from.pathname.startsWith("/wf") && history.length > 1) {
+      if (from && from !== location.href) {
         e.preventDefault();
-        history.back();
+        try {
+          sessionStorage.setItem("wf-back", from);
+        } catch {}
+        location.href = from;
       }
       return;
     }
