@@ -32,14 +32,14 @@ const Tag = bar === "site" || bar === "close" ? "header" : "div";
       {bar === "close" && <WfButton button={{ text: words.close, to: "back", line: true }} />}
       {
         bar === "menu" && (
-          <button type="button" class="wf-button wf-text-strong is-line" data-wf-menu-close>
+          <button type="button" class="wf-button wf-text-strong is-line" data-wf-menu-close autofocus>
             {words.close}
           </button>
         )
       }
       {
         bar === "player" && (
-          <button type="button" class="wf-button wf-text-strong is-line" data-wf-player-close>
+          <button type="button" class="wf-button wf-text-strong is-line" data-wf-player-close autofocus>
             {words.close}
           </button>
         )

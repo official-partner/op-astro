@@ -63,6 +63,9 @@ const hasBody = Astro.slots.has("default");
     }
     .wf-section-head {
       align-items: flex-start;
+    }
+    /* the head's words keep to its width; its buttons and filters may run longer */
+    .wf-section-head > :not(.wf-acts) {
       max-width: var(--wf-head-width);
     }
     .wf-section-head > .wf-acts {

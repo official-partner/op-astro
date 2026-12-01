@@ -32,10 +32,10 @@ const { columns = 3, tiles = false, logos = false, class: className, ...rest } =
       row-gap: var(--wf-grid-gap);
     }
     @media (width >= 48rem) {
-      .wf-grid:not(.is-1) {
+      .wf-grid:where(:not(.is-1)) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .wf-grid.is-tiles:not(.is-1, .is-2) {
+      .wf-grid.is-tiles:where(:not(.is-1, .is-2)) {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }

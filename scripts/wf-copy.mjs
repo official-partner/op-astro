@@ -21,9 +21,11 @@ const KIT = ["Logo", "Menu", "Close", "Fermer", "Send", "Envoyer", "All", "Tout"
   "Back to", "Retour à", "Phone", "Téléphone", "Email", "Courriel", "Address", "Adresse", "Contact", "Copy email",
   "Copier le courriel", "Open in mail app", "Ouvrir dans le courriel", "See the case study", "See all", "Take me there",
   "Voir", "Name", "Nom", "Company", "Entreprise", "Credits", "Crédits", "Services", "More", "Follow", "Work", "About",
-  "Home", "Accueil", "Pages", "Instagram", "LinkedIn", "Vimeo", "Facebook", "YouTube", "TikTok"];
+  "Home", "Accueil", "Pages", "Badge", "Logo", "Instagram", "LinkedIn", "Vimeo", "Facebook", "YouTube", "TikTok"];
 const project = read("PROJECT.md");
-const own = (/^#+ *Wireframes: interface words\s*\n([\s\S]*?)(?=\n#+ |\n*$)/m.exec(project)?.[1] ?? "")
+const ownAt = project.search(/^#+ *Wireframes: interface words\s*$/m);
+const ownPart = ownAt < 0 ? "" : project.slice(ownAt).split("\n").slice(1).join("\n").split(/^#+ /m)[0];
+const own = ownPart
   .split(/\n|,/).map((w) => w.replace(/^[-*\s]+|[`«»]/g, "").trim()).filter(Boolean);
 const words = new Set([...KIT, ...Object.values(m.words ?? {}), ...own].map((w) => norm(w)));
 
@@ -45,7 +47,7 @@ const files = (dir) => {
   return readdirSync(at, { recursive: true }).map((f) => path.join(dir, String(f))).filter((f) => /\.(md|txt)$/.test(f) && !/README\.md$/.test(f));
 };
 const sources = files("review/copy");
-const corpus = norm(sources.map(read).join("\n").replace(/[*_#>`]/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"));
+const corpus = norm(sources.map(read).join("\n").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1"));
 const found = (text) => {
   const t = norm(text).replace(/^"|"$/g, "");
   if (!t || /^[\d\s.,:·/+%-]+$/.test(t)) return "a number";

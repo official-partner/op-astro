@@ -34,27 +34,31 @@ export function pages() {
 }
 
 // keys that hold no words of the page: addresses, ids, kinds, a picture's place, mappings
-const NOT_WORDS = new Set(["id", "type", "to", "byTo", "shape", "group", "groups", "list", "kind", "columns", "logos", "half", "hidden", "copy", "pending", "neighbours", "card", "option", "path", "collection", "lang", "visual", "film", "reel", "order", "visible", "draft", "slug", "service", "current"]);
+const NOT_WORDS = new Set(["id", "type", "to", "byTo", "shape", "group", "list", "kind", "columns", "logos", "half", "hidden", "copy", "pending", "neighbours", "card", "option", "path", "collection", "lang", "visual", "film", "reel", "order", "visible", "draft", "slug", "service", "current"]);
 
 /** Every text of a value, as [{ where, key, text, state }]: `state` from the `pending` of the object that holds it
  *  (its key, or key.n in a list). `skip` leaves keys out (a section's team name). */
-export function texts(value, where = "", holder = null, key = "", out = []) {
+export function texts(value, where = "", holder = null, key = "", out = [], root = undefined) {
+  // a collection's item keeps its rows' states in its own `pending` (`credits.2.value`): the root's, by the path
+  if (root === undefined) root = (value && typeof value === "object" && !Array.isArray(value) && value.pending) || {};
   if (typeof value === "string") {
-    out.push({ where, key, text: value, state: holder?.pending?.[key] });
+    out.push({ where, key, text: value, state: holder?.pending?.[key] ?? root[where] });
     return out;
   }
   if (Array.isArray(value)) {
     value.forEach((v, i) => {
-      if (typeof v === "string") out.push({ where: `${where}.${i}`, key: `${key}.${i}`, text: v, state: holder?.pending?.[`${key}.${i}`] });
-      else texts(v, `${where}.${i}`, null, "", out);
+      if (typeof v === "string") out.push({ where: `${where}.${i}`, key: `${key}.${i}`, text: v, state: holder?.pending?.[`${key}.${i}`] ?? root[`${where}.${i}`] });
+      else texts(v, `${where}.${i}`, null, "", out, root);
     });
     return out;
   }
   if (value && typeof value === "object") {
     for (const [k, v] of Object.entries(value)) {
-      if (NOT_WORDS.has(k)) continue;
+      // a key that names no words is skipped when it holds none (a grid's `columns`, never the foot's columns of links)
+      if (NOT_WORDS.has(k) && (["pending", "card", "neighbours"].includes(k) || typeof v !== "object" || v === null || (Array.isArray(v) && v.every((x) => typeof x !== "object")))) continue;
+      if (k === "groups" && Array.isArray(v) && v.every((x) => typeof x === "string")) continue; // a card's filter groups
       if (k === "name" && value.type) continue; // a section's own name is the team's, never on the page
-      texts(v, where ? `${where}.${k}` : k, value, k, out);
+      texts(v, where ? `${where}.${k}` : k, value, k, out, root);
     }
   }
   return out;

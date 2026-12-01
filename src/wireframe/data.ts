@@ -85,7 +85,8 @@ const LISTS = new Set(["index", "work", "people", "tiles", "quotes", "stats", "t
 /** A section with nothing in it is left out (a project with no numbers has no numbers section). */
 function shown(s: Section): boolean {
   if (s.hidden) return false;
-  if (LISTS.has(s.type) && "items" in s && Array.isArray(s.items) && !s.items.length && !("list" in s && s.list)) return false;
+  const rows = "rows" in s && Array.isArray(s.rows) && s.rows.length > 0;
+  if (LISTS.has(s.type) && "items" in s && Array.isArray(s.items) && !s.items.length && !("list" in s && s.list) && !rows) return false;
   if (s.type === "details" && !s.rows.length) return false;
   if (["opening", "text"].includes(s.type) && !s.title && !s.text?.length && !("visual" in s && s.visual) && !s.label) return false;
   return true;
@@ -115,10 +116,36 @@ async function ready(raw: Record<string, unknown>[], file: string, ctx: Record<s
     if (typeof s0.items === "string" && Array.isArray(s.items) && s.card) {
       s.items = cardsOf(s.items, s.card as Record<string, unknown>, local);
     }
+    // an item's own rows given whole (« "rows": "{credits}" »): each row's state from the item's `pending`
+    // (`credits.2.value`), so a cell still to write shows it
+    for (const key of ["items", "rows"]) {
+      const whole = typeof s0[key] === "string" ? /^\{([a-zA-Z0-9_]+)\}$/.exec(s0[key] as string) : null;
+      const own = (local.pending ?? {}) as Record<string, string>;
+      if (whole && Array.isArray(s[key]) && !(key === "items" && s.card))
+        s[key] = (s[key] as Record<string, unknown>[]).map((row, n) => {
+          const states = Object.fromEntries(
+            Object.entries(own).filter(([k]) => k.startsWith(`${whole[1]}.${n}.`)).map(([k, v]) => [k.slice(`${whole[1]}.${n}.`.length), v]),
+          );
+          return Object.keys(states).length ? { ...row, pending: { ...((row.pending as object) ?? {}), ...states } } : row;
+        });
+    }
     if (typeof s.list === "string") s.items = await cardsFromList(s, local, self);
     delete s.card;
-    // a pager's card with no neighbour (an item alone) goes
-    if (s.type === "pager" && Array.isArray(s.items)) s.items = (s.items as Record<string, unknown>[]).filter((c) => c.name);
+    // what a template's item leaves empty goes: a row with no value, a quote with no words, a pager's card with no
+    // neighbour (an item alone), a card with nothing in it
+    const keep: Record<string, (x: Record<string, unknown>) => boolean> = {
+      quotes: (x) => !!x.quote,
+      stats: (x) => !!x.value && !!x.label,
+      tiles: (x) => !!x.text,
+      tags: (x) => !!x.text,
+      pager: (x) => !!x.name,
+    };
+    // a list a template's item does not have (a project with no numbers) is an empty list: the section goes below
+    if (LISTS.has(String(s.type)) && !Array.isArray(s.items) && typeof s.list !== "string") s.items = [];
+    if (s.type === "details" && !Array.isArray(s.rows)) s.rows = [];
+    const filled = (x: Record<string, unknown>) => !!(x.name || x.text || x.visual || x.label || x.quiet);
+    if (Array.isArray(s.items)) s.items = (s.items as Record<string, unknown>[]).filter(keep[String(s.type)] ?? filled);
+    if (Array.isArray(s.rows)) s.rows = (s.rows as Record<string, unknown>[]).filter((r) => r.label && r.value);
     const parsed = sectionSchema.safeParse(s);
     if (!parsed.success) throw new Error(said(`${file}: items.${i}`, parsed.error));
     if (shown(parsed.data)) out.push(parsed.data);
