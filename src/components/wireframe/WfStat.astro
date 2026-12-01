@@ -1,0 +1,28 @@
+---
+/** A number and what it counts. */
+import type { Stat } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  stat: Stat;
+  [attribute: string]: unknown;
+}
+
+const { stat, ...rest } = Astro.props;
+---
+
+<div class="wf-stat" {...rest}>
+  <WfText text={stat.value} state={stateOf(stat, "value")} class="wf-text-title" />
+  <WfText text={stat.label} state={stateOf(stat, "label")} class="wf-quiet" />
+</div>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-stat {
+      display: flex;
+      flex-direction: column;
+      gap: var(--wf-space-1);
+    }
+  }
+</style>

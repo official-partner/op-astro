@@ -21,6 +21,10 @@
     "measure": "node scripts/measure.mjs",
     "widths": "node scripts/widths.mjs",
     "compare": "node scripts/compare.mjs",
+    "wf-copy": "node scripts/wf-copy.mjs",
+    "wf-links": "node scripts/wf-links.mjs",
+    "wf-flow": "node scripts/wf-flow.mjs",
+    "wf-pending": "node scripts/wf-pending.mjs",
     "test:rules": "node --test scripts/list-rule.test.mjs"
   },
   "dependencies": {

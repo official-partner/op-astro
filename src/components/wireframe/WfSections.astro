@@ -1,0 +1,132 @@
+---
+/**
+ * A page's sections, one branch per type (docs/wireframes.md, The types). Marks every list for OP's Edit: the sections
+ * of the page's file (`data-op-source` its file), the cards of a section kept in it (`<file>#<section id>.items`), a
+ * collection's items by their rule (`ruleMarks`), each item `data-op-item`. A template's page fills its sections from
+ * its item, so its lists are the item's and carry no mark.
+ */
+import type { Section, Card } from "@/wireframe/schema";
+import { ruleMarks } from "@/utils/lists";
+import WfSection from "./WfSection.astro";
+import WfVisual from "./WfVisual.astro";
+import WfGrid from "./WfGrid.astro";
+import WfCard from "./WfCard.astro";
+import WfTile from "./WfTile.astro";
+import WfQuote from "./WfQuote.astro";
+import WfRows from "./WfRows.astro";
+import WfStat from "./WfStat.astro";
+import WfTags from "./WfTags.astro";
+import WfPager from "./WfPager.astro";
+import WfForm from "./WfForm.astro";
+
+interface Props {
+  sections: Section[];
+  /** the file the sections are written in (src/data/wf/<page>.json); none on the kit */
+  source?: string;
+  /** a template's page: its texts come from its item */
+  template?: boolean;
+}
+
+const { sections, source, template = false } = Astro.props;
+const marked = !!source && !template;
+/** where a list inside a section is written: `<file>#<section id>.<key>` */
+const inner = (s: Section, key: string) =>
+  marked ? { "data-op-list": `${s.id}-${key}`, "data-op-source": `${source}#${s.id}.${key}` } : {};
+/** the marks of a section's cards: its rule's, or its file's */
+const cardMarks = (s: Section) => ("list" in s && s.list && !template ? ruleMarks(s.list) : "list" in s && s.list ? {} : inner(s, "items"));
+const cards = (s: Section): Card[] => ("items" in s && Array.isArray(s.items) ? (s.items as Card[]) : []);
+---
+
+<div class="wf-sections" data-op-list={marked ? "sections" : undefined} data-op-source={marked ? source : undefined}>
+  {
+    sections.map((s, i) => {
+      const level = i === 0 ? 1 : 2;
+      const item = { "data-op-item": s.id, "data-op-kind": s.type };
+      switch (s.type) {
+        case "opening":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              {s.visual && <WfVisual text={s.visual} shape={s.shape ?? "full"} />}
+            </WfSection>
+          );
+        case "text":
+          return <WfSection section={s} level={level} {...item} />;
+        case "index":
+        case "work":
+        case "people":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              <WfGrid columns={s.columns ?? (s.type === "people" ? 4 : 3)} {...cardMarks(s)}>
+                {cards(s).map((c) => (
+                  <WfCard card={c} box={s.type === "index"} data-op-item={c.id} />
+                ))}
+              </WfGrid>
+            </WfSection>
+          );
+        case "tiles":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              <WfGrid columns={s.columns ?? 6} tiles logos={s.logos} {...inner(s, "items")}>
+                {s.items.map((t) => (
+                  <WfTile tile={t} data-op-item={t.id} />
+                ))}
+              </WfGrid>
+            </WfSection>
+          );
+        case "quotes":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              {s.items.length === 1 ? (
+                <WfQuote quote={s.items[0]} large data-op-item={s.items[0].id} />
+              ) : (
+                <WfGrid columns={s.columns ?? 3} {...inner(s, "items")}>
+                  {s.items.map((q) => (
+                    <WfQuote quote={q} data-op-item={q.id} />
+                  ))}
+                </WfGrid>
+              )}
+            </WfSection>
+          );
+        case "contact":
+        case "details":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              {s.rows?.length ? <WfRows rows={s.rows} {...inner(s, "rows")} /> : null}
+            </WfSection>
+          );
+        case "pager":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              <WfPager items={s.items} {...inner(s, "items")} />
+            </WfSection>
+          );
+        case "stats":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              <WfGrid columns={s.columns ?? 3} {...inner(s, "items")}>
+                {s.items.map((st) => (
+                  <WfStat stat={st} data-op-item={st.id} />
+                ))}
+              </WfGrid>
+              {s.rows?.length ? <WfRows rows={s.rows} {...inner(s, "rows")} /> : null}
+            </WfSection>
+          );
+        case "tags":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              <WfTags tags={s.items} {...inner(s, "items")} />
+            </WfSection>
+          );
+        case "form":
+          return (
+            <WfSection section={s} level={level} {...item}>
+              <WfGrid columns={s.rows?.length ? 2 : 1}>
+                <WfForm fields={s.fields} submit={s.submit} source={marked ? `${source}#${s.id}.fields` : undefined} />
+                {s.rows?.length ? <WfRows rows={s.rows} {...inner(s, "rows")} /> : null}
+              </WfGrid>
+            </WfSection>
+          );
+      }
+    })
+  }
+</div>

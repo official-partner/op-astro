@@ -2,6 +2,26 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-01, Sam (Nov 30, the plan « Wireframes OP : système et plan de dev », phase 1, carte blanche for the night):
+  the wireframe kit is in the starter, for every site (docs/wireframes.md). Wireframes are real pages under /wf/,
+  built by one route (`src/pages/wf/[...page].astro`) from data (`src/data/wf/<page>.json`, the map
+  `src/data/wf/site.json`), styled only by `src/styles/wireframe.css`, written by `npm run system` from
+  `system/wireframe.json` (version 1.0.0, the canvas kit's values: Geist, four text styles, grey and one orange).
+  19 parts in `src/components/wireframe/`, 13 section types (`src/wireframe/schema.ts`), two marks (the dotted
+  `proposed`/`decide`, the orange ground of `write` alone: Q1), `pending` a map field -> state on the object that
+  holds it, options as pages grouped in the map, a collection's template filled from its item (`{field}`), the menu and
+  the video view as full-screen dialogs, fades only (cross-document view transitions, off with less motion), one
+  script (`wf.ts`, in onPage). Never live: noindex, out of the sitemap, no /wf/ page on main once it is live
+  (`__OP_WIREFRAMES__`), dist/wf removed there, `npm run rules` refuses a link from the site to /wf/ (wf-link) and a
+  value typed in a wireframe's file (wf-value). site.json marks each /wf/ page with `wireframe` (`kind` page, item or
+  kit; `template`, `collection`, `item` for a template's item; `pending` counts) and adds `wireframes` (base, version,
+  order, templates, shared pending). Four checks: wf-copy, wf-links, wf-flow, wf-pending.
+  Decided by Claude on the way (Sam asleep): the cards of a section are a list inside the page's file
+  (`<file>#<section id>.items`, the bridge's « list inside an item »), never a file per section; the kit page is
+  served by the same route (`/wf/kit`), so the live site never builds it; a fact (email, phone, address) is written
+  once in the map's `facts` and named `@email` elsewhere; the anchor offset is on the sections (`scroll-margin-top`),
+  not the page, since a scroll padding made a keyboard focus in the sticky bar scroll the page (found by wf-flow).
+
 - 2026-11-12, Sam (20:06, « GO! lance ca! », the rest of the starter's update he had approved in the review of the
   process): the system is one file. `system/site.json` holds every value and where it comes from, `npm run system`
   writes `src/styles/base.css` from it (system/README.md), and `npm run rules` fails on a base.css that is not what

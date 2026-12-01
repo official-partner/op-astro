@@ -1,0 +1,64 @@
+---
+/**
+ * The wireframes' layout (docs/wireframes.md): wireframe.css only, never the site's base.css nor its theme, so a
+ * wireframe never wears the site's look. Out of search engines. The bar, the page, the foot; the menu and the video
+ * view written once, as <dialog>s. A page change fades on the browser's own transitions (wireframe.css); the site's
+ * finishing touches (loading screen, transitions, smooth scroll) never apply here. The page says what it is to OP's
+ * build (data-wf-*: integrations/op-system.mjs writes it in site.json).
+ */
+import "@/styles/wireframe.css";
+import BaseHead from "@/components/utility/BaseHead.astro";
+import CopyCase from "@/components/system/CopyCase.astro";
+import WfNav from "@/components/wireframe/WfNav.astro";
+import WfMenu from "@/components/wireframe/WfMenu.astro";
+import WfFooter from "@/components/wireframe/WfFooter.astro";
+import WfPlayer from "@/components/wireframe/WfPlayer.astro";
+import { site } from "@/wireframe/data";
+
+interface Props {
+  title: string;
+  /** the site's bar (logo, button, Menu) or Logo and Close, for a short stop (Contact) */
+  bar?: "site" | "close";
+  footer?: boolean;
+  /** what the page is: a page of the map, a template's item, the kit */
+  kind?: "page" | "item" | "kit";
+  /** its data file's id (the template's, for an item) */
+  id?: string;
+  /** the page it is an option of */
+  option?: string;
+  template?: { id: string; collection: string; item: string };
+  /** the file its sections are written in */
+  source?: string;
+}
+
+const { title, bar = "site", footer = true, kind = "page", id, option, template, source } = Astro.props;
+---
+
+<!doctype html>
+<html
+  lang={site.lang}
+  data-wf-kind={kind}
+  data-wf-id={id}
+  data-wf-option={option}
+  data-wf-template={template?.id}
+  data-wf-collection={template?.collection}
+  data-wf-item={template?.item}
+  data-wf-source={source}
+>
+  <head>
+    <BaseHead title={title} noindex />
+  </head>
+  <body>
+    <WfNav bar={bar} />
+    <main id="wf-main" class="wf-main" tabindex="-1">
+      <slot />
+    </main>
+    {footer && <WfFooter />}
+    {bar === "site" && <WfMenu />}
+    <WfPlayer />
+    <CopyCase />
+    <script>
+      import "@/components/wireframe/wf.ts";
+    </script>
+  </body>
+</html>

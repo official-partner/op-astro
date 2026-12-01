@@ -1,0 +1,18 @@
+{
+  "items": [
+    {
+      "id": "ouverture",
+      "type": "opening",
+      "title": "Un atelier de six personnes, du croquis à la livraison.",
+      "buttons": [{ "text": "Démarrer un projet", "to": "/wf/contact" }],
+      "visual": "Photo de l’équipe",
+      "pending": { "title": "proposed" }
+    },
+    {
+      "id": "equipe",
+      "type": "people",
+      "title": "Les gens de l’atelier",
+      "list": "equipe-test"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+---
+/** A quote, who said it and their role. Alone in its section it reads at the title's size. */
+import type { Quote } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  quote: Quote;
+  large?: boolean;
+  [attribute: string]: unknown;
+}
+
+const { quote, large = false, ...rest } = Astro.props;
+const at = (key: string) => stateOf(quote, key);
+---
+
+<figure class="wf-quote wf-stack" {...rest}>
+  <WfText as="blockquote" text={quote.quote} state={at("quote")} class={large ? "wf-text-title" : undefined} />
+  {
+    (quote.name || quote.role) && (
+      <figcaption class="wf-card-meta">
+        <WfText text={quote.name} state={at("name")} class={large ? "wf-quiet" : "wf-text-strong"} />
+        <WfText text={quote.role} state={at("role")} class={large ? "wf-quiet" : "wf-text-small"} />
+      </figcaption>
+    )
+  }
+</figure>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-quote {
+      max-width: var(--wf-head-width);
+    }
+  }
+</style>

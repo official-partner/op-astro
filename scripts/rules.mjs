@@ -30,6 +30,11 @@
 //   no-sample       every component of content/ and section/ has its sample on the components page
 //   system-file     src/styles/base.css is what system/site.json gives (npm run system): never edited by hand
 //   caps-typed      the site's words in their own case: two words or more typed in capitals are text-transform's job
+//   wf-value        a wireframe's file (src/components/wireframe, WireframeLayout, src/pages/wf, src/wireframe) types
+//                   no px, colour or duration, and reads only the wireframes' tokens (--wf-*): system/wireframe.json
+//                   holds every value (docs/wireframes.md)
+//   wf-link         the site never links to its wireframes (/wf/): they are the team's and the client's, never the
+//                   live site's
 //
 // A failure the team accepts lives in review/data/rules-baseline.json with its reason: it is listed as known and
 // never stops a build. The list only shrinks: `--accept` on a site with debt, then the health review takes them out.
@@ -43,7 +48,7 @@ import {
 } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { fromFiles } from "./system.mjs";
+import { fromFiles, wireframeFromFiles } from "./system.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BASELINE = "review/data/rules-baseline.json";
@@ -509,6 +514,44 @@ export function checkRules(root, { all = false } = {}) {
       );
   } catch (error) {
     fail("system-file", "system/site.json", "", error.message.slice(0, 160));
+  }
+
+  // the wireframes' sheet is what system/wireframe.json gives
+  try {
+    const given = wireframeFromFiles(root);
+    if (given !== null && given !== read(path.join(root, "src/styles/wireframe.css")))
+      fail("system-file", "src/styles/wireframe.css", "", "is not what system/wireframe.json gives: the change goes in the system file, then npm run system");
+  } catch (error) {
+    fail("system-file", "system/wireframe.json", "", error.message.slice(0, 160));
+  }
+
+  // wf-value and wf-link (Nov 30, docs/wireframes.md): a wireframe's values are its system's only; the site never
+  // points to its wireframes
+  const WF_FILES = ["src/components/wireframe", "src/pages/wf", "src/wireframe"].flatMap((d) =>
+    walk(path.join(root, d), (x) => /\.(astro|ts|css)$/.test(x)),
+  );
+  const wfLayout = path.join(root, "src/layouts/WireframeLayout.astro");
+  if (exists(wfLayout)) WF_FILES.push(wfLayout);
+  for (const f of WF_FILES) {
+    const text = read(f);
+    const css = [stylesOf(f, text), ...[...text.matchAll(/\sstyle\s*=\s*("[^"]*"|'[^']*'|\{`[^`]*`\})/g)].map((m) => m[1])].join("\n")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    const raw = [];
+    if (/#[0-9a-f]{3,8}\b/i.test(css) || /\b(rgba?|hsla?|oklch|oklab|lab|lch|color-mix)\(/.test(css)) raw.push("a colour");
+    if ((css.match(/(?<![\w.-])-?(\d*\.)?\d+px\b/g) || []).some((x) => parseFloat(x) !== 0)) raw.push("a px");
+    if ((css.match(/(?<![\w.-])(\d*\.)?\d+m?s\b/g) || []).some((x) => parseFloat(x) !== 0)) raw.push("a duration");
+    if (raw.length) fail("wf-value", rel(f), "", `${raw.join(", ")} typed: a value of system/wireframe.json, as a --wf- token`);
+    const foreign = [...new Set([...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]).filter((v) => !/^--(wf-|_)/.test(v)))];
+    if (foreign.length) fail("wf-value", rel(f), "", `reads ${foreign.slice(0, 4).join(", ")}: a wireframe reads its own tokens (--wf-*), never the site's`);
+  }
+  const siteFiles = [
+    ...walk(path.join(root, "src/pages"), (x) => /\.(astro|md|mdx|ts)$/.test(x)).filter((x) => !rel(x).startsWith("src/pages/wf/")),
+    ...walk(path.join(root, "src/components"), (x) => x.endsWith(".astro")).filter((x) => !rel(x).startsWith("src/components/wireframe/")),
+    ...walk(path.join(root, "src/layouts"), (x) => x.endsWith(".astro")).filter((x) => x !== wfLayout),
+  ];
+  for (const f of siteFiles) {
+    const m = read(f).match(/(?:href|to)\s*=\s*["'{`]+\/wf(?:\/|["'`?#])/);
+    if (m) fail("wf-link", rel(f), "", `a link to the wireframes (${m[0].slice(0, 40)}): the site never points to /wf/`);
   }
 
   // caps-typed (Sam, Nov 22, C2): the site's words keep their own case in the sources; capitals are the text style's

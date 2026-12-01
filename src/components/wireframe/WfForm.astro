@@ -1,0 +1,101 @@
+---
+/**
+ * A form, as the site will ask it: its fields (a choice among a few, a text, an email, a date, a longer text) and its
+ * button. It sends nothing yet: a wireframe shows what is asked. A choice's option is picked from the address
+ * (`?<field id>=<option id>`: a service's button arrives with that service chosen).
+ */
+import type { Field } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  fields: Field[];
+  submit: string;
+  /** where Edit writes the fields' list */
+  source?: string;
+  [attribute: string]: unknown;
+}
+
+const { fields, submit, source, ...rest } = Astro.props;
+const types = { text: "text", email: "email", phone: "tel", date: "text" } as const;
+---
+
+<form class="wf-form" data-wf-form {...rest}>
+  <div class="wf-form-fields" data-op-list={source ? "fields" : undefined} data-op-source={source}>
+    {
+      fields.map((f) =>
+        f.kind === "choice" ? (
+          <div class="wf-field" role="radiogroup" aria-labelledby={`wf-field-${f.id}`} data-op-item={f.id}>
+            <WfText id={`wf-field-${f.id}`} class="wf-text-small" text={f.label} state={stateOf(f, "label")} />
+            <div class="wf-tags">
+              {(f.options ?? []).map((o) => (
+                <label class="wf-tag wf-text-small">
+                  <input class="wf-sr" type="radio" name={f.id} value={o.id} />
+                  <WfText text={o.text} state={stateOf(o, "text")} />
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <label class:list={["wf-field", f.half && "is-half"]} data-op-item={f.id}>
+            <WfText class="wf-text-small" text={f.label} state={stateOf(f, "label")} />
+            {f.kind === "area" ? (
+              <textarea class="wf-box is-area" name={f.id} rows="4" />
+            ) : (
+              <input class="wf-box" name={f.id} type={types[f.kind]} />
+            )}
+          </label>
+        ),
+      )
+    }
+  </div>
+  <div class="wf-acts">
+    <button type="submit" class="wf-button wf-text-strong">{submit}</button>
+  </div>
+</form>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--wf-space-6);
+      min-width: 0;
+    }
+    .wf-form-fields {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--wf-space-4) var(--wf-grid-gap);
+    }
+    .wf-field {
+      display: flex;
+      flex-direction: column;
+      gap: var(--wf-space-2);
+      min-width: 0;
+    }
+    .wf-box {
+      min-height: var(--wf-tile);
+      padding: 0 var(--wf-space-3);
+      border: 0;
+      border-radius: var(--wf-radius-box);
+      background: var(--wf-ground);
+      box-shadow: inset 0 0 0 var(--wf-line-width) var(--wf-line);
+    }
+    .wf-box.is-area {
+      min-height: calc(var(--wf-tile) * 2.5);
+      padding-block: var(--wf-space-3);
+      resize: vertical;
+    }
+    .wf-field .wf-tag {
+      cursor: pointer;
+    }
+    @media (width >= 48rem) {
+      .wf-form-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .wf-form-fields > :not(.is-half) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+</style>

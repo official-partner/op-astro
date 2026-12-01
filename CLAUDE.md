@@ -30,7 +30,7 @@ cover. How to build with Lumos: AGENTS.md, below.
   op-web-system (starting a site, building a page, changing the system), op-global-classes (the first component, a
   look seen a second time), op-corrections (any change asked on a built site), op-design-direction (a direction, a
   new page), op-motion (anything that moves), op-site-js (a script), op-critique (before the team sees work; a new
-  page gets its critique pass first).
+  page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected).
 
 ## Branches: review, then live
 - `main` is the live site. Cloudflare builds and deploys it on every push: never push work to `main` directly.
@@ -101,6 +101,7 @@ cover. How to build with Lumos: AGENTS.md, below.
 | A key, a header | docs/security.md |
 | The shots and the four checks, in detail | docs/checks.md |
 | The system file | system/README.md |
+| The wireframes (/wf/): a page, a template, the map, the kit, a correction on one | docs/wireframes.md, and OP's skill op-wireframes (`get_skill`) |
 | The design as data, the target, the accepted failures | review/README.md |
 
 ## Lumos

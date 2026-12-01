@@ -1,0 +1,63 @@
+---
+/**
+ * A button: full (the default) or outlined (`line`). It goes to a page, a section or a fact (`to`), goes back where
+ * you came from (`to: "back"`, Close), or copies a fact (`copy: "@email"`). Without either it is a button that does
+ * nothing yet.
+ */
+import type { Button } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { fact, href, stateOf } from "@/wireframe/fill";
+import { facts } from "@/wireframe/data";
+
+interface Props {
+  button: Button;
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { button, class: className, ...rest } = Astro.props;
+const classes = ["wf-button", "wf-text-strong", button.line && "is-line", className];
+const state = stateOf(button, "text");
+---
+
+{
+  button.copy ? (
+    <button type="button" class:list={classes} data-wf-copy={fact(button.copy, facts)} {...rest}>
+      <WfText text={button.text} state={state} />
+    </button>
+  ) : button.to ? (
+    <a class:list={classes} href={href(button.to, facts)} data-wf-back={button.to === "back" ? "" : undefined} {...rest}>
+      <WfText text={button.text} state={state} />
+    </a>
+  ) : (
+    <button type="button" class:list={classes} {...rest}>
+      <WfText text={button.text} state={state} />
+    </button>
+  )
+}
+
+<style is:global>
+  @layer wf-parts {
+    .wf-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--wf-space-2);
+      min-height: var(--wf-control);
+      padding: 0 var(--wf-space-3);
+      border-radius: var(--wf-radius-round);
+      background: var(--wf-ink);
+      color: var(--wf-ground);
+      white-space: nowrap;
+      transition: opacity var(--wf-fade) var(--wf-ease);
+    }
+    .wf-button.is-line {
+      background: transparent;
+      color: var(--wf-ink);
+      box-shadow: inset 0 0 0 var(--wf-line-width) var(--wf-ink);
+    }
+    .wf-button:hover {
+      opacity: 0.8;
+    }
+  }
+</style>

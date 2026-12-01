@@ -1,7 +1,8 @@
 // The site's system, written from one file (Official Partner, Nov 12, 2026; from the generators written for Tranter on
 // Nov 10 and for Curveball on Nov 11, one per site until now).
 //
-//   npm run system              writes src/styles/base.css from system/site.json
+//   npm run system              writes src/styles/base.css from system/site.json (and src/styles/wireframe.css from
+//                               system/wireframe.json, the wireframes' system: docs/wireframes.md)
 //   npm run system -- --check   says whether base.css is what the system file gives, and exits 1 when it is not
 //
 // system/site.json holds the values and where they come from; system/reset.css is the reset every site keeps.
@@ -327,6 +328,229 @@ export function generate(system, reset) {
   return `${out.join("\n")}\n`;
 }
 
+// ------------------------------------------------------------------ the wireframes' system (Nov 30; docs/wireframes.md)
+// system/wireframe.json holds the wireframes' values, the same on every OP site; src/styles/wireframe.css is written
+// from it, as base.css is from site.json. Only WireframeLayout.astro loads it, never a page of the site. A size is
+// [at the phone, at the computer]: a clamp() between the two widths of its "scale".
+const WF_FILE = "system/wireframe.json";
+const WF_SHEET = "src/styles/wireframe.css";
+export function generateWireframe(wf) {
+  const { phone = 390, computer = 1440 } = wf.scale ?? {};
+  const rem = (px) => `${num(px / 16)}rem`;
+  const size = (pair) => {
+    const [a, b] = Array.isArray(pair) ? pair : [pair, pair];
+    if (a === b) return rem(a);
+    const slope = (b - a) / (computer - phone);
+    const base = a - slope * phone;
+    return `clamp(${rem(Math.min(a, b))}, ${rem(base)} + ${num(slope * 100)}vw, ${rem(Math.max(a, b))})`;
+  };
+  const out = [];
+  const w = (line = "") => out.push(line);
+  w(`/* The wireframes' system, version ${wf.version ?? "0"}: written from ${WF_FILE} by npm run system, never by hand.`);
+  w("   Loaded by src/layouts/WireframeLayout.astro only: a wireframe never wears the site's look (docs/wireframes.md). */");
+  w();
+  const font = wf.font ?? {};
+  for (const [weight, file] of Object.entries(font.files ?? {})) {
+    w("@font-face {");
+    w(`  font-family: "${font.family}";`);
+    w(`  src: url("${file}") format("woff2");`);
+    w(`  font-weight: ${weight};`);
+    w("  font-style: normal;");
+    w("  font-display: swap;");
+    w("}");
+    w();
+  }
+  w("@layer wf-base, wf-parts;");
+  w();
+  w(":root {");
+  w("  /* Colours */");
+  for (const [k, v] of Object.entries(wf.colors ?? {})) w(`  --wf-${k}: ${valueOf(v)};`);
+  w();
+  w("  /* Type: one family, four styles */");
+  w(`  --wf-font: "${font.family}", ${font.fallback ?? "sans-serif"};`);
+  for (const [k, v] of Object.entries(wf.text ?? {})) {
+    w(`  --wf-${k}-size: ${size(v.size)};`);
+    w(`  --wf-${k}-line: ${size(v.line)};`);
+    w(`  --wf-${k}-weight: ${v.weight ?? 400};`);
+  }
+  w();
+  w("  /* Space */");
+  for (const [k, v] of Object.entries(wf.space ?? {})) w(`  --wf-${k}: ${size(valueOf(v))};`);
+  w();
+  w("  /* Sizes */");
+  for (const [k, v] of Object.entries(wf.sizes ?? {})) w(`  --wf-${k}: ${size(valueOf(v))};`);
+  w();
+  w("  /* Radius */");
+  for (const [k, v] of Object.entries(wf.radius ?? {})) w(`  --wf-radius-${k}: ${rem(valueOf(v))};`);
+  w();
+  w("  /* Motion: one fade, on OP's out curve */");
+  const motion = wf.motion ?? {};
+  w(`  --wf-fade: ${num(valueOf(motion.fade) ?? 250)}ms;`);
+  w(`  --wf-ease: ${valueOf(motion.ease) ?? "ease-out"};`);
+  w();
+  w("  /* Layers */");
+  for (const [k, v] of Object.entries(wf.layers ?? {})) w(`  --wf-layer-${k}: ${v};`);
+  w();
+  w("  /* The bar's height: what a link to a section clears */");
+  w("  --wf-nav-height: calc(var(--wf-control) + var(--wf-space-3) * 2 + var(--wf-line-width));");
+  w("}");
+  w();
+  w("/* Less motion asked: no fade anywhere */");
+  w("@media (prefers-reduced-motion: reduce) {");
+  w("  :root {");
+  w("    --wf-fade: 0ms;");
+  w("  }");
+  w("}");
+  w();
+  w("/* A change of page: the browser's own cross-document fade (no router, no script); the bar holds still */");
+  w("@view-transition {");
+  w("  navigation: auto;");
+  w("}");
+  w("@media (prefers-reduced-motion: reduce) {");
+  w("  @view-transition {");
+  w("    navigation: none;");
+  w("  }");
+  w("}");
+  w("::view-transition-group(*),");
+  w("::view-transition-old(*),");
+  w("::view-transition-new(*) {");
+  w("  animation-duration: var(--wf-fade);");
+  w("  animation-timing-function: var(--wf-ease);");
+  w("}");
+  w();
+  w("@layer wf-base {");
+  w("  *,");
+  w("  *::before,");
+  w("  *::after {");
+  w("    box-sizing: border-box;");
+  w("  }");
+  w("  html {");
+  w("    -webkit-text-size-adjust: 100%;");
+  w("  }");
+  w("  /* a link to a section lands it under the bar (on the section, not the page: a focus in the sticky bar never");
+  w("     scrolls the page) */");
+  w("  .wf-main [id] {");
+  w("    scroll-margin-top: var(--wf-nav-height);");
+  w("  }");
+  w("  @media (prefers-reduced-motion: no-preference) {");
+  w("    html {");
+  w("      scroll-behavior: smooth;");
+  w("    }");
+  w("  }");
+  w("  body {");
+  w("    margin: 0;");
+  w("    background: var(--wf-ground);");
+  w("    color: var(--wf-ink);");
+  w("    font-family: var(--wf-font);");
+  w("    font-size: var(--wf-body-size);");
+  w("    line-height: var(--wf-body-line);");
+  w("    font-weight: var(--wf-body-weight);");
+  w("    -webkit-font-smoothing: antialiased;");
+  w("  }");
+  w("  h1, h2, h3, h4, h5, h6, p, ul, ol, li, figure, blockquote, dl, dd, fieldset {");
+  w("    margin: 0;");
+  w("    padding: 0;");
+  w("  }");
+  w("  ul, ol {");
+  w("    list-style: none;");
+  w("  }");
+  w("  fieldset {");
+  w("    border: 0;");
+  w("    min-width: 0;");
+  w("  }");
+  w("  a {");
+  w("    color: inherit;");
+  w("    text-decoration: none;");
+  w("  }");
+  w("  button, input, textarea, select {");
+  w("    font: inherit;");
+  w("    color: inherit;");
+  w("    margin: 0;");
+  w("  }");
+  w("  button {");
+  w("    background: none;");
+  w("    border: 0;");
+  w("    padding: 0;");
+  w("    cursor: pointer;");
+  w("  }");
+  w("  :focus-visible {");
+  w("    outline: var(--wf-mark-width) solid var(--wf-ink);");
+  w("    outline-offset: var(--wf-mark-width);");
+  w("  }");
+  w();
+  w("  /* The four text styles: the only type a wireframe has */");
+  for (const k of Object.keys(wf.text ?? {})) {
+    w(`  .wf-text-${k} {`);
+    w(`    font-size: var(--wf-${k}-size);`);
+    w(`    line-height: var(--wf-${k}-line);`);
+    w(`    font-weight: var(--wf-${k}-weight);`);
+    if (k === "small") w("    color: var(--wf-quiet);");
+    w("  }");
+  }
+  w("  .wf-quiet {");
+  w("    color: var(--wf-quiet);");
+  w("  }");
+  w();
+  w("  /* A column of parts, close together: a card's lines, a head, a group of links */");
+  w("  .wf-stack {");
+  w("    display: flex;");
+  w("    flex-direction: column;");
+  w("    gap: var(--wf-space-2);");
+  w("  }");
+  w();
+  w("  /* A row of buttons or words */");
+  w("  .wf-acts {");
+  w("    display: flex;");
+  w("    flex-wrap: wrap;");
+  w("    align-items: center;");
+  w("    gap: var(--wf-space-2);");
+  w("  }");
+  w();
+  w("  /* The two marks (Sam, Nov 30, Q1): what we suggest or the client decides, dotted; lorem, on orange, in ink */");
+  w("  .wf-proposed,");
+  w("  .wf-decide {");
+  w("    text-decoration-line: underline;");
+  w("    text-decoration-style: dotted;");
+  w("    text-decoration-color: var(--wf-proposed);");
+  w("    text-decoration-thickness: var(--wf-mark-width);");
+  w("    text-underline-offset: var(--wf-mark-offset);");
+  w("  }");
+  w("  .wf-write {");
+  w("    background: var(--wf-pending);");
+  w("    color: var(--wf-ink);");
+  w("    box-shadow: 0 0 0 var(--wf-mark-width) var(--wf-pending);");
+  w("    border-radius: var(--wf-radius-tiny);");
+  w("    -webkit-box-decoration-break: clone;");
+  w("    box-decoration-break: clone;");
+  w("  }");
+  w();
+  w("  /* What a filter leaves out, a closed part: gone, whatever display its part gives it */");
+  w("  [hidden] {");
+  w("    display: none !important;");
+  w("  }");
+  w();
+  w("  /* Read by a screen reader, not shown */");
+  w("  .wf-sr {");
+  w("    position: absolute;");
+  w("    width: 1px;");
+  w("    height: 1px;");
+  w("    overflow: hidden;");
+  w("    clip-path: inset(50%);");
+  w("    white-space: nowrap;");
+  w("  }");
+  w("}");
+  return `${out.join("\n")}\n`;
+}
+export function wireframeFromFiles(root) {
+  let text;
+  try {
+    text = readFileSync(path.join(root, WF_FILE), "utf8");
+  } catch {
+    return null;
+  }
+  return generateWireframe(JSON.parse(text));
+}
+
 // What the site's files give, or null when the site has no system file (a site made before it)
 export function fromFiles(root) {
   let text;
@@ -352,14 +576,30 @@ const main = () => {
     console.error(`No ${FILE}: this site's base.css is still written by hand.`);
     process.exit(1);
   }
+  let wfCss = null;
+  try {
+    wfCss = wireframeFromFiles(root);
+  } catch (error) {
+    console.error(`${WF_FILE}: ${error.message}`);
+    process.exit(1);
+  }
+  const wfSheet = path.join(root, WF_SHEET);
+  let wfNow = "";
+  try {
+    wfNow = readFileSync(wfSheet, "utf8");
+  } catch {}
   const sheet = path.join(root, SHEET);
   let now = "";
   try {
     now = readFileSync(sheet, "utf8");
   } catch {}
   if (process.argv.includes("--check")) {
+    if (wfCss !== null && wfNow !== wfCss) {
+      console.error(`${WF_SHEET} is not what ${WF_FILE} gives. A change of the wireframes' system goes in ${WF_FILE}, then npm run system.`);
+      process.exit(1);
+    }
     if (now === css) {
-      console.log(`${SHEET} is what ${FILE} gives.`);
+      console.log(`${SHEET} is what ${FILE} gives.${wfCss !== null ? ` ${WF_SHEET} is what ${WF_FILE} gives.` : ""}`);
       return;
     }
     const [a, b] = [now.split("\n"), css.split("\n")];
@@ -368,6 +608,10 @@ const main = () => {
       `${SHEET} is not what ${FILE} gives (from line ${at + 1}):\n  - ${a[at] ?? ""}\n  + ${b[at] ?? ""}\nA change of the system goes in ${FILE}, then npm run system.`,
     );
     process.exit(1);
+  }
+  if (wfCss !== null) {
+    writeFileSync(wfSheet, wfCss);
+    console.log(`${WF_SHEET} written from ${WF_FILE}: ${wfCss.split("\n").length - 1} lines${wfNow === wfCss ? " (no change)" : ""}.`);
   }
   writeFileSync(sheet, css);
   console.log(

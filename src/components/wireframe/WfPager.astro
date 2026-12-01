@@ -1,0 +1,17 @@
+---
+/** The way on: back to where it belongs and the next one, or the previous and the next (a director's page). */
+import type { Card } from "@/wireframe/schema";
+import WfGrid from "./WfGrid.astro";
+import WfCard from "./WfCard.astro";
+
+interface Props {
+  items: Card[];
+  [attribute: string]: unknown;
+}
+
+const { items, ...rest } = Astro.props;
+---
+
+<WfGrid columns={2} {...rest}>
+  {items.map((card) => <WfCard card={card} data-op-item={card.id} />)}
+</WfGrid>

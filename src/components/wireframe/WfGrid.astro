@@ -1,0 +1,60 @@
+---
+/**
+ * A grid of cards, tiles or numbers: one column on a phone, two on a tablet, `columns` on a computer. `tiles` (logos,
+ * badges): two on a phone, three on a tablet, its rows as close as its columns when `logos`.
+ */
+interface Props {
+  columns?: number;
+  tiles?: boolean;
+  logos?: boolean;
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { columns = 3, tiles = false, logos = false, class: className, ...rest } = Astro.props;
+---
+
+<div class:list={["wf-grid", `is-${Math.min(Math.max(columns, 1), 7)}`, tiles && "is-tiles", logos && "is-logos", className]} {...rest}>
+  <slot />
+</div>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--wf-row-gap) var(--wf-grid-gap);
+    }
+    .wf-grid.is-tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .wf-grid.is-logos {
+      row-gap: var(--wf-grid-gap);
+    }
+    @media (width >= 48rem) {
+      .wf-grid:not(.is-1) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .wf-grid.is-tiles:not(.is-1, .is-2) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (width >= 64rem) {
+      .wf-grid.is-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .wf-grid.is-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .wf-grid.is-5 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+      .wf-grid.is-6 {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+      .wf-grid.is-7 {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+      }
+    }
+  }
+</style>

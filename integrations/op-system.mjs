@@ -10,7 +10,8 @@
 // A build is kept out of search engines (dist/_headers says noindex) until op.config.json says the site is live
 // ("live": true), and always on a branch other than main (a preview). Every build gets the secure headers
 // (SECURE_HEADERS), and every build fails when dist/ holds a secret key (SECRETS): nothing is deployed then.
-import { readFile, writeFile, readdir } from "node:fs/promises";
+import { readFile, writeFile, readdir, rm } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -22,6 +23,7 @@ const FR = {
   components: "Composantes",
   site: "Site",
   system: "Système",
+  wireframes: "Wireframes",
   colors: "Couleurs",
   type: "Typographie",
   space: "Espaces",
@@ -41,6 +43,7 @@ const EN = {
   components: "Components",
   site: "Site",
   system: "System",
+  wireframes: "Wireframes",
   colors: "Colours",
   type: "Type",
   space: "Spacing",
@@ -289,9 +292,13 @@ export default function opSystem(site) {
             const icons = [...html.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).filter((l) => /rel="(?:shortcut )?icon"/.test(l)).map((l) => (/href="([^"]+)"/.exec(l) || [])[1]).filter(Boolean);
             icon = (icons.find((x) => /\.svg(\?|$)/.test(x)) || icons[0] || "").replace(/^\//, "");
           }
-          const components = /example-components|composantes|components/.test(route);
+          // a wireframe (/wf/, docs/wireframes.md): the layout says what it is on <html> (data-wf-kind, -id, -option,
+          // -template, -collection, -item, -source)
+          const htmlTag = (/<html\b[^>]*>/.exec(html) || [""])[0];
+          const wfKind = attr(htmlTag, "data-wf-kind");
+          const components = !wfKind && /example-components|composantes|components/.test(route);
           // a page of the team's (a test page, a style sheet): op.config.json's systemPages, « * » for any characters
-          const internal = components || (conf.systemPages || []).some((g) => new RegExp(`^${String(g).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(route));
+          const internal = !!wfKind || components || (conf.systemPages || []).some((g) => new RegExp(`^${String(g).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`).test(route));
           if (!internal) {
             const seen = new Set();
             for (const m of html.matchAll(/\sclass="([^"]*)"/g)) for (const c of m[1].split(/\s+/)) {
@@ -316,6 +323,19 @@ export default function opSystem(site) {
           for (const m of html.matchAll(/<[a-z][^>]*\sdata-op-source="(src\/data\/[\w/-]+\.json)"[^>]*>/g)) {
             const name = attr(m[0], "data-op-list");
             if (name && !internal && !dataLists.some((l) => l.source === m[1] && l.page === id)) dataLists.push({ name, source: m[1], page: id });
+          }
+          if (wfKind) {
+            // what the client still writes or decides, in the page itself (the menu and the foot are the map's: below)
+            const main = (/<main\b[\s\S]*<\/main>/.exec(html) || [""])[0];
+            const count = (state) => (main.match(new RegExp(`data-wf-state="${state}"`, "g")) || []).length;
+            const wf = { kind: wfKind, id: attr(htmlTag, "data-wf-id") || id };
+            for (const [key, name] of [["option", "data-wf-option"], ["template", "data-wf-template"], ["collection", "data-wf-collection"], ["item", "data-wf-item"], ["source", "data-wf-source"]]) {
+              const v = attr(htmlTag, name);
+              if (v) wf[key] = v;
+            }
+            if (wfKind !== "kit") wf.pending = { proposed: count("proposed"), decide: count("decide"), write: count("write") };
+            pages.push({ id, title: own || id, path: route, group: t.wireframes, wireframe: wf });
+            continue;
           }
           pages.push(Object.assign({ id, title: own || id, path: route, group: internal ? t.system : t.site },
             components ? { role: "components" } : { seo: { title: full, description, slug: route === "./" ? "" : route, index } }));
@@ -621,6 +641,24 @@ export default function opSystem(site) {
         };
         if (grid) manifest.grid = JSON.parse(JSON.stringify(grid));
         if (cmsLists.length) manifest.lists = cmsLists;
+        // the wireframes (docs/wireframes.md, What OP System reads): where they live, the kit's version, the map's
+        // order (its pages, the options grouped under the page they are options of), its templates and what the menu
+        // and the foot still wait for. Each /wf/ page is in `pages` with its own `wireframe`.
+        const wfMap = (() => { try { return JSON.parse(readFileSync(path.join(root, "src/data/wf/site.json"), "utf8")); } catch { return null; } })();
+        if (wfMap && pages.some((pg) => pg.wireframe)) {
+          const wfSystem = (() => { try { return JSON.parse(readFileSync(path.join(root, "system/wireframe.json"), "utf8")); } catch { return {}; } })();
+          const shared = { proposed: 0, decide: 0, write: 0 };
+          const tally = (o) => { if (Array.isArray(o)) o.forEach(tally); else if (o && typeof o === "object") { for (const st of Object.values(o.pending || {})) if (st in shared) shared[st] += 1; Object.entries(o).forEach(([k, v]) => k !== "pending" && tally(v)); } };
+          tally([wfMap.menu, wfMap.footer]);
+          manifest.wireframes = {
+            base: conf.wireframes || "wf",
+            version: wfSystem.version || "",
+            order: (wfMap.pages || []).map((pg) => ({ id: pg.id, path: `wf/${pg.path}`.replace(/\/$/, ""), title: pg.title, ...(pg.option ? { option: pg.option } : {}) })),
+            templates: (wfMap.templates || []).map((tp) => ({ id: tp.id, collection: tp.collection, path: `wf/${tp.path}`, title: tp.title,
+              items: pages.filter((pg) => pg.wireframe?.template === tp.id).map((pg) => pg.wireframe.item) })),
+            shared: { pending: shared },
+          };
+        }
         if (dataLists.length) manifest.dataLists = dataLists;
         // an item's page fills its own title, description and share picture when « For Google » is left empty
         // (src/utils/seo.ts, itemSeo): OP System shows those as the fields' placeholders
@@ -654,6 +692,8 @@ export default function opSystem(site) {
         // out of search engines until the site is live, and always on a branch other than main; the secure headers on
         // every build, but those the site's own _headers names (public/_headers, copied into dist/ by the build)
         const indexed = branch === "main" && conf.live === true;
+        // the live site never carries the wireframes (astro.config.mjs builds no /wf/ page there): their files go too
+        if (indexed) await rm(path.join(out, conf.wireframes || "wf"), { recursive: true, force: true });
         const siteHeaders = await readFile(path.join(out, "_headers"), "utf8").catch(() => "");
         const named = new Set([...siteHeaders.matchAll(/^[ \t]+(?:!\s*)?([A-Za-z0-9-]+)\s*(?::|$)/gm)].map((m) => m[1].toLowerCase()));
         const rules = [...(indexed ? [] : [["X-Robots-Tag", "noindex, nofollow"]]), ...SECURE_HEADERS.filter(([n]) => !named.has(n.toLowerCase()))];

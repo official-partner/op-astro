@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "id": "ouverture",
+      "type": "opening",
+      "label": "{role}",
+      "title": "{name}",
+      "text": "{bio}",
+      "buttons": [{ "text": "Toute l’équipe", "to": "/wf/#equipe", "line": true }],
+      "visual": "Portrait"
+    },
+    {
+      "id": "suite",
+      "type": "pager",
+      "neighbours": {},
+      "items": [
+        { "id": "previous", "label": "Précédent", "name": "{previous.name}", "to": "/wf/equipe/{previous.slug}" },
+        { "id": "next", "label": "Suivant", "name": "{next.name}", "to": "/wf/equipe/{next.slug}" }
+      ]
+    }
+  ]
+}

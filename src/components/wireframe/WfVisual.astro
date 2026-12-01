@@ -1,0 +1,45 @@
+---
+/**
+ * A picture's place: grey, with what will be seen there in words (« Reel », « Team photo »), never a photo. Wide
+ * (16:9) by default, tall (4:5), square, or full (the opening's large picture).
+ */
+interface Props {
+  text: string;
+  shape?: "wide" | "tall" | "square" | "full";
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { text, shape = "wide", class: className, ...rest } = Astro.props;
+---
+
+<div class:list={["wf-visual", `is-${shape}`, className]} role="img" aria-label={text} {...rest}>
+  <span aria-hidden="true">{text}</span>
+</div>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-visual {
+      display: grid;
+      place-items: center;
+      align-self: start;
+      width: 100%;
+      padding: var(--wf-space-3);
+      border-radius: var(--wf-radius-box);
+      background: var(--wf-fill);
+      color: var(--wf-quiet);
+      text-align: center;
+      aspect-ratio: 16 / 9;
+    }
+    .wf-visual.is-tall {
+      aspect-ratio: 4 / 5;
+    }
+    .wf-visual.is-square {
+      aspect-ratio: 1;
+    }
+    .wf-visual.is-full {
+      aspect-ratio: auto;
+      height: var(--wf-visual-full);
+    }
+  }
+</style>

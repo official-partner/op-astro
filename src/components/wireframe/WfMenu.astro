@@ -1,0 +1,73 @@
+---
+/**
+ * The menu (M1): from Menu in the bar of every page, a screen over the page. The bar keeps the logo and the site's
+ * button, Menu becomes Close; then the map's groups of links at the title's size (a small label over a group when it
+ * has one), and the contact on one line. Nothing moves inside it. A link to the page you are on closes it and goes
+ * to its section (wf.ts).
+ */
+import WfDialog from "./WfDialog.astro";
+import WfNav from "./WfNav.astro";
+import WfText from "./WfText.astro";
+import { site, words, facts } from "@/wireframe/data";
+import { href, stateOf } from "@/wireframe/fill";
+---
+
+<WfDialog id="wf-menu" label={words.menu}>
+  <WfNav bar="menu" />
+  <nav class="wf-menu" aria-label={words.menu}>
+    {
+      site.menu.groups.map((g) => (
+        <section class="wf-section">
+          {g.label && (
+            <div class="wf-section-head wf-stack">
+              <WfText text={g.label} state={stateOf(g, "label")} class="wf-text-small" />
+            </div>
+          )}
+          <ul class="wf-stack" data-op-item={g.id}>
+            {g.links.map((l) => (
+              <li>
+                {l.to ? (
+                  <a class="wf-text-title" href={href(l.to, facts)} data-wf-menu-link>
+                    <WfText text={l.text} state={stateOf(l, "text")} />
+                  </a>
+                ) : (
+                  <WfText class="wf-text-title" text={l.text} state={stateOf(l, "text")} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+    {
+      site.menu.line?.length ? (
+        <section class="wf-section">
+          <ul class="wf-acts wf-menu-line">
+            {site.menu.line.map((l) => (
+              <li>
+                {l.to ? (
+                  <a href={href(l.to, facts)}>
+                    <WfText text={l.text} state={stateOf(l, "text")} />
+                  </a>
+                ) : (
+                  <WfText text={l.text} state={stateOf(l, "text")} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null
+    }
+  </nav>
+</WfDialog>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-menu > .wf-section:first-child {
+      border-top: 0;
+    }
+    .wf-menu-line {
+      column-gap: var(--wf-space-6);
+    }
+  }
+</style>

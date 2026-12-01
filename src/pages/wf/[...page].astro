@@ -1,0 +1,30 @@
+---
+/* Every wireframe page, from its data (docs/wireframes.md): the map's pages (src/data/wf/<page>.json), each item of a
+   collection's template, and the kit. Never a page written by hand: a project writes data, the kit draws it. Never
+   built for the live site (src/wireframe/data.ts, BUILT). */
+import WireframeLayout from "@/layouts/WireframeLayout.astro";
+import WfSections from "@/components/wireframe/WfSections.astro";
+import WfKit from "@/components/wireframe/WfKit.astro";
+import { addresses, resolve } from "@/wireframe/data";
+
+export async function getStaticPaths() {
+  return (await addresses()).map((address) => ({ params: { page: address || undefined } }));
+}
+
+const found = await resolve(Astro.params.page ?? "");
+// an address with no wireframe (the staging renders on demand): the site's 404
+if (!found) return new Response(null, { status: 404, statusText: "Not found" });
+---
+
+<WireframeLayout
+  title={found.title}
+  bar={found.bar}
+  footer={found.footer}
+  kind={found.kind}
+  id={found.id}
+  option={found.option}
+  template={found.template}
+  source={found.source || undefined}
+>
+  {found.kind === "kit" ? <WfKit /> : <WfSections sections={found.sections} source={found.source} template={!!found.template} />}
+</WireframeLayout>

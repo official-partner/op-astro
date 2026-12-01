@@ -1,0 +1,53 @@
+---
+/** The foot of every page, written once in the map: the brand's lines, the columns of links, the small line. */
+import WfText from "./WfText.astro";
+import { site, facts } from "@/wireframe/data";
+import { href, stateOf } from "@/wireframe/fill";
+
+const { brand = [], columns, note } = site.footer;
+---
+
+<footer class="wf-footer">
+  <div class="wf-stack">
+    <a class="wf-text-strong" href="/wf/">{site.logo}</a>
+    {brand.map((b) => <WfText class="wf-quiet" text={b} />)}
+  </div>
+  {
+    columns.map((c) => (
+      <div class="wf-stack" data-op-item={c.id}>
+        <WfText text={c.label} state={stateOf(c, "label")} class="wf-text-small" />
+        <ul class="wf-stack">
+          {c.links.map((l) => (
+            <li>
+              {l.to ? (
+                <a href={href(l.to, facts)}>
+                  <WfText text={l.text} state={stateOf(l, "text")} />
+                </a>
+              ) : (
+                <WfText text={l.text} state={stateOf(l, "text")} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  <WfText as="p" class="wf-text-small wf-footer-note" text={note} />
+</footer>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: var(--wf-space-7) var(--wf-space-8);
+      margin-inline: var(--wf-page-pad);
+      padding-block: var(--wf-section-space);
+      border-top: var(--wf-line-width) solid var(--wf-hair);
+    }
+    .wf-footer-note {
+      flex-basis: 100%;
+    }
+  }
+</style>

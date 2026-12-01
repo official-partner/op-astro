@@ -48,3 +48,10 @@ reference, computed by the command, never typed. Below 1024, the phone's value g
 - `decisions`: `[{ "date": "2026-11-10", "who": "Sam", "what": "buttons' text at 14" }]`. Not written in the CSS.
 
 A value may say where it comes from: `"ink": { "value": "#141413", "from": "brand guide, Ink" }`.
+
+## The wireframes' system
+
+`system/wireframe.json` is a second file of the same kind: the wireframes' values (colours, the four text styles,
+spaces, sizes, radius, the fade), the same on every OP site, with a version. `npm run system` writes
+`src/styles/wireframe.css` from it, and `npm run rules` fails on a wireframe.css that is not what it gives. Only
+`src/layouts/WireframeLayout.astro` loads it. docs/wireframes.md says the rest.

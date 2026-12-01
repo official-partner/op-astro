@@ -1,0 +1,272 @@
+{
+  "version": "1.0.0",
+  "about": "The wireframes' system (docs/wireframes.md): the same on every OP site, from the kit validated on OP · Canevas (boards K to R, Nov 30). npm run system writes src/styles/wireframe.css from it; a value lives here and nowhere else. A size is [at the phone, at the computer]; between the two it slides with the screen.",
+  "scale": {
+    "phone": 390,
+    "computer": 1440
+  },
+  "font": {
+    "family": "Geist",
+    "fallback": "ui-sans-serif, system-ui, sans-serif",
+    "files": {
+      "400": "/wf/geist-regular.woff2",
+      "500": "/wf/geist-medium.woff2"
+    },
+    "from": "Geist (Vercel, SIL Open Font License 1.1: public/wf/OFL.txt), the canvas's family"
+  },
+  "colors": {
+    "ground": {
+      "value": "#ffffff",
+      "job": "the page's ground"
+    },
+    "ink": {
+      "value": "#121414",
+      "job": "the text, the full buttons"
+    },
+    "quiet": {
+      "value": "#5d5e5e",
+      "job": "the small text, the words in a picture"
+    },
+    "line": {
+      "value": "rgba(18, 20, 20, 0.14)",
+      "job": "the outline of a button, a card, a field"
+    },
+    "hair": {
+      "value": "rgba(18, 20, 20, 0.085)",
+      "job": "the rule between sections and rows"
+    },
+    "fill": {
+      "value": "#f1f1f1",
+      "job": "the ground of a picture or a logo"
+    },
+    "pending": {
+      "value": "#feede1",
+      "job": "the orange ground of lorem ipsum, what the client still writes"
+    },
+    "proposed": {
+      "value": "#ed893a",
+      "job": "the dotted underline of what we suggest or the client decides"
+    }
+  },
+  "text": {
+    "title": {
+      "size": [
+        20,
+        24
+      ],
+      "line": [
+        24,
+        28
+      ],
+      "weight": 400,
+      "job": "a section's title, the only heading size"
+    },
+    "body": {
+      "size": [
+        14,
+        14
+      ],
+      "line": [
+        20,
+        20
+      ],
+      "weight": 400,
+      "job": "the paragraphs"
+    },
+    "strong": {
+      "size": [
+        14,
+        14
+      ],
+      "line": [
+        20,
+        20
+      ],
+      "weight": 500,
+      "job": "a name, a button"
+    },
+    "small": {
+      "size": [
+        12,
+        12
+      ],
+      "line": [
+        16,
+        16
+      ],
+      "weight": 400,
+      "job": "a label, a year, a caption"
+    }
+  },
+  "space": {
+    "space-1": [
+      4,
+      4
+    ],
+    "space-2": [
+      8,
+      8
+    ],
+    "space-3": [
+      12,
+      12
+    ],
+    "space-4": [
+      16,
+      16
+    ],
+    "space-5": [
+      20,
+      24
+    ],
+    "space-6": [
+      24,
+      32
+    ],
+    "space-7": [
+      32,
+      40
+    ],
+    "space-8": [
+      40,
+      48
+    ],
+    "space-9": [
+      48,
+      64
+    ]
+  },
+  "sizes": {
+    "page-pad": {
+      "value": [
+        16,
+        48
+      ],
+      "job": "the page's sides: the bar, every section, the foot"
+    },
+    "section-space": {
+      "value": [
+        40,
+        64
+      ],
+      "job": "above and under a section"
+    },
+    "head-gap": {
+      "value": [
+        24,
+        40
+      ],
+      "job": "between a section's head and its content"
+    },
+    "grid-gap": {
+      "value": [
+        12,
+        12
+      ],
+      "job": "between two columns"
+    },
+    "row-gap": {
+      "value": [
+        24,
+        32
+      ],
+      "job": "between two rows of cards"
+    },
+    "head-width": {
+      "value": [
+        600,
+        600
+      ],
+      "job": "the widest a section's head goes"
+    },
+    "label-width": {
+      "value": [
+        120,
+        210
+      ],
+      "job": "the label's column in a row"
+    },
+    "control": {
+      "value": [
+        36,
+        30
+      ],
+      "job": "a button's height (larger on a phone, to touch)"
+    },
+    "tile": {
+      "value": [
+        44,
+        44
+      ],
+      "job": "a logo's or a badge's height; a field's"
+    },
+    "tag": {
+      "value": [
+        24,
+        24
+      ],
+      "job": "a tag's height"
+    },
+    "visual-full": {
+      "value": [
+        240,
+        420
+      ],
+      "job": "the opening's large picture"
+    },
+    "line-width": {
+      "value": [
+        1,
+        1
+      ],
+      "job": "a rule, an outline"
+    },
+    "mark-width": {
+      "value": [
+        2,
+        2
+      ],
+      "job": "the proposed text's dotted underline, the lorem ground's spill"
+    },
+    "mark-offset": {
+      "value": [
+        4,
+        4
+      ],
+      "job": "how far the dotted underline sits under the words"
+    }
+  },
+  "radius": {
+    "box": {
+      "value": 6,
+      "job": "a picture, a card, a field"
+    },
+    "round": {
+      "value": 999,
+      "job": "a button, a tag"
+    },
+    "tiny": {
+      "value": 4,
+      "job": "the orange ground"
+    }
+  },
+  "motion": {
+    "fade": {
+      "value": 250,
+      "job": "every fade: a page, the menu, the video view, a filter"
+    },
+    "ease": {
+      "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+      "job": "OP's --ease-out, the same curve as the site's"
+    }
+  },
+  "layers": {
+    "nav": 2,
+    "dialog": 3
+  },
+  "decisions": [
+    "2026-11-30, Sam: one family (Geist), four text styles, one light theme, grey and one orange. Values from the canvas kit (wireframes.css, boards K to R).",
+    "2026-11-30, Sam (Q1): two marks only. The orange ground for lorem ipsum alone (state write); a dotted underline in the waiting orange for everything suggested (states proposed and decide).",
+    "2026-11-30, Sam: motion is fades only, --wf-fade; reduced motion turns them off."
+  ]
+}
