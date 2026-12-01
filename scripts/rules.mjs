@@ -557,10 +557,13 @@ export function checkRules(root, { all = false } = {}) {
   // caps-typed (Sam, Nov 22, C2): the site's words keep their own case in the sources; capitals are the text style's
   // (text-transform), never typed, or the page reads them in capitals to a screen reader, a copy and a search engine.
   // Two words or more in capitals in a row in a text of the pages or a value of the content (src/content, src/data);
-  // an acronym alone (« GEICO », « ESPN/Bachelor ») is a name and stays
+  // an acronym alone (« GEICO », « ESPN/Bachelor ») is a name and stays, and so do two abbreviations side by side
+  // (« FIL LA », « APA UK »: two words of three letters at most; Sam, Dec 1: « c'est des abréviations »)
   const CAPS = /(?<![\w-])[A-ZÀ-Ý]{2,}(?:[ '’][A-ZÀ-Ý]{2,})+(?![\w-])/;
   const typed = (f, text) => {
     const m = text.match(CAPS);
+    const words = m ? m[0].split(/[ '’]/) : [];
+    if (m && words.length === 2 && words.every((w) => w.length <= 3)) return;
     if (m && /[A-ZÀ-Ý]{3}/.test(m[0])) fail("caps-typed", rel(f), "", `« ${m[0].slice(0, 60)} » (write it in its own case; the capitals are text-transform's)`);
   };
   for (const f of walk(path.join(root, "src"), (x) => /\.(astro|md|mdx)$/.test(x))) {
