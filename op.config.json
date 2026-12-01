@@ -7,6 +7,7 @@
   "staging": "",
   "domain": "",
   "live": false,
+  "phase": "wireframes",
   "loader": false,
   "transition": false,
   "smoothScroll": false,

@@ -246,6 +246,10 @@ One movement, the fade; the care goes to the paths. The browser's own scroll, no
 
 ## What OP System reads (site.json)
 
+`project.phase` (op.config.json `phase`): `"wireframes"` while they are the work: OP System opens on the first wireframe and
+its pages list shows the Wireframes tab first; `"build"` once the pages are designed: the wireframes become a folder of
+the list. Change it in op.config.json when the design of the pages starts.
+
 Each /wf/ page is in `pages`, its `group` « Wireframes », with no `seo`, and a `wireframe` object:
 
 ```json

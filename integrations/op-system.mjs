@@ -624,7 +624,10 @@ export default function opSystem(site) {
           schema: "op-web-system/1",
           project: Object.assign({ id: conf.id || "site", name: conf.name || siteName, client: conf.client || "", studio: conf.studio || "",
             system: "Lumos for Astro", version: commit, updated: today, branch, lang, domain, live: conf.live === true, description: conf.description || "" },
-            conf.staging ? { staging: conf.staging } : {}),
+            conf.staging ? { staging: conf.staging } : {},
+            // where the project is (Dec 1, Sam: « pendant la phase wireframe… c'est les wireframes qu'on voit en premier »):
+            // "wireframes" while they are the work, "build" once the pages are designed; OP System's pages list follows
+            ["wireframes", "build"].includes(conf.phase) ? { phase: conf.phase } : {}),
           modes: [
             { id: "desktop", label: t.desktop, media: `(min-width: ${desktopAt}rem)`, min: desktopAt * 16 },
             { id: "tablet", label: t.tablet, media: `(min-width: ${tabletAt}rem) and (max-width: ${desktopAt - 0.01}rem)`, min: tabletAt * 16, max: desktopAt * 16 - 1 },
