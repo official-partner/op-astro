@@ -66,6 +66,10 @@ import { href, stateOf } from "@/wireframe/fill";
     .wf-menu > .wf-section:first-child {
       border-top: 0;
     }
+    /* a group stacks: its label, then its links, each across the grid's columns from the first (Sam, Dec 1) */
+    .wf-menu > .wf-section > * {
+      grid-column: 1 / -1;
+    }
     .wf-menu-line {
       column-gap: var(--wf-space-6);
     }
