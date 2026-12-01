@@ -627,7 +627,11 @@ export default function opSystem(site) {
             conf.staging ? { staging: conf.staging } : {},
             // where the project is (Dec 1, Sam: « pendant la phase wireframe… c'est les wireframes qu'on voit en premier »):
             // "wireframes" while they are the work, "build" once the pages are designed; OP System's pages list follows
-            ["wireframes", "build"].includes(conf.phase) ? { phase: conf.phase } : {}),
+            ["wireframes", "build"].includes(conf.phase) ? { phase: conf.phase } : {},
+            // still the starter's (Dec 1, Sam: « vider les pages plutôt que les cacher »): true, OP System shows its empty
+            // states in place of the pages, the Web System and the components; "pages" once the site's system is made;
+            // gone (or false) once a first page is built
+            conf.starter === true || conf.starter === "pages" ? { starter: conf.starter } : {}),
           modes: [
             { id: "desktop", label: t.desktop, media: `(min-width: ${desktopAt}rem)`, min: desktopAt * 16 },
             { id: "tablet", label: t.tablet, media: `(min-width: ${tabletAt}rem) and (max-width: ${desktopAt - 0.01}rem)`, min: tabletAt * 16, max: desktopAt * 16 - 1 },

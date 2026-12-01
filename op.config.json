@@ -8,6 +8,7 @@
   "domain": "",
   "live": false,
   "phase": "wireframes",
+  "starter": true,
   "loader": false,
   "transition": false,
   "smoothScroll": false,

@@ -48,6 +48,8 @@ export const card = z
     id,
     /** what the picture will show (« Visual », « Portrait »): no picture when it is left out */
     visual: z.string().optional(),
+    /** the picture or the film shown there with Media on: a key of src/data/wf-media.json (« work/{slug} ») */
+    media: z.string().optional(),
     /** the picture's frame: wide (16:9, the default), tall (4:5), square */
     shape: z.enum(["wide", "tall", "square"]).optional(),
     /** a small word above the name (« 01 », « Previous ») */
@@ -140,7 +142,7 @@ const columns = z.number().int().min(1).max(7).optional();
 const fromList = { list: z.string().optional(), card: z.record(z.string(), z.unknown()).optional() };
 
 export const section = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("opening"), ...head, visual: z.string().optional(), shape: z.enum(["full", "wide", "tall"]).optional() }).strict(),
+  z.object({ type: z.literal("opening"), ...head, visual: z.string().optional(), media: z.string().optional(), shape: z.enum(["full", "wide", "tall"]).optional() }).strict(),
   z.object({ type: z.literal("text"), ...head }).strict(),
   z.object({ type: z.literal("index"), ...head, columns, items: z.array(card).optional(), ...fromList }).strict(),
   z.object({ type: z.literal("work"), ...head, columns, items: z.array(card).optional(), ...fromList }).strict(),
@@ -227,3 +229,10 @@ export function said(file: string, error: z.ZodError): string {
     .map((i) => `${file}: ${i.path.join(".") || "(root)"}: ${i.message}`)
     .join("\n");
 }
+
+/** The wireframes' real pictures and films (src/data/wf-media.json), shown only with Media on (OP System's island; the
+ *  address's ?media=1): a key (« work/fil-la », « home/reel ») and what it shows. A picture is a file of public/ or an
+ *  address; a film is a Vimeo page or a video file, its poster read from Vimeo when none is given. */
+export const mediaItem = z.object({ image: z.string().optional(), video: z.string().optional(), poster: z.string().optional() }).strict();
+export const mediaFile = z.record(z.string(), mediaItem);
+export type MediaItem = z.infer<typeof mediaItem>;

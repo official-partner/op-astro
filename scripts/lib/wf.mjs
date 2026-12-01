@@ -34,7 +34,7 @@ export function pages() {
 }
 
 // keys that hold no words of the page: addresses, ids, kinds, a picture's place, mappings
-const NOT_WORDS = new Set(["id", "type", "to", "byTo", "shape", "group", "list", "kind", "columns", "logos", "half", "hidden", "copy", "pending", "neighbours", "card", "option", "path", "collection", "lang", "visual", "film", "reel", "order", "visible", "draft", "slug", "service", "current"]);
+const NOT_WORDS = new Set(["id", "type", "to", "byTo", "shape", "group", "list", "kind", "columns", "logos", "half", "hidden", "copy", "pending", "neighbours", "card", "option", "path", "collection", "lang", "visual", "media", "film", "reel", "order", "visible", "draft", "slug", "service", "current"]);
 
 /** Every text of a value, as [{ where, key, text, state }]: `state` from the `pending` of the object that holds it
  *  (its key, or key.n in a list). `skip` leaves keys out (a section's team name). */

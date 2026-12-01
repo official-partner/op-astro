@@ -5,6 +5,8 @@ import type { CollectionKey } from "astro:content";
 import { getItems } from "@/utils/content";
 import { listed, ruleOf } from "@/utils/lists";
 import { cardsOf, fillObject, itemCtx } from "./fill";
+import mediaData from "@/data/wf-media.json";
+import { mediaFile, type MediaItem } from "./schema";
 import { page as pageSchema, section as sectionSchema, site as siteSchema, said, type PageEntry, type Section, type Site, type TemplateEntry } from "./schema";
 
 declare const __OP_WIREFRAMES__: boolean;
@@ -28,7 +30,17 @@ export const words: Record<string, string> = {
   send: "Send",
   all: "All",
   video: "Video",
+  missing: "Missing",
+  play: "Play",
   ...(site.words ?? {}),
+};
+
+const mediaRead = mediaFile.safeParse(mediaData);
+if (!mediaRead.success) throw new Error(said("src/data/wf-media.json", mediaRead.error));
+/** What a picture's place shows with Media on: its key's entry of src/data/wf-media.json, when it has one. */
+export const mediaOf = (key?: string): MediaItem | undefined => {
+  const m = key ? mediaRead.data[key] : undefined;
+  return m && (m.image || m.video) ? m : undefined;
 };
 export const facts = site.facts;
 

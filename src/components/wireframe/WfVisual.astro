@@ -1,19 +1,36 @@
 ---
 /**
  * A picture's place: grey, with what will be seen there in words (« Reel », « Team photo »), never a photo. Wide
- * (16:9) by default, tall (4:5), square, or full (the opening's large picture).
+ * (16:9) by default, tall (4:5), square, or full (the opening's large picture). With Media on (OP System's island, or
+ * ?media=1) the place shows its real picture or its film's poster (`media`, a key of src/data/wf-media.json), put
+ * there by wf.ts; a place with none says so on the ground of what is still to come.
  */
+import { mediaOf, words } from "@/wireframe/data";
+
 interface Props {
   text: string;
+  media?: string;
   shape?: "wide" | "tall" | "square" | "full";
   class?: string;
   [attribute: string]: unknown;
 }
 
-const { text, shape = "wide", class: className, ...rest } = Astro.props;
+const { text, media, shape = "wide", class: className, ...rest } = Astro.props;
+const shown = mediaOf(media);
 ---
 
-<div class:list={["wf-visual", `is-${shape}`, className]} role="img" aria-label={text} {...rest}>
+<div
+  class:list={["wf-visual", `is-${shape}`, className]}
+  role="img"
+  aria-label={text}
+  data-wf-visual={text}
+  data-wf-missing={words.missing}
+  data-wf-play-word={words.play}
+  data-wf-image={shown?.image}
+  data-wf-video={shown?.video}
+  data-wf-poster={shown?.poster}
+  {...rest}
+>
   <span aria-hidden="true">{text}</span>
 </div>
 
@@ -40,6 +57,49 @@ const { text, shape = "wide", class: className, ...rest } = Astro.props;
     .wf-visual.is-full {
       aspect-ratio: auto;
       height: var(--wf-visual-full);
+    }
+    /* Media on: the picture or the film's poster fills its place; a place with none is still to come */
+    .wf-visual.has-media {
+      position: relative;
+      overflow: hidden;
+      padding: 0;
+      background: var(--wf-ink);
+    }
+    .wf-visual.has-media > span {
+      display: none;
+    }
+    .wf-visual-media {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      object-fit: cover;
+      object-position: center;
+    }
+    .wf-visual-play {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: var(--wf-tile);
+      height: var(--wf-tile);
+      border: 0;
+      border-radius: 50%;
+      background: var(--wf-ground);
+      color: var(--wf-ink);
+      cursor: pointer;
+    }
+    .wf-visual-play > svg {
+      width: var(--wf-space-4);
+      height: var(--wf-space-4);
+      fill: currentColor;
+    }
+    a .wf-visual-play {
+      pointer-events: none;
+    }
+    .wf-visual.is-missing {
+      background: var(--wf-pending);
+      color: var(--wf-ink);
     }
   }
 </style>

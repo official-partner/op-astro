@@ -46,7 +46,7 @@ const cards = (s: Section): Card[] => ("items" in s && Array.isArray(s.items) ? 
         case "opening":
           return (
             <WfSection section={s} level={level} {...item}>
-              {s.visual && <WfVisual text={s.visual} shape={s.shape ?? "full"} />}
+              {s.visual && <WfVisual text={s.visual} media={s.media} shape={s.shape ?? "full"} />}
             </WfSection>
           );
         case "text":

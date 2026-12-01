@@ -32,7 +32,7 @@ const leads = card.to && !card.play;
   data-wf-group={card.groups?.length ? card.groups.join(" ") : undefined}
   {...rest}
 >
-  {card.visual && <WfVisual text={card.visual} shape={card.shape ?? "wide"} />}
+  {card.visual && <WfVisual text={card.visual} media={card.media} shape={card.shape ?? "wide"} />}
   <WfText text={card.label} state={at("label")} class="wf-text-small" />
   {
     (card.name || card.sub) && (

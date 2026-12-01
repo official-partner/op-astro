@@ -237,6 +237,26 @@ One movement, the fade; the care goes to the paths. The browser's own scroll, no
 - `wf.ts` runs in `onPage`, as every script of the starter. The site's finishing touches (op.config.json `loader`,
   `transition`, `smoothScroll`) never apply to the wireframes.
 
+## Media: the real pictures and films
+
+A wireframe shows places, never pictures. With **Media** on, each place shows what the site already has for it: a
+picture, or a film's poster with a play mark; a place with nothing says « Missing » on the ground of what is still to
+come. It is a way to see how far the content is, not a design.
+
+- **Turning it on.** In OP System, the island's « Media » switch, on a wireframe (the bridge sets `data-op-media` on
+  the page). Outside the app, `?media=1` on any wireframe's address keeps it on for the visit, `?media=0` turns it off.
+- **The data.** One file, `src/data/wf-media.json`: a key and what it shows.
+  `{ "work/fil-la": { "video": "https://vimeo.com/123456789" }, "team/kevin-saffer": { "image": "/wf-media/kevin.jpg" } }`.
+  `image` is a file of `public/` or an address; `video` a Vimeo page or a video file; `poster` a picture for the film
+  (a Vimeo film's is asked of Vimeo when none is given). The build stops on a file that does not follow
+  `mediaFile` (src/wireframe/schema.ts).
+- **The key.** Where a section or a card has a `visual`, `media` names its key: `"visual": "Team photo", "media":
+  "about/team"`. A card made from a collection's item fills it as any text: `"media": "work/{slug}"`, so a film has one
+  entry however many pages show it.
+- **What does it.** `WfVisual` writes the entry on the place (`data-wf-image`, `data-wf-video`, `data-wf-poster`);
+  `wf.ts` draws it when the mode comes on and takes it away when it goes. A film plays in its place when its poster is
+  not inside a link; from a card that opens the video view, it plays there.
+
 ## Never live
 
 - Every /wf/ page is `noindex`, and never in the sitemap (astro.config.mjs filters it out).
