@@ -280,7 +280,7 @@ export default function opSystem(site) {
           if (/(^|\/)404\.html$/.test(file)) continue;
           const html = await readFile(path.join(htmlDir, file), "utf8");
           const route = file === "index.html" ? "./" : file.replace(/(\/index)?\.html$/, "");
-          const full = ((/<title>([^<]*)<\/title>/.exec(html) || [])[1] || "").replace(/&amp;/g, "&").replace(/&#39;/g, "’").trim();
+          const full = ((/<title[^>]*>([^<]*)<\/title>/.exec(html) || [])[1] || "").replace(/&amp;/g, "&").replace(/&#39;/g, "’").trim();
           const own = full.endsWith(` | ${siteName}`) ? full.slice(0, -(siteName.length + 3)) : (route === "./" ? t.home : full);
           const description = ((/<meta name="description" content="([^"]*)"/.exec(html) || [])[1] || "").replace(/&amp;/g, "&");
           const index = !/<meta name="robots" content="[^"]*noindex/.test(html);
