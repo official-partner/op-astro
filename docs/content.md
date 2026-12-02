@@ -155,10 +155,15 @@ plainly, and stops at what is computed. So, wherever words the team or the clien
 - **No object written as a property's default.** `const { features = {} } = Astro.props` hides every property of
   the component from the tracing: take `features` as it comes and read it with `features?.[key]`. A word, a number,
   `[]` or a call as a default is fine.
+- **A constant is read plainly.** `{COPY.banner.title}`, not `const { banner } = COPY` then `{banner.title}`: a
+  name taken out of an imported constant in the frontmatter hides which string it is.
+- **What belongs to an item is the item's own.** `entry.feature.title`, with `feature` written on the entry in the
+  data (`feature: FEATURES.tennis`), never a value looked up by the item's key in another list
+  (`features[entry.key]`).
 - **A slot is rendered with `slotContent`** (src/utils/slots.ts), which keeps the source markers a staging is built
   with: a component that strips every comment of its slot hides from OP System which item of a list a text is in.
 Measured on two sites (op-system's docs/engine/DECISIONS.md, Dec 1): the texts followed to their own string went
-from 1,357 to 8,220 of 17,029 on one, with the built site the same file for file. Check a change of this kind with
+from 1,357 to 10,076 of 17,029 on one, with the built site the same file for file. Check a change of this kind with
 `npm run compare`: it must change nothing a person sees.
 
 ## A list's rule (Nov 19; the app's plan, lot 3; Sam, Nov 18: « une liste se règle sur la page »)

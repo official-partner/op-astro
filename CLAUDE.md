@@ -69,8 +69,8 @@ cover. How to build with Lumos: AGENTS.md, below.
   (`data.items.map(…)` in the page, never through a helper), marked with `listMarks` (docs/content.md, Lists as
   data), so OP System writes a copy, a deletion, a move or an item's words itself.
 - Words the team or the client may change are shown from what is written plainly (docs/content.md, Read as written):
-  no helper, filter or built list between the page and the data, no `?.map`, no `= {}` as a property's default, a
-  loop with a body gives back markup; OP System follows each text to its own string by that path.
+  no helper, filter or built list between the page and the data, no `?.map`, no `= {}` as a property's default, no name taken out of an
+  imported constant, no value looked up by an item's key in another list, a loop with a body gives back markup; OP System follows each text to its own string by that path.
 - An item's page built in sections is a field `sections`, a list of typed blocks (`z.discriminatedUnion("type", …)`),
   each kind a branch of `src/components/content/Sections.astro` (docs/content.md, Sections). A collection holds two
   lists of objects and no other: its sections, and rows of small cells (credits: a role, a name), `z.array(z.object({
