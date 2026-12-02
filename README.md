@@ -134,7 +134,7 @@ By hand:
 | `npm run widths`  | A page at nine widths: overflow, the site grid, the image frames, proportion, line breaks |
 | `npm run compare` | The site before and after a change that must change nothing: HTML, pictures, what answers |
 
-Node 22.19 or newer is required (Cloudflare's build image runs Node 24 by default). `npm run build` runs `prebuild`
+Node 22.23.4 or newer is required (Cloudflare's build image runs Node 24 by default). `npm run build` runs `prebuild`
 first (`scripts/favicon.mjs --if-missing`: the icons from the repository's own files, no network and no secret; without
 `sharp` it skips the rasters and says so). There is no `deploy` script on purpose: Cloudflare deploys with
 `npx wrangler deploy`, and nobody deploys the live site by typing `npm run deploy`. Wrangler is 4.135 or newer, which

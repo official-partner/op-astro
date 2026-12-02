@@ -78,7 +78,7 @@ cover. How to build with Lumos: AGENTS.md, below.
 
 ## Build, look, check
 - `npm ci` once, then `npm run dev` (http://localhost:4321), `npm run check` (types), `npm run build` (`dist/`, its
-  site.json, and the rules). Node 22.19 or newer.
+  site.json, and the rules). Node 22.23.4 or newer.
 - A page or a component changed: look at it. `npm run shot -- <page> <width> 390` (the comment's width, else 1440),
   then Read the PNGs before saying it is done, and say in the reply which pages, at which widths, were looked at. A
   shared component, a token or the layout: the home, two other pages that show it and `composantes`.
