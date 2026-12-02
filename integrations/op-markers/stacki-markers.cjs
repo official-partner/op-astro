@@ -1,4 +1,4 @@
-// Stacki's source markers (MIT, © 2026 Timothy Ricks: LICENSE beside this file), bundled by OP v2's scripts/build-markers.mts. Never edited by hand.
+// Stacki's source markers (MIT, © 2026 Timothy Ricks: LICENSE beside this file), bundled by OP's scripts/build-markers.mts (official-partner/op-system). Never edited by hand.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -30,7 +30,7 @@ __export(stdin_exports, {
 module.exports = __toCommonJS(stdin_exports);
 
 // vendor/stacki/electron/previewServer/previewMarkers.ts
-var import_node_async_hooks = require("node:async_hooks"), import_node_crypto = require("node:crypto"), import_node_fs2 = require("node:fs"), import_node_path2 = __toESM(require("node:path"), 1);
+var import_node_async_hooks = require("node:async_hooks"), import_node_crypto2 = require("node:crypto"), import_node_fs2 = require("node:fs"), import_node_path2 = __toESM(require("node:path"), 1);
 
 // vendor/stacki/shared/core/assert.ts
 function assert(condition, message) {
@@ -251,6 +251,180 @@ function object(shape) {
   };
 }
 
+// vendor/stacki/shared/properties/componentDefaultValues.ts
+var DEFAULT_VALUE_LIMITS = {
+  /** Assets, or literals, on one recipe node (the same as its props). */
+  entriesMax: 64,
+  pathCharsMax: 500,
+  literalCharsMax: 16384,
+  literalDepthMax: 12,
+  literalTokensMax: 4096,
+  literalImportsMax: 32,
+  /** Recipe levels and nodes one walk visits: the stored limits of componentDefaults.ts. */
+  walkDepthMax: 13,
+  walkNodesMax: 4096
+}, PROP_NAME = /^[A-Za-z_][\w:-]{0,99}$/, ASSET_EXTENSION = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp|tiff?|mp4|webm|mov|m4v|ogv|ogg|mp3|wav|m4a|flac|aac)$/i;
+function isAssetDefaultFile(file) {
+  return file.length > DEFAULT_VALUE_LIMITS.pathCharsMax || !file.startsWith("src/") || !ASSET_EXTENSION.test(file) || /[\x00-\x1f\\?#]/.test(file) ? !1 : file.split("/").every((segment) => segment !== "" && !segment.startsWith("."));
+}
+function parseAsset(input) {
+  let value = record(input);
+  if (Object.keys(value).some((key) => key !== "file" && key !== "url"))
+    throw new Error("An asset default holds a file, and url when the page reads its address");
+  let file = text(value.file);
+  if (!isAssetDefaultFile(file))
+    throw new Error("An asset default names a media file under src/");
+  if (value.url !== void 0 && value.url !== !0)
+    throw new Error("Asset default url is true or left out");
+  return value.url === !0 ? { file, url: !0 } : { file };
+}
+function parseEntries(input, parse) {
+  let entries = Object.entries(record(input));
+  if (entries.length > DEFAULT_VALUE_LIMITS.entriesMax)
+    throw new Error("Too many default props");
+  let parsed = Object.fromEntries(
+    entries.map(([name, value]) => {
+      if (!PROP_NAME.test(name))
+        throw new Error("Invalid default prop name");
+      return [name, parse(value)];
+    })
+  );
+  return assert(Object.keys(parsed).length === entries.length, "parseEntries: every entry is kept under its own name"), parsed;
+}
+function parseLiteral(input) {
+  if (typeof input == "string") {
+    if (!isLiteralSource(input))
+      throw new Error("A literal default is a list, object or other literal value");
+    return input;
+  }
+  let value = record(input);
+  if (Object.keys(value).some((key) => key !== "source" && key !== "imports"))
+    throw new Error("A literal default with imports holds source and imports");
+  let source = text(value.source), entries = Object.entries(record(value.imports));
+  if (entries.length === 0 || entries.length > DEFAULT_VALUE_LIMITS.literalImportsMax)
+    throw new Error("A literal default names between one and 32 imports");
+  let imports = Object.fromEntries(
+    entries.map(([name, input2]) => {
+      let file = text(input2);
+      if (!/^[A-Za-z_$][\w$]{0,99}$/.test(name) || RESERVED.has(name) || LITERAL_WORDS.has(name) || !isAssetDefaultFile(file))
+        throw new Error("A literal default imports media files under src/ by name");
+      return [name, file];
+    })
+  ), used = literalReferences(source, new Set(Object.keys(imports)));
+  if (used === void 0 || new Set(used.map((reference) => reference.name)).size !== entries.length)
+    throw new Error("A literal default is literal data naming each of its imports");
+  return { source, imports };
+}
+function parseHeldDefaults(value, props) {
+  let assets = value.assets === void 0 ? void 0 : parseEntries(value.assets, parseAsset), literals = value.literals === void 0 ? void 0 : parseEntries(value.literals, parseLiteral), names = [...Object.keys(props), ...Object.keys(assets ?? {}), ...Object.keys(literals ?? {})];
+  if (new Set(names).size !== names.length)
+    throw new Error("A default prop is set once: in props, assets or literals");
+  return heldDefaults({ ...assets === void 0 ? {} : { assets }, ...literals === void 0 ? {} : { literals } });
+}
+function heldDefaults(value) {
+  let { assets, literals } = value;
+  return {
+    ...assets === void 0 || Object.keys(assets).length === 0 ? {} : { assets },
+    ...literals === void 0 || Object.keys(literals).length === 0 ? {} : { literals }
+  };
+}
+var RESERVED = new Set(
+  "arguments await break case catch class const continue debugger default delete do else enum eval export extends false finally for function if implements import in instanceof interface let new null package private protected public return static super switch this throw true try typeof var void while with yield".split(" ")
+);
+var BUILTIN_MODULES = {
+  "astro:components": ["Code", "Debug"],
+  "astro:assets": ["Image", "Picture", "Font"]
+}, SVG_TAG = /^[a-z][a-z0-9-]{0,60}[A-Z][A-Za-z0-9-]{0,60}$/;
+function builtinModuleOf(path3, name) {
+  return ["astro:components", "astro:assets"].find((module2) => module2 === path3 && BUILTIN_MODULES[module2].includes(name));
+}
+var isFragmentTag = (tag) => tag === "Fragment" || tag === "<>", isSVGTag = (tag) => SVG_TAG.test(tag);
+function parseWrittenTag(value) {
+  let { tag, from } = value;
+  if (tag === void 0) {
+    if (from !== void 0)
+      throw new Error("A default child with from names the tag it imports");
+    return {};
+  }
+  let name = text(tag);
+  if (from === void 0) {
+    if (!isFragmentTag(name) && !isSVGTag(name))
+      throw new Error("A default child tag is Fragment, <>, an SVG element or a built-in with its module");
+    return { tag: name };
+  }
+  let module2 = builtinModuleOf(text(from), name);
+  if (module2 === void 0)
+    throw new Error("A default child from a module is one of Astro\u2019s built-ins");
+  return { tag: name, from: module2 };
+}
+function isStaticMarkup(markup) {
+  if (markup.startsWith("<!--"))
+    return markup.length >= 7 && markup.indexOf("-->", 4) === markup.length - 3;
+  if (!markup.startsWith("{") || !markup.endsWith("}"))
+    return !1;
+  let tokens = literalTokens(markup.slice(1, -1)), [only, ...more] = tokens ?? [];
+  return tokens !== void 0 && more.length === 0 && (only === void 0 || /^["'`]|^-?\.?\d/.test(only.text));
+}
+var LITERAL_TOKEN = /\s+|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*(?=\r?\n)|"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|`(?:\\[\s\S]|\$(?!\{)|[^`\\$])*`|-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[A-Za-z_$][\w$]*|[[\]{}:,.]/giy, LITERAL_WORDS = /* @__PURE__ */ new Set(["true", "false", "null", "undefined"]);
+function literalTokens(source) {
+  if (source.length > DEFAULT_VALUE_LIMITS.literalCharsMax)
+    return;
+  let tokens = [], at = 0;
+  for (; at < source.length; ) {
+    LITERAL_TOKEN.lastIndex = at;
+    let found = LITERAL_TOKEN.exec(source)?.[0];
+    if (found === void 0 || tokens.length > DEFAULT_VALUE_LIMITS.literalTokensMax)
+      return;
+    assert(found.length > 0, "literalTokens: every token moves the reading on"), /^(?:\s|\/\*|\/\/)/.test(found) || tokens.push({ text: found, start: at }), at += found.length;
+  }
+  return assert(at === source.length, "literalTokens: the tokens cover the whole source"), tokens;
+}
+function literalReferences(source, imports) {
+  let tokens = literalTokens(source);
+  if (tokens === void 0)
+    return;
+  let reading = { tokens, imports, references: [] }, whole = literalEnd(reading, 0, 0) === tokens.length;
+  return assert(
+    reading.references.every((reference) => imports.has(reference.name)),
+    "literalReferences: only the given imports are referred to"
+  ), whole ? reading.references : void 0;
+}
+function isLiteralSource(source) {
+  return literalReferences(source, /* @__PURE__ */ new Set()) !== void 0;
+}
+function literalEnd(reading, at, depth) {
+  let token = reading.tokens[at];
+  if (!(token === void 0 || depth > DEFAULT_VALUE_LIMITS.literalDepthMax)) {
+    if (token.text === "[" || token.text === "{")
+      return collectionEnd(reading, at, depth);
+    if (/^["'`]|^-?\.?\d/.test(token.text) || LITERAL_WORDS.has(token.text))
+      return at + 1;
+    if (reading.imports.has(token.text))
+      return reading.references.push({ name: token.text, start: token.start }), reading.tokens[at + 1]?.text === "." && reading.tokens[at + 2]?.text === "src" ? at + 3 : at + 1;
+  }
+}
+function collectionEnd(reading, at, depth) {
+  let { tokens } = reading;
+  assert(tokens[at]?.text === "[" || tokens[at]?.text === "{", "collectionEnd: starts at a list or an object");
+  let close = tokens[at]?.text === "[" ? "]" : "}", next = at + 1;
+  for (; next < tokens.length && tokens[next]?.text !== close; ) {
+    if (close === "}") {
+      let key = tokens[next]?.text ?? "";
+      if (!/^["']|^[A-Za-z_$\d]/.test(key) || tokens[next + 1]?.text !== ":")
+        return;
+      next += 2;
+    }
+    let end = literalEnd(reading, next, depth + 1);
+    if (end === void 0)
+      return;
+    let after = tokens[end]?.text;
+    if (after !== "," && after !== close)
+      return;
+    assert(end > at, "collectionEnd: each item moves the reading on"), next = after === "," ? end + 1 : end;
+  }
+  return tokens[next]?.text === close ? next + 1 : void 0;
+}
+
 // vendor/stacki/shared/properties/componentDefaults.ts
 var DEFAULT_LIMITS = {
   componentsMax: 512,
@@ -261,7 +435,8 @@ var DEFAULT_LIMITS = {
   textCharsMax: 16384,
   sourceCharsMax: 262144,
   storedNodesMax: 4096
-};
+}, EDITING_SETTINGS = ["lineBreaks", "richText"];
+var EDITING_FIELDS_MAX = 64;
 function componentFile(input) {
   let value = text(input);
   if (value.length > 500 || !/^(src\/|node_modules\/(?:@[\w.-]+\/)?[\w.-]+\/)[\w./ -]+\.astro$/.test(value))
@@ -280,8 +455,37 @@ function parseComponentDefaults(input) {
   let nodes = 0, takeNode = () => {
     if (nodes += 1, nodes > DEFAULT_LIMITS.storedNodesMax)
       throw new Error("Component defaults exceed the stored node limit");
-  }, components = Object.fromEntries(entries.map(([file, recipe]) => [componentFile(file), parseRecipe(recipe, 0, takeNode)]));
+  }, components = Object.fromEntries(
+    entries.map(([file, recipe]) => [componentFile(file), { ...parseRecipe(recipe, 0, takeNode), ...parseEditing(record(recipe).editing) }])
+  );
   return assert(Object.keys(components).length === entries.length, "Recipe parsing preserves every owner"), assert(nodes <= DEFAULT_LIMITS.storedNodesMax, "Parsed recipes fit the total node budget"), { version: 1, components };
+}
+function editingField(input) {
+  let value = text(input);
+  if (!/^(?:[A-Za-z_$][\w$]{0,99}|slot:[\w-]{1,100})$/.test(value))
+    throw new Error("Component defaults: an editing field is a prop name or slot:<name>");
+  return value;
+}
+function parseEditing(input) {
+  if (input === void 0)
+    return {};
+  let entries = Object.entries(record(input));
+  if (entries.length > EDITING_FIELDS_MAX)
+    throw new Error("Component defaults: too many editing fields");
+  let editing = Object.fromEntries(entries.map(([field, settings]) => [editingField(field), parseEditingSettings(record(settings))]));
+  return assert(Object.keys(editing).length === entries.length, "Each editing field is read once"), { editing };
+}
+function parseEditingSettings(value) {
+  let settings = {};
+  for (let setting of EDITING_SETTINGS) {
+    let stored = value[setting];
+    if (stored !== void 0) {
+      if (stored !== !0)
+        throw new Error(`Component defaults: ${setting} is true or left out`);
+      settings[setting] = !0;
+    }
+  }
+  return assert(Object.keys(settings).length <= EDITING_SETTINGS.length, "Each editing setting is read once"), settings;
 }
 var parseDefaultComponent = object({
   importPath: optional(text),
@@ -289,7 +493,9 @@ var parseDefaultComponent = object({
   name: text,
   props: list(text),
   slots: list(text),
-  slotText: boolean
+  slotText: boolean,
+  setHtml: optional(boolean),
+  htmlProps: optional(list(text))
 }), parseDefaultsSnapshot = object({
   source: optional(text),
   config: parseComponentDefaults,
@@ -317,8 +523,10 @@ function parseRecipe(input, depth, takeNode) {
   let value = record(input), props = value.props, content = value.text, children = value.children;
   if (content !== void 0 && children !== void 0)
     throw new Error("Choose text or children for a recipe, not both");
+  let parsedProps = props === void 0 ? {} : parseRecipeProps(props);
   return {
-    ...props === void 0 ? {} : { props: parseRecipeProps(props) },
+    ...props === void 0 ? {} : { props: parsedProps },
+    ...parseHeldDefaults(value, parsedProps),
     ...content === void 0 ? {} : { text: parseRecipeText(content) },
     ...children === void 0 ? {} : { children: parseRecipeChildren(children, depth, takeNode) }
   };
@@ -328,6 +536,15 @@ function parseRecipeText(input) {
   if (typeof value != "string")
     throw new Error("Default text must be a string");
   return value;
+}
+function parseLiteralChild(value) {
+  let literal = parseRecipeText(value.literal);
+  if (value.verbatim === void 0)
+    return { literal };
+  let verbatim = parseRecipeText(value.verbatim);
+  if (literal !== "" || !isStaticMarkup(verbatim))
+    throw new Error("Verbatim default markup is a comment or static braces, in place of text");
+  return { literal, verbatim };
 }
 function parseRecipeProps(input) {
   let entries = Object.entries(record(input));
@@ -351,13 +568,13 @@ function parseRecipeChildren(input, depth, takeNode) {
     if (["literal", "element", "component"].filter((key) => value[key] !== void 0).length !== 1)
       throw new Error("A default child must name exactly one component, element, or literal");
     if (value.literal !== void 0)
-      return takeNode(), { literal: parseRecipeText(value.literal) };
+      return takeNode(), parseLiteralChild(value);
     let recipe = parseRecipe(value, depth + 1, takeNode);
     if (value.element !== void 0) {
       let element = text(value.element);
       if (!/^[a-z][a-z0-9-]{0,99}$/.test(element))
         throw new Error("Invalid default HTML element");
-      return { element, ...recipe };
+      return { element, ...parseWrittenTag(value), ...recipe };
     }
     if (value.inherit !== void 0 && value.inherit !== !1)
       throw new Error("Captured child defaults use inherit: false");
@@ -388,7 +605,7 @@ function defaultsCanvasSource(input) {
 var parseCanvasCreate = object({ file: defaultsCanvasFile, source: defaultsCanvasSource }), parseCanvasFile = object({ file: defaultsCanvasFile });
 
 // vendor/stacki/shared/page/previewToken.ts
-var PREVIEW_STAMP_PREFIX = "avb-d:", PREVIEW_STAMP_ATTRIBUTE = "data-avb-d";
+var PREVIEW_STAMP_PREFIX = "avb-d:", PREVIEW_STAMP_ATTRIBUTE = "data-avb-d", PREVIEW_UNMARKED_ATTRIBUTE = "data-stacki-unmarked";
 function stampPathProblem(file) {
   if (file.length === 0)
     return "empty";
@@ -526,8 +743,8 @@ function parseMapBodyParts(input, children) {
 
 // vendor/stacki/electron/parse/astroParserValidation.ts
 var NODE_VARIANT_FIELDS = {
-  component: ["name", "children", "shorthand", "tightClose", "closeSource", "dynamicTag", "astroAsset", "chunkFile", "chunkAggregate"],
-  element: ["name", "children", "shorthand", "tightClose", "closeSource", "dynamicTag", "astroAsset", "chunkFile", "chunkAggregate"],
+  component: ["name", "children", "shorthand", "tightClose", "openVoid", "closeSource", "dynamicTag", "astroAsset", "chunkFile", "chunkAggregate"],
+  element: ["name", "children", "shorthand", "tightClose", "openVoid", "closeSource", "dynamicTag", "astroAsset", "chunkFile", "chunkAggregate"],
   text: ["value"],
   expr: ["value"],
   "raw-line": ["value"],
@@ -659,6 +876,7 @@ function parseSerializeVariant(record2) {
     "children",
     "shorthand",
     "tightClose",
+    "openVoid",
     "closeSource",
     "dynamicTag",
     "astroAsset",
@@ -697,7 +915,7 @@ function parseSerializeMetadata(record2) {
     record2[field] !== void 0 && parseText2(record2[field], `node.${field}`);
   for (let field of ["blankBefore", "blankAfter", "start", "end"])
     record2[field] !== void 0 && parseCount(record2[field], `node.${field}`);
-  for (let field of ["jsx", "shorthand", "tightClose", "dynamicTag", "astroAsset", "chunkAggregate", "bare"])
+  for (let field of ["jsx", "shorthand", "tightClose", "openVoid", "dynamicTag", "astroAsset", "chunkAggregate", "bare"])
     record2[field] !== void 0 && parseBoolean(record2[field]);
   record2.attrOrder !== void 0 && parseStrings(record2.attrOrder, LIMITS.attrsPerNodeMax), record2.props !== void 0 && parseSerializeProps(record2.props);
 }
@@ -1362,7 +1580,7 @@ function required(value, message) {
 }
 
 // vendor/stacki/electron/parse/astroFence.ts
-var OPENING_FENCE = /^\s*---[ \t]*\r?\n/, FENCE_TAIL = /[ \t]*(?:\r?\n|$)/y, LEADING_COMMENTS = /^(?:\s|<!--[\s\S]*?-->)*---/;
+var OPENING_FENCE = /^\s*---[ \t]*\r?\n/, FENCE_TAIL = /[ \t]*(?:\r?\n|$)/y, COMMENT_END_THEN_FENCE = /-->\s*---/g;
 function readFence(text2) {
   let start = text2.startsWith("\uFEFF") ? 1 : 0, opening = OPENING_FENCE.exec(text2.slice(start));
   if (opening === null)
@@ -1370,7 +1588,7 @@ function readFence(text2) {
       kind: "unreadable",
       what: "a frontmatter fence the editor cannot read (an unclosed fence, or code on the opening line)",
       near: text2.slice(start).trimStart().slice(0, 40)
-    } : LEADING_COMMENTS.test(text2.slice(start)) ? { kind: "unreadable", what: "a frontmatter fence after a comment", near: text2.slice(start, start + 40) } : { kind: "none" };
+    } : fenceFollowsComment(text2.slice(start)) ? { kind: "unreadable", what: "a frontmatter fence after a comment", near: text2.slice(start, start + 40) } : { kind: "none" };
   let codeStart = start + opening[0].length, codeEnd = firstFenceIn(text2, codeStart);
   if (codeEnd === -1)
     return {
@@ -1384,6 +1602,10 @@ function readFence(text2) {
   FENCE_TAIL.lastIndex = codeEnd + 3;
   let tail = FENCE_TAIL.exec(text2);
   return tail === null ? { kind: "unreadable", what: "text after the closing frontmatter fence on its line", near: text2.slice(codeEnd, codeEnd + 40) } : { kind: "fence", codeStart, codeEnd, code: text2.slice(codeStart, codeEnd), length: codeEnd + 3 + tail[0].length };
+}
+function fenceFollowsComment(text2) {
+  let first = text2.length - text2.trimStart().length;
+  return text2.startsWith("<!--", first) ? (COMMENT_END_THEN_FENCE.lastIndex = first + 4, COMMENT_END_THEN_FENCE.test(text2)) : !1;
 }
 function firstFenceIn(text2, from) {
   for (let position = from; position < text2.length; position++) {
@@ -1847,7 +2069,7 @@ function inlineString(nodes, depth) {
   assert(depth <= LIMITS.treeDepthMax, "inlineString: depth limit");
   let out = "";
   for (let node of nodes)
-    node.kind === "text" ? out += textOut(node) : node.kind === "expr" ? out += node.value : node.kind !== "element" ? assert(!1, "Inline runs contain only text, expressions, and elements") : node.children === void 0 ? out += `<${node.name}${serializeAttrs(node.props, node.attrOrder)} />` : node.children.length === 0 ? out += `<${node.name}${serializeAttrs(node.props, node.attrOrder)}></${node.name}>` : out += `<${node.name}${serializeAttrs(node.props, node.attrOrder)}>` + inlineString(node.children, depth + 1) + `</${node.name}>`;
+    node.kind === "text" ? out += textOut(node) : node.kind === "expr" ? out += node.value : node.kind !== "element" ? assert(!1, "Inline runs contain only text, expressions, and elements") : node.children === void 0 ? out += `<${node.name}${serializeAttrs(node.props, node.attrOrder)}${node.openVoid === !0 ? ">" : " />"}` : node.children.length === 0 ? out += `<${node.name}${serializeAttrs(node.props, node.attrOrder)}></${node.name}>` : out += `<${node.name}${serializeAttrs(node.props, node.attrOrder)}>` + inlineString(node.children, depth + 1) + `</${node.name}>`;
   return out;
 }
 function tagInlineRun(nodes, path3, { atRoot, depth }) {
@@ -2093,7 +2315,7 @@ function serializeNodeElement(node, indent, lines, depth, unit) {
       lines.push(line);
   };
   if (node.children === void 0) {
-    openTag(node.tightClose ? "/>" : " />");
+    openTag(node.openVoid === !0 ? ">" : node.tightClose ? "/>" : " />");
     return;
   }
   if (node.children.length > 0 && isInlineRun(node.children, depth + 1)) {
@@ -2570,6 +2792,8 @@ function parseTemplateTag(template, lt, base) {
           ...fields,
           // `<x/>` and `<x />` mean the same thing and are not the same text.
           ...selfClose === "/" && !/\s\/>$/.test(full) ? { tightClose: !0 } : {},
+          // `<br>` and `<br />` too: an edit around a break prints it as the file wrote it, so the bytes still line up.
+          ...selfClose !== "/" ? { openVoid: !0 } : {},
           children: void 0
         },
         base,
@@ -2896,7 +3120,7 @@ function markedCond(node, indent, place) {
 `);
 }
 function serializeNodeMarkedRoute(node, { path: path3, atRoot, depth, stamp }) {
-  let slotValue = node.props?.slot, slotted = slotValue && slotValue.type === "string" && !!slotValue.value, tagInPlace = slotted && node.kind === "element", slotAttr = slotted ? ` slot="${slotValue.value}"` : "", markWithin = slotted && (node.name === "Fragment" || node.name === "slot") && Array.isArray(node.children) && node.children.length > 0 && !isInlineRun(node.children, depth + 1), carryPath = (node.kind === "element" || node.kind === "component") && node.name !== "Fragment" && node.name !== "slot", forwards = Object.keys(node.props || {}).some((key) => key.startsWith("...")), pathProp = forwards || atRoot ? {
+  let slotValue = node.props?.slot, slotted = slotValue && slotValue.type === "string" && !!slotValue.value, tagInPlace = slotted && node.kind === "element" || node.kind === "element" && node.props?.[PREVIEW_UNMARKED_ATTRIBUTE] !== void 0, slotAttr = slotted ? ` slot="${slotValue.value}"` : "", markWithin = slotted && (node.name === "Fragment" || node.name === "slot") && Array.isArray(node.children) && node.children.length > 0 && !isInlineRun(node.children, depth + 1), unmarked = node.kind === "element" && node.props?.[PREVIEW_UNMARKED_ATTRIBUTE] !== void 0, carryPath = (node.kind === "element" || node.kind === "component") && node.name !== "Fragment" && node.name !== "slot" && !unmarked, forwards = Object.keys(node.props || {}).some((key) => key.startsWith("...")), pathProp = forwards || atRoot ? {
     type: "expr",
     value: `[${JSON.stringify(path3)}, Astro.props["data-avb-p"]].filter(Boolean).join(" ")`
   } : { type: "string", value: path3 }, carriesStamp = carryPath && atRoot && stamp !== void 0, stampProp = carriesStamp ? {
@@ -3161,30 +3385,32 @@ var messages = {
     one: "edited {count} file",
     other: "edited {count} files"
   },
-  "ai.activity.fetched": {
-    one: "fetched {count} page",
-    other: "fetched {count} pages"
-  },
-  "ai.activity.ran": {
-    one: "ran {count} command",
-    other: "ran {count} commands"
+  "ai.activity.other": {
+    one: "took {count} other step",
+    other: "took {count} other steps"
   },
   "ai.activity.read": {
     one: "read {count} file",
     other: "read {count} files"
   },
   "ai.activity.searched": {
-    one: "searched {count} time",
-    other: "searched {count} times"
-  },
-  "ai.activity.used": {
-    one: "used {count} tool",
-    other: "used {count} tools"
+    one: "looked through the project {count} time",
+    other: "looked through the project {count} times"
   },
   "ai.activity.usedTools": {
-    one: "Used {count} tool",
-    other: "Used {count} tools"
+    one: "Took {count} step",
+    other: "Took {count} steps"
   },
+  "ai.activity.web": {
+    one: "looked up {count} thing on the web",
+    other: "looked up {count} things on the web"
+  },
+  "ai.add.empty": "There is no code in that selection.",
+  "ai.add.noCode": "This selection has no code that can be added.",
+  "ai.add.selectionTooLong": "That selection is over {max} characters. Select less code.",
+  "ai.add.tooManyChips": "This message has too many chips. Remove one first.",
+  "ai.add.tooManySelections": "A message can hold {max} code selections. Remove one first.",
+  "ai.add.tooMuchCode": "The selected code in one message can be up to {max} characters. Remove a selection first.",
   "ai.agent.badge.installing": "Installing",
   "ai.agent.badge.notInstalled": "Not installed",
   "ai.agent.badge.ready": "Ready",
@@ -3193,6 +3419,53 @@ var messages = {
   "ai.agent.switch.menu": "Agent",
   "ai.agent.switch.newChat": "Switches to a new chat",
   "ai.agent.switch.title": "Change agent (Claude or Codex)",
+  "ai.agents.change": "Change",
+  "ai.agents.codexUnsupported": "Codex can\u2019t run a chat as a custom agent. Ask for it by name in your message instead.",
+  "ai.agents.default": "Default",
+  "ai.agents.default.hint": "The CLI\u2019s own agent",
+  "ai.agents.done": "Done",
+  "ai.agents.intro": "Each task starts a new chat that runs as the agent chosen here. Create and edit agents in Settings > Agents.",
+  "ai.agents.invalid": "This definition has a problem. Fix it in Settings > Agents.",
+  "ai.agents.menu": "Agents for tasks\u2026",
+  "ai.agents.menu.info": "Choose the project agent each kind of task runs as.",
+  "ai.agents.missing": "{name} is no longer in this project, so {surface} uses the default agent.",
+  "ai.agents.none": "This project has no agents yet. Create one in Settings > Agents.",
+  "ai.agents.surface.appBuild": "Build an app",
+  "ai.agents.surface.auditFix": "Fix with AI",
+  "ai.agents.surface.chat": "New chats",
+  "ai.agents.title": "Agents",
+  "ai.agents.unavailable": "Restart Stacki to choose agents.",
+  "ai.agents.unsupported": "{name} is a Codex agent, which a chat can\u2019t run as, so {surface} uses the default agent.",
+  "ai.apiBilling.chip": "API key: billed per use",
+  "ai.apiBilling.chip.hint": "Claude is billed to your Anthropic API account for every message. Click to switch back to your subscription.",
+  "ai.apiBilling.confirm.action": "Bill my API key",
+  "ai.apiBilling.confirm.body": "Every message Claude handles will be billed per token to your Anthropic API account, separate from any subscription. Long chats and large projects can add up quickly. You can switch back at any time.",
+  "ai.apiBilling.confirm.title": "Bill Claude to your API key?",
+  "ai.apiBilling.error.badKey": "That does not look like an Anthropic API key. It starts with sk-ant-.",
+  "ai.apiBilling.error.noKey": "Enter an API key first.",
+  "ai.apiBilling.error.saveFailed": "Stacki could not save the change, so nothing was switched on.",
+  "ai.apiBilling.error.unavailable": "This computer cannot keep secrets safely, so Stacki cannot save an API key here.",
+  "ai.apiBilling.info": "Subscription uses your Claude plan. API key bills each message to your own Anthropic API account instead, and is only used after you turn it on here.",
+  "ai.apiBilling.key.body": "Paste a key from your Anthropic Console. It stays on this computer, sealed by the system, and is never added to a project.",
+  "ai.apiBilling.key.label": "Anthropic API key",
+  "ai.apiBilling.key.placeholder": "sk-ant-\u2026",
+  "ai.apiBilling.key.title": "Enter your API key",
+  "ai.apiBilling.label": "Claude billing",
+  "ai.apiBilling.option.apiKey": "API key (pay per use)",
+  "ai.apiBilling.option.subscription": "Subscription (default)",
+  "ai.apiBilling.removeKey": "Remove key",
+  "ai.apiBilling.removeKey.body": "The key is deleted from this computer and Claude goes back to your subscription.",
+  "ai.apiBilling.removeKey.title": "Remove the saved API key?",
+  "ai.apiBilling.switchedBack": "The key was removed. Claude is back on your subscription.",
+  "ai.autoCompact.agentDefault": "Auto: default",
+  "ai.autoCompact.default": "Agent default",
+  "ai.autoCompact.info": "Claude compacts the chat by itself at this share of the context window. It applies to agents started after you change it.",
+  "ai.autoCompact.label": "Auto-compact at",
+  "ai.autoCompact.percent": "Auto {percent}%",
+  "ai.billing.extra.hint": "Your plan\u2019s included usage is used up, so Claude is charging extra usage.",
+  "ai.billing.label": "Billed per use, not your subscription",
+  "ai.billing.signIn": "Sign in with subscription",
+  "ai.billing.stopped": "Stacki stopped the reply to avoid more charges.",
   "ai.bridge.unexpectedReply": "Unexpected reply from Stacki: {detail}",
   "ai.changes.applied": "Applied",
   "ai.changes.deleted": "Deleted",
@@ -3219,7 +3492,30 @@ var messages = {
   "ai.changes.untracked.off": "Snapshots are off",
   "ai.changes.untracked.turnOn": "Turn on",
   "ai.changes.untracked.unavailable": "Changes could not be captured for this turn",
+  "ai.chip.card.code": "Selected code",
+  "ai.chip.kind.asset": "Asset",
+  "ai.chip.kind.class": "Class",
+  "ai.chip.kind.code": "Code selection",
+  "ai.chip.kind.component": "Component",
+  "ai.chip.kind.element": "Element",
+  "ai.chip.kind.file": "File",
+  "ai.chip.kind.instructions": "Instructions",
+  "ai.chip.kind.layout": "Layout",
+  "ai.chip.kind.page": "Page",
+  "ai.chip.kind.skill": "Skill",
+  "ai.chip.kind.variable": "Variable",
+  "ai.chip.member.attr": "Attribute",
+  "ai.chip.member.prop": "Property",
+  "ai.chip.member.slot": "Slot",
+  "ai.chip.member.text": "Text",
+  "ai.chip.place.componentLabel": "{name} component",
+  "ai.chip.place.layoutLabel": "{name} layout",
+  "ai.chip.place.route": "Route {route}",
+  "ai.chip.place.viewedOn": "Seen on {page}",
   "ai.code.copy": "Copy code",
+  "ai.command.clear": "Start a new chat",
+  "ai.command.export": "Copy this chat as Markdown",
+  "ai.command.find": "Find in this chat",
   "ai.common.copied": "Copied",
   "ai.common.copyDetails": "Copy details",
   "ai.common.copyFailed": "Couldn\u2019t copy",
@@ -3231,6 +3527,8 @@ var messages = {
   "ai.compaction.saved": "Conversation compacted \xB7 saved ~{tokens} tokens",
   "ai.compaction.stopped": "Compaction stopped",
   "ai.composer.add.commands": "Commands and skills",
+  "ai.composer.add.copyChat": "Copy chat as Markdown",
+  "ai.composer.add.find": "Find in chat",
   "ai.composer.add.images": "Add image",
   "ai.composer.add.label": "Add to message",
   "ai.composer.add.mention": "Mention a file or skill",
@@ -3242,13 +3540,20 @@ var messages = {
     other: "Attach up to {count} files per message."
   },
   "ai.composer.attach.remove": "Remove attachment",
+  "ai.composer.attach.total": "These images are too large to send together. Remove one first.",
   "ai.composer.attach.unsupported": "Attach images, or files from this project.",
+  "ai.composer.cli.howTo": "How to update",
+  "ai.composer.cli.stillOld": "Claude Code is still out of date. Update it the way you installed it.",
+  "ai.composer.cli.update": "Update Claude Code",
+  "ai.composer.cli.updateHint": "Claude Code {version} is out of date, so the newest models are missing",
+  "ai.composer.cli.updated": "Claude Code is up to date. New chats list the newest models.",
+  "ai.composer.cli.updating": "Updating Claude Code\u2026",
   "ai.composer.commands": "Commands",
   "ai.composer.default": "Default",
   "ai.composer.dictate": "Dictate",
-  "ai.composer.dictate.privacy": "Speech is recognized by your system\u2019s speech service, which may process audio online. Stacki stores no audio.",
+  "ai.composer.dictate.serviceMissing": "Dictation isn\u2019t available in this build",
   "ai.composer.dictate.stop": "Stop dictation",
-  "ai.composer.dictate.title": "Click to dictate, or hold to talk",
+  "ai.composer.dictate.title": "Click to dictate or hold to talk",
   "ai.composer.dictate.unavailable": "Voice input is not available",
   "ai.composer.effort": "Effort",
   "ai.composer.listening": "Listening\u2026 click the microphone to finish",
@@ -3283,12 +3588,19 @@ var messages = {
   "ai.composer.recommended": "Recommended",
   "ai.composer.send": "Send",
   "ai.composer.send.title": "Send (Enter)",
+  "ai.composer.slash.failed": "Your skills couldn\u2019t be read, so only commands are listed.",
+  "ai.composer.slash.none": "No matching commands or skills",
+  "ai.composer.slash.noneHint": "A skill is a folder with a SKILL.md file in {folder}.",
+  "ai.composer.slash.source.project": "Project",
+  "ai.composer.slash.source.user": "Personal",
   "ai.composer.stop": "Stop",
   "ai.composer.stop.title": "Stop the agent (Esc)",
   "ai.context.already": "Already compacting",
   "ai.context.compact": "Compact",
   "ai.context.compact.title": "Summarize the conversation so far to free up context",
+  "ai.context.compactNow": "Compact now",
   "ai.context.compacting": "Compacting\u2026",
+  "ai.context.empty": "Context fills as you chat",
   "ai.context.label": "Context usage",
   "ai.context.labelPercent": "Context usage, {percent}% used",
   "ai.context.note": "Compacting replaces earlier messages with a summary to free up room.",
@@ -3296,11 +3608,14 @@ var messages = {
   "ai.context.ringPercent": "Context {percent}% used",
   "ai.context.sentence": "{used} tokens of {size} \xB7 {percent}%",
   "ai.context.unknown": "The agent has not reported its context window yet.",
+  "ai.context.usedTokens": "{used} of {size} tokens",
   "ai.context.wait": "Wait for the agent to finish",
   "ai.dictation.blockedWindow": "The microphone was blocked for this window. Restart Stacki and try again.",
   "ai.dictation.failed": "Voice input failed ({error}).",
+  "ai.dictation.interrupted": "Voice input was interrupted. Press the microphone to try again.",
   "ai.dictation.language": "Voice input does not support this language here. Switch the interface language or type your message.",
-  "ai.dictation.network": "Voice input could not reach the speech service. Check your connection and try again.",
+  "ai.dictation.network": "Voice input needs an internet connection, and this computer is offline. Reconnect and try again.",
+  "ai.dictation.noMicrophone": "No microphone was found. Connect one, then try again.",
   "ai.dictation.noSpeech": "No speech was heard. Try again.",
   "ai.dictation.notAllowed": "Microphone access was not allowed. Press the microphone to try again.",
   "ai.dictation.off": "Microphone access is off. Allow it in System Settings, then try again.",
@@ -3308,6 +3623,7 @@ var messages = {
   "ai.dictation.openSettings": "Open System Settings",
   "ai.dictation.restricted": "Microphone access is restricted on this Mac, so voice input cannot start.",
   "ai.dictation.restrictedHint": "A profile or Screen Time rule blocks it; only an administrator can change that.",
+  "ai.dictation.serviceMissing": "Dictation isn\u2019t available in this build of Stacki: it has no speech service to turn your voice into text. Type your message instead.",
   "ai.dictation.silence": "Stopped listening after a pause. Press the microphone to start again.",
   "ai.dictation.startFailed": "Could not start the microphone. Try again.",
   "ai.dictation.unavailable": "Voice input is not available here.",
@@ -3360,6 +3676,8 @@ var messages = {
   "ai.error.notText": "{path} can no longer be read as text.",
   "ai.error.notTrusted": "Allow agents to work in this project first.",
   "ai.error.nothingToCompact": "There is nothing to compact yet.",
+  "ai.error.pinsSteer": "Comment pins start a message of their own. Wait for the agent to finish, then send them.",
+  "ai.error.pinsTooLarge": "The pins\u2019 images are too large to keep. Remove some images, then try again.",
   "ai.error.protocol": "{agent} speaks protocol version {theirs}; Stacki speaks {ours}.",
   "ai.error.requestAnswered": "This request was already answered or has expired.",
   "ai.error.sectionMissing": "This section no longer exists.",
@@ -3371,12 +3689,40 @@ var messages = {
   "ai.error.separateTurn": "{agent} started the message as a separate turn that Stacki cannot show.",
   "ai.error.settingUnavailable": "The agent does not offer that setting.",
   "ai.error.signIn": "Sign in to {agent} to continue.",
+  "ai.error.sharedChange": "Another reply changed {path} at the same time, so Stacki can\u2019t undo this one alone. Open the file to put it right by hand.",
+  "ai.error.signInUnchecked": "Stacki couldn\u2019t check your {agent} sign-in, so nothing was sent. Try again.",
+  "ai.error.pinPictures": "The pins\u2019 pictures couldn\u2019t be prepared, so nothing was sent: {detail}",
   "ai.error.stillAnswering": "The agent is still answering. Stop it or wait.",
   "ai.error.stillAnsweringCompact": "The agent is still answering. Compact when it is done.",
   "ai.error.stopped": "{agent} stopped{detail}",
   "ai.error.timeout": "{agent} took too long to answer.",
   "ai.error.title": "The reply didn\u2019t finish.",
   "ai.error.writeFirst": "Write a message first.",
+  "ai.export.attachments": "Attachments",
+  "ai.export.copied": "Copied the chat as Markdown",
+  "ai.export.empty": "This chat has no messages to copy yet",
+  "ai.export.truncated": "The rest of the chat was too long to copy.",
+  "ai.export.you": "You",
+  "ai.files.component": "{name} component",
+  "ai.files.homePage": "Home page",
+  "ai.files.layout": "{name} layout",
+  "ai.files.page": "{name} page",
+  "ai.find.close": "Close find",
+  "ai.find.count": {
+    one: "{count} match",
+    other: "{count} matches"
+  },
+  "ai.find.label": "Find in chat",
+  "ai.find.next": "Next match",
+  "ai.find.none": "No matches",
+  "ai.find.placeholder": "Find in chat",
+  "ai.find.position": "{current} of {total}",
+  "ai.find.previous": "Previous match",
+  "ai.followUp.failed": "The follow-up message couldn't be sent.",
+  "ai.followUp.message": "Message sent",
+  "ai.followUp.sent": "Sent",
+  "ai.followUp.to": "Follow-up to {name}",
+  "ai.followUp.working": "Working",
   "ai.gate.connect.action": "Download and connect",
   "ai.gate.connect.text": "Stacki needs a small connector to talk to {agent} (about {megabytes} MB, version {version}).",
   "ai.gate.connect.title": "Connect {agent}",
@@ -3400,11 +3746,47 @@ var messages = {
   "ai.markdown.taskOpen": "Not done",
   "ai.mention.builtin.appBuilder.description": "Instructions for building a Stacki app. Click to copy them.",
   "ai.mention.builtin.appBuilder.title": "App builder instructions",
+  "ai.mention.component.missing": "{name} is no longer in this project. Remove the mention or pick the component again.",
   "ai.mention.group.builtin": "Built-in",
+  "ai.mention.group.class": "Classes",
+  "ai.mention.group.component": "Components",
   "ai.mention.group.file": "Files",
+  "ai.mention.group.font": "Fonts",
+  "ai.mention.group.image": "Images",
+  "ai.mention.group.layout": "Layouts",
+  "ai.mention.group.members": "{name} props and slots",
+  "ai.mention.group.page": "Pages",
   "ai.mention.group.skill": "Skills",
+  "ai.mention.group.variable": "CSS variables",
+  "ai.mention.group.video": "Videos",
+  "ai.mention.member.missing": "{member} is no longer on {component}. Remove the mention or pick it again.",
+  "ai.mention.member.propDescription": "{type} prop",
+  "ai.mention.member.slot": "{name} slot",
+  "ai.mention.member.slotDescription": "Slot",
+  "ai.mention.member.text": "\u201C{value}\u201D",
+  "ai.mention.member.title": "{component}: {member}",
+  "ai.mention.member.value": "{name} = {value}",
+  "ai.mention.member.valueDescription": "Option of {name}",
+  "ai.mention.members.include": "Mention {name}",
+  "ai.mention.members.label": "Props and slots of {name}",
+  "ai.mention.members.none": "{name} has no props or slots.",
+  "ai.mention.members.props": "Props",
+  "ai.mention.members.remove": "Remove",
+  "ai.mention.members.search": "Search props",
+  "ai.mention.members.slotRow": "Slot: {name}",
+  "ai.mention.members.slots": "Slots",
+  "ai.mention.members.valueLabel": "Value of {name}",
+  "ai.mention.members.variants": "Variants",
+  "ai.mention.related.label": "Swap for a related one",
+  "ai.mention.related.none": "Nothing matches.",
+  "ai.mention.related.search": "Search",
   "ai.mention.skillTitle": "{name} skill ({path})",
   "ai.mention.skillTitleShort": "{name} skill",
+  "ai.mention.tabs.all": "All",
+  "ai.mention.tabs.assets": "Assets",
+  "ai.mention.tabs.label": "Filter what @ finds",
+  "ai.mention.tabs.other": "Skills and built-in",
+  "ai.mention.tabs.variables": "Variables",
   "ai.menu.reviewChanges": "Ask me to keep AI changes",
   "ai.menu.reviewChanges.info": "Off: edits apply at once and can be undone. On: you choose Keep or Undo for each file.",
   "ai.message.actions": "Message actions",
@@ -3413,6 +3795,8 @@ var messages = {
   "ai.message.editTitle": "Edit and send again",
   "ai.message.resend": "Send message again",
   "ai.message.resendTitle": "Send again",
+  "ai.message.retry": "Retry reply",
+  "ai.message.retryTitle": "Ask again",
   "ai.message.showLess": "Show less",
   "ai.message.showMore": "Show more",
   "ai.notice.cannotContinue": "{agent} could not continue the earlier conversation, so this chat starts a new one.",
@@ -3421,12 +3805,16 @@ var messages = {
   "ai.notice.forkFailed": "{agent} could not fork the earlier conversation, so this chat starts a new one.",
   "ai.notice.settingsRefused": "{agent} did not accept your last {settings}, so this chat uses its own.",
   "ai.notice.unsupportedUpdate": "The agent sent an update Stacki does not show yet ({update}).",
+  "ai.panel.chatList": "Chat list",
+  "ai.panel.collapse": "Return to the side panel",
   "ai.panel.dismiss": "Dismiss",
+  "ai.panel.expand": "Expand to fill the editor",
   "ai.panel.loadingChats": "Loading chats",
+  "ai.panel.pickChat": "Choose a chat from the list, or start a new one.",
   "ai.panel.setUpToStart": "Set up {agent} to start chatting",
   "ai.panel.signInToKeep": "Sign in to {agent} to keep chatting",
   "ai.panel.signInToStart": "Sign in to {agent} to start chatting",
-  "ai.panel.trustFirst": "Allow agents in this project first",
+  "ai.panel.trustFirst": "Allow agents first",
   "ai.permission.ask.command": "Run a command",
   "ai.permission.ask.delete": "Delete a file",
   "ai.permission.ask.edit": "Edit a file",
@@ -3448,6 +3836,117 @@ var messages = {
   "ai.permission.verdict.denied": "Denied",
   "ai.permission.verdict.stopped": "Stopped",
   "ai.permission.waiting": "Waiting: {title}",
+  "ai.pins.addImage": "Add an image",
+  "ai.pins.attention.failed": "This pin did not finish. Open the chat to see why, then reopen the pin to send it again.",
+  "ai.pins.answer": "Answer pin {number}",
+  "ai.pins.attention.permission": "The agent is waiting for your permission. Press to see what it asks.",
+  "ai.pins.attention.question": "The agent asked you a question. Pick an answer or press to reply.",
+  "ai.pins.attention.stopped": "Stopped before it finished. Reopen the pin to send it again.",
+  "ai.pins.cancelMove": "Cancel",
+  "ai.pins.close": "Close",
+  "ai.pins.cropFailed": "Could not capture the pinned area.",
+  "ai.pins.cropName": "Pinned area",
+  "ai.pins.delete": "Delete pin",
+  "ai.pins.delete.body": "Its comment and the images you added will be lost.",
+  "ai.pins.delete.confirm": "Delete",
+  "ai.pins.delete.title": "Delete pin {number}?",
+  "ai.pins.detached": "Detached",
+  "ai.pins.detachedTip": "Its element is no longer on this page. Open the pin to move it to another element.",
+  "ai.pins.discard": "Discard pin",
+  "ai.pins.discardedToast": "Changes to pin {number} discarded",
+  "ai.pins.elementIn": "Element in {file}",
+  "ai.pins.elementWithText": "{element} \u201C{text}\u201D",
+  "ai.pins.empty": "No pins yet",
+  "ai.pins.fluid": "fluid width",
+  "ai.pins.full": {
+    one: "A page review holds at most {count} pin. Clear sent pins or delete some first.",
+    other: "A page review holds at most {count} pins. Clear sent pins or delete some first."
+  },
+  "ai.pins.imagesFull": {
+    one: "A pin holds at most {count} image.",
+    other: "A pin holds at most {count} images."
+  },
+  "ai.pins.imagesTooLarge": "The pins\u2019 images are too large together. Remove some first.",
+  "ai.pins.include": "Include pin {number} in the next send",
+  "ai.pins.jump": "Go to pin {number}",
+  "ai.pins.leave": "Leave comment mode",
+  "ai.pins.list": {
+    one: "{count} pin",
+    other: "{count} pins"
+  },
+  "ai.pins.listAttention": {
+    one: "{count} needs you",
+    other: "{count} need you"
+  },
+  "ai.pins.listLabel": "Comment pins",
+  "ai.pins.listWorking": {
+    one: "{count} working",
+    other: "{count} working"
+  },
+  "ai.pins.marker": "Pin {number}: {element}",
+  "ai.pins.messageLabel": {
+    one: "Message with {count} comment pin",
+    other: "Message with {count} comment pins"
+  },
+  "ai.pins.messagePlace": "{page} \xB7 {element}",
+  "ai.pins.mode": "Comment pins",
+  "ai.pins.modeTip": "Click anything on the page to pin a comment to it, then send them all at once.",
+  "ai.pins.moveDetached": "Move the pin to an element",
+  "ai.pins.movedToast": "Pin {number} moved",
+  "ai.pins.moving": "Click where pin {number} goes",
+  "ai.pins.noComment": "No comment yet",
+  "ai.pins.noElement": "Pins go on an element of the page. Click an element.",
+  "ai.pins.notAPage": "Pins go on pages. Close the component canvas or defaults first.",
+  "ai.pins.openWork": "Show the work on pin {number}",
+  "ai.pins.ownChats": {
+    one: "These pins run in their own chat, so what was already running carries on.",
+    other: "These pins run in {count} chats of their own, so what was already running carries on."
+  },
+  "ai.pins.placeholder": "Describe the change\u2026",
+  "ai.pins.popover": "Pin {number}",
+  "ai.pins.model": "Model for this pin",
+  "ai.pins.model.chatPlain": "Chat model",
+  "ai.pins.model.differed": "You chose {asked}, but this pin ran on {actual}.",
+  "ai.pins.model.unavailable": "{model} isn\u2019t available here, so that pin uses the chat\u2019s model.",
+  "ai.pins.progress.attention": "Needs you",
+  "ai.pins.progress.done": "Done",
+  "ai.pins.progress.doneTip": "The agent finished this pin.",
+  "ai.pins.progress.draft": "Draft",
+  "ai.pins.progress.draftTip": "Not sent yet. Send all takes it while it is included.",
+  "ai.pins.progress.failed": "Didn\u2019t finish",
+  "ai.pins.progress.notStarted": "Not started",
+  "ai.pins.progress.notStartedTip": "The reply ended before this pin was started. Reopen the pin to send it again.",
+  "ai.pins.progress.queued": "Waiting",
+  "ai.pins.progress.queuedTip": "Starting. The agent has not begun this pin yet.",
+  "ai.pins.progress.started": "Started",
+  "ai.pins.progress.stopped": "Stopped",
+  "ai.pins.progress.sent": "Sent",
+  "ai.pins.progress.sentTip": "Sent. Open its chat to see how it is going.",
+  "ai.pins.progress.working": "Working",
+  "ai.pins.progress.workingTip": "The agent is working on this pin.",
+  "ai.pins.recapture": "Capture the pinned area again",
+  "ai.pins.reopen": "Reopen",
+  "ai.pins.reply": "Reply",
+  "ai.pins.rowPlace": "{page} \xB7 {element} \xB7 {width}",
+  "ai.pins.save": "Save",
+  "ai.pins.send.notReady": "Set up the agent in the chat panel first.",
+  "ai.pins.send.oneByOne": "Sends each pin to a chat of its own. They all start at once.",
+  "ai.pins.send.subagents": "Sends every included pin. They all start at once, each with its own subagent.",
+  "ai.pins.sendCount": {
+    one: "Send",
+    other: "Send {count}"
+  },
+  "ai.pins.showChat": "Show chat",
+  "ai.pins.summaryLine": "Pin {number}: {comment}",
+  "ai.pins.summaryTitle": {
+    one: "Comment on {count} pin",
+    other: "Comments on {count} pins"
+  },
+  "ai.pins.undo": "Undo",
+  "ai.pins.unsaved": "Not saved",
+  "ai.pins.unsavedTip": "Not saved yet: Send all leaves it out until you open it and save it.",
+  "ai.pins.where": "{page} \xB7 {width}",
+  "ai.pins.width": "{width}px",
   "ai.plan.complete": "Plan complete",
   "ai.queue.hint": "Queued messages are kept until you close this window.",
   "ai.queue.label": "Queued messages",
@@ -3457,6 +3956,71 @@ var messages = {
   "ai.queue.sendNow": "Send now",
   "ai.quick.label": "Suggested replies",
   "ai.quick.send": "Send \u201C{option}\u201D",
+  "ai.record.add": {
+    one: "Add {count} frame to chat",
+    other: "Add {count} frames to chat"
+  },
+  "ai.record.again": "Record again",
+  "ai.record.discard": "Discard",
+  "ai.record.elapsed": "{seconds} s",
+  "ai.record.every.clear": "Clear selection",
+  "ai.record.every.label": "Pick evenly",
+  "ai.record.every.option": {
+    one: "Every frame",
+    other: "Every {count} frames"
+  },
+  "ai.record.failed": "Could not record. Try again.",
+  "ai.record.frameLabel": "Frame {frame}, {seconds} s",
+  "ai.record.frameName": "Recording frame {frame} (t={seconds}s)",
+  "ai.record.gone": "This recording is no longer available.",
+  "ai.record.limit.bytes": "Recording stopped: it reached the memory limit.",
+  "ai.record.limit.duration": "Recording stopped at {seconds} seconds, the longest a recording can be.",
+  "ai.record.limit.frames": "Recording stopped at {count} frames, the most a recording holds.",
+  "ai.record.next": "Next frame",
+  "ai.record.noFrames": "The recording has no frames.",
+  "ai.record.pause": "Pause",
+  "ai.record.paused": "Paused while the window is hidden",
+  "ai.record.picker.title": "Pick frames",
+  "ai.record.play": "Play",
+  "ai.record.previous": "Previous frame",
+  "ai.record.recording": "Recording",
+  "ai.record.selected": "{count} of {max} selected",
+  "ai.record.stop": "Stop",
+  "ai.record.timeline": "Frames",
+  "ai.record.toggle": "Record instead",
+  "ai.record.use": "Use this frame",
+  "ai.record.used": "Selected",
+  "ai.running.both": "{agents}, {commands}",
+  "ai.running.commands": {
+    one: "{count} background command",
+    other: "{count} background commands"
+  },
+  "ai.running.label": "Running work",
+  "ai.running.name.build": "Build",
+  "ai.running.name.checks": "Checks",
+  "ai.running.name.command": "{program} command",
+  "ai.running.name.commandPlain": "Command",
+  "ai.running.name.devServer": "Dev server",
+  "ai.running.name.install": "Package install",
+  "ai.running.name.script": "Script",
+  "ai.running.name.tests": "Tests",
+  "ai.running.name.web": "Download",
+  "ai.running.section.finished": "Finished",
+  "ai.running.section.running": "Running",
+  "ai.running.showMore": "Show more",
+  "ai.running.stopAll": "Stop all",
+  "ai.running.stopTitle": "Stops the whole turn. One agent or command cannot be stopped on its own.",
+  "ai.running.stopping": "Stopping\u2026",
+  "ai.screenshot.button": "Screenshot",
+  "ai.screenshot.close": "Close preview",
+  "ai.screenshot.enlarge": "Enlarge {name}",
+  "ai.images.smallOnly": "Only a small copy of this image was saved",
+  "ai.screenshot.failed": "Could not take the screenshot. Try again.",
+  "ai.screenshot.hint": "Drag over any part of the window. Esc cancels.",
+  "ai.screenshot.name": "Screenshot {number} ({width}\xD7{height})",
+  "ai.screenshot.regionLabel": "Screenshot region",
+  "ai.selection.addNone": "Add selected element",
+  "ai.selection.addSelected": "Add selected {name}",
   "ai.sessions.actionsFor": "Actions for {name}",
   "ai.sessions.actionsMenu": "{name} actions",
   "ai.sessions.addSection": "Add a section to group chats",
@@ -3480,8 +4044,9 @@ var messages = {
   },
   "ai.sessions.deleteSection.empty": "The section is empty. This cannot be undone.",
   "ai.sessions.deleteSection.title": "Delete the section \u201C{name}\u201D?",
-  "ai.sessions.dropHere": "Drag a chat here.",
-  "ai.sessions.empty": "No chats yet. Start one and it will be listed here.",
+  "ai.sessions.dropHere": "Drag a chat here",
+  "ai.sessions.empty": "No chats yet",
+  "ai.sessions.empty.hint": "Start one to build or edit your site.",
   "ai.sessions.expandAll": "Expand all",
   "ai.sessions.filter": "Filter chats",
   "ai.sessions.filter.all": "All",
@@ -3491,18 +4056,16 @@ var messages = {
   "ai.sessions.filter.unread": "Only unread",
   "ai.sessions.fork": "Fork",
   "ai.sessions.hideSection": "Hide {name}",
-  "ai.sessions.markRead": "Mark as read",
-  "ai.sessions.markUnread": "Mark as unread",
   "ai.sessions.moveDown": "Move down",
   "ai.sessions.moveToSection": "Move to section",
   "ai.sessions.moveUp": "Move up",
   "ai.sessions.newChat": "New chat",
   "ai.sessions.newSection": "New section",
   "ai.sessions.newSectionMenu": "New section\u2026",
-  "ai.sessions.noArchived": "No archived chats.",
-  "ai.sessions.noMatch": "No chat matches.",
+  "ai.sessions.noArchived": "No archived chats",
+  "ai.sessions.loadFailed": "Couldn\u2019t load chats",
+  "ai.sessions.noMatch": "No matching chats",
   "ai.sessions.noSection": "No section",
-  "ai.sessions.nothingHere": "Nothing here.",
   "ai.sessions.now": "now",
   "ai.sessions.pin": "Pin",
   "ai.sessions.pinned": "Pinned",
@@ -3515,6 +4078,7 @@ var messages = {
     one: "A project has at most {count} section.",
     other: "A project has at most {count} sections."
   },
+  "ai.sessions.sectionEmpty": "No chats",
   "ai.sessions.sectionName": "Section name",
   "ai.sessions.showSection": "Show {name}",
   "ai.sessions.unpin": "Unpin",
@@ -3554,10 +4118,19 @@ var messages = {
   "ai.signIn.retryMessage": "Retry message",
   "ai.signIn.title": "Sign in to {agent}",
   "ai.signIn.toStart": "Sign in to start chatting.",
+  "ai.signIn.needsSubscription": "Stacki needs a Claude subscription sign-in.",
   "ai.signIn.useTerminal": "Use the terminal instead",
   "ai.signIn.waiting.code": "When the page shows a code, copy it and paste it below.",
   "ai.signIn.waiting.text": "When the page says you are signed in, come back here. It ends by itself after five minutes.",
   "ai.signIn.waiting.title": "Finish signing in in your browser",
+  "ai.signInCheck.chip": "Sign-in not checked",
+  "ai.signInCheck.hint": "Stacki couldn\u2019t check whether {agent} is signed in. You can keep typing and sending. Press to check again.",
+  "ai.signInSource.apiKey": "API key",
+  "ai.signInSource.apiKey.hint": "{agent} is using an API key, not an account sign-in. Usage may be billed to that key.",
+  "ai.signInSource.cloud": "Cloud sign-in",
+  "ai.signInSource.cloud.hint": "{agent} is signed in through a cloud provider. That provider may bill the usage.",
+  "ai.signInSource.token": "Access token",
+  "ai.signInSource.token.hint": "{agent} is signed in with an access token.",
   "ai.status.counted.command": {
     one: "Running {count} command",
     other: "Running {count} commands"
@@ -3585,6 +4158,80 @@ var messages = {
   "ai.status.phase.searching": "Searching",
   "ai.status.phase.thinking": "Thinking",
   "ai.status.phase.waiting": "Waiting for you",
+  "ai.step.build": "Built the project",
+  "ai.step.check": "Checked the code for mistakes",
+  "ai.step.commandMany": {
+    one: "Ran {count} task in the project",
+    other: "Ran {count} tasks in the project"
+  },
+  "ai.step.commit": "Committed changes",
+  "ai.step.commitMany": {
+    one: "Made {count} commit",
+    other: "Made {count} commits"
+  },
+  "ai.step.devServer": "Started the dev server",
+  "ai.step.editCount": {
+    one: "Edited {count} file",
+    other: "Edited {count} files"
+  },
+  "ai.step.editFile": "Edited {file}",
+  "ai.step.editMany": {
+    one: "Edited {count} file ({files})",
+    other: "Edited {count} files ({files})"
+  },
+  "ai.step.files": "Organized files",
+  "ai.step.git": "Used version control",
+  "ai.step.history": "Looked at the changes",
+  "ai.step.install": "Installed packages",
+  "ai.step.push": "Pushed changes",
+  "ai.step.readFile": "Read {file}",
+  "ai.step.readMany": {
+    one: "Read {count} file",
+    other: "Read {count} files"
+  },
+  "ai.step.repeated": {
+    one: "{step} ({count} time)",
+    other: "{step} ({count} times)"
+  },
+  "ai.step.script": "Ran a script",
+  "ai.step.scriptMany": {
+    one: "Ran {count} script",
+    other: "Ran {count} scripts"
+  },
+  "ai.step.scriptNamed": "Ran {name}",
+  "ai.step.searchFor": "Looked for \u201C{query}\u201D in the project",
+  "ai.step.searchMany": {
+    one: "Looked through the project {count} time",
+    other: "Looked through the project {count} times"
+  },
+  "ai.step.test": "Ran the tests",
+  "ai.step.web": "Looked something up on the web",
+  "ai.step.webMany": {
+    one: "Looked up {count} thing on the web",
+    other: "Looked up {count} things on the web"
+  },
+  "ai.steps.earlier": {
+    one: "{count} earlier step",
+    other: "{count} earlier steps"
+  },
+  "ai.steps.hideCommands": "Hide technical details",
+  "ai.steps.label": "Steps",
+  "ai.steps.more": {
+    one: "{count} more not shown",
+    other: "{count} more not shown"
+  },
+  "ai.steps.running": {
+    one: "{count} running",
+    other: "{count} running"
+  },
+  "ai.steps.showCommands": "Show technical details",
+  "ai.steps.summary": "{tasks}, {running}",
+  "ai.steps.tasks": {
+    one: "{count} task",
+    other: "{count} tasks"
+  },
+  "ai.store.mentionInvalid": "Some mentions no longer match this project: {names}. Remove them or pick them again, then send.",
+  "ai.store.messageTooLong": "The message is over {max} characters. Remove some text or selected code.",
   "ai.store.queueFull": {
     one: "Only {count} message can wait. Send or remove one first.",
     other: "Only {count} messages can wait. Send or remove one first."
@@ -3612,7 +4259,6 @@ var messages = {
   "ai.studio.dictation.unavailable": "Voice input is unavailable in this browser. Try Chrome or Safari.",
   "ai.studio.discard": "Discard",
   "ai.studio.discarded": "Discarded. No changes were applied.",
-  "ai.studio.download": "Download {name}",
   "ai.studio.dragPin": "Drag a chat here to pin it.",
   "ai.studio.dropImages": "Drop images here",
   "ai.studio.filesToChange": {
@@ -3677,19 +4323,35 @@ var messages = {
     one: "{count} agent finished",
     other: "{count} agents finished"
   },
+  "ai.subagents.followUp": "Follow-up message",
   "ai.subagents.label": "Agents",
+  "ai.subagents.modelLine": "Model: {model}",
   "ai.subagents.more": {
     one: "{count} earlier agent not shown",
     other: "{count} earlier agents not shown"
   },
+  "ai.subagents.openTranscript": "See all steps",
+  "ai.subagents.result": "Result",
   "ai.subagents.running": {
     one: "{count} agent working",
     other: "{count} agents working"
   },
+  "ai.subagents.head.done": "{count} done",
+  "ai.subagents.head.started": "{count} started",
+  "ai.subagents.head.starting": "{count} starting",
+  "ai.subagents.head.stopped": "{count} stopped",
+  "ai.subagents.head.waiting": "{count} waiting for you",
+  "ai.subagents.status.background": "In the background",
+  "ai.subagents.status.backgroundTip": "This agent doesn\u2019t say when it finishes. It shows as done once the whole reply ends.",
   "ai.subagents.status.done": "Done",
-  "ai.subagents.status.failed": "Failed",
-  "ai.subagents.status.running": "Running",
-  "ai.subagents.status.waiting": "Waiting for you",
+  "ai.subagents.status.failed": "Didn\u2019t finish",
+  "ai.subagents.status.queued": "Starting",
+  "ai.subagents.status.running": "Working",
+  "ai.subagents.status.stopped": "Stopped",
+  "ai.subagents.status.unreported": "Started",
+  "ai.subagents.status.unreportedTip": "This agent\u2019s progress isn\u2019t reported, so Stacki can\u2019t tell whether it has finished.",
+  "ai.subagents.status.waiting": "Needs you",
+  "ai.subagents.untitled": "Subagent",
   "ai.tasks.done": "Done",
   "ai.tasks.failed": "Failed",
   "ai.tasks.finished": {
@@ -3720,21 +4382,46 @@ var messages = {
     one: "{total} more character hidden",
     other: "{total} more characters hidden"
   },
+  "ai.tool.hideDetails": "Hide details",
   "ai.tool.output": "Tool output",
   "ai.tool.showAll": "Show all",
+  "ai.tool.showDetails": "Show details",
   "ai.tool.status.done": "Done",
   "ai.tool.status.failed": "Failed",
   "ai.tool.status.running": "Running",
   "ai.tool.status.waiting": "Waiting",
   "ai.tool.untitled": "Tool",
+  "ai.toolName.ask": "Asked you a question",
+  "ai.toolName.edit": "Edited a file",
+  "ai.toolName.findFiles": "Looked for files",
+  "ai.toolName.findTool": "Looked for a tool",
+  "ai.toolName.followUp": "Sent a follow-up message",
+  "ai.toolName.generic": "Took a step",
+  "ai.toolName.helper": "Started a helper",
+  "ai.toolName.plan": "Proposed a plan",
+  "ai.toolName.read": "Read a file",
+  "ai.toolName.readWebPage": "Read a web page",
+  "ai.toolName.run": "Ran a task in the project",
+  "ai.toolName.searchCode": "Looked through the project",
+  "ai.toolName.searchWeb": "Searched the web",
+  "ai.toolName.session": "Started a session",
+  "ai.toolName.skill": "Used a skill",
+  "ai.toolName.todo": "Updated the to-do list",
+  "ai.toolName.used": "Used {name}",
+  "ai.toolName.workflow": "Ran a workflow",
+  "ai.toolName.write": "Wrote a file",
   "ai.transcript.empty": "Ask for a change, or a question about this project.",
   "ai.transcript.jumpLatest": "Jump to latest",
   "ai.transcript.label": "Conversation",
   "ai.transcript.showEarlier": "Show {count} earlier",
   "ai.transcript.workedFor": "Worked for {duration}",
-  "ai.trust.allow": "Allow in this project",
-  "ai.trust.text": "Claude and Codex can read, change and run anything in this project. Their edits apply right away, and you keep or undo each file after.",
-  "ai.trust.title": "Let agents work in this project?",
+  "ai.trust.allow": "Allow agents",
+  "ai.trust.allowing": "Allowing\u2026",
+  "ai.trust.notSaved": "Agents could not be allowed in this project. Try again.",
+  "ai.trust.pointAccess": "Agents can read, change and run anything in this project.",
+  "ai.trust.pointLive": "Their edits apply to your files right away.",
+  "ai.trust.pointReview": "You keep or undo each changed file after.",
+  "ai.trust.title": "Allow agents in this project?",
   "ai.turn.done": "Done.",
   "ai.turn.error": "Something went wrong.",
   "ai.turn.maxRequests": "The agent reached its step limit for one message.",
@@ -3742,7 +4429,7 @@ var messages = {
   "ai.turn.refusal": "The agent declined this request.",
   "ai.turn.signIn": "Sign in to continue.",
   "ai.turn.stopped": "Stopped.",
-  "ai.voice.hintHandsFree": "Hands-free: say \u201Csend\u201D, \u201Cnew line\u201D or \u201Cscratch that\u201D, or press the microphone to stop.",
+  "ai.voice.hintHandsFree": "Say \u201Csend\u201D, \u201Cnew line\u201D or \u201Cscratch that\u201D",
   "ai.voice.hintHandsFreeBasic": "Hands-free: press the microphone to stop.",
   "ai.voice.hintHold": "Release to stop.",
   "ai.voice.level": "Microphone level"
@@ -4647,10 +5334,8 @@ var messages4 = {
   "audits.fix.setTabindexZero": 'Set tabindex="0"',
   "audits.fix.setValue": "Set {property} to {value}",
   "audits.fix.useVariable": "Use {variable}",
-  "audits.ignorePage.aria": "Reason for ignoring this page",
-  "audits.ignorePage.menu": "Ignore page\u2026",
-  "audits.ignorePage.placeholder": "Why ignore every finding here?",
   "audits.ignorePage.submit": "Ignore page",
+  "audits.ignorePage.toast": "Page ignored",
   "audits.ignored.all": "Unignore all",
   "audits.ignored.allConfirm": "Unignore all {count} items? Their findings return.",
   "audits.ignored.cancel": "Cancel",
@@ -4658,9 +5343,11 @@ var messages4 = {
   "audits.ignored.empty": "Nothing is ignored.",
   "audits.ignored.page": "Whole page ignored: {reason}",
   "audits.ignored.pageCount": "{count} hidden",
+  "audits.ignored.pageWhole": "Whole page ignored",
   "audits.ignored.stale": "No longer reported",
   "audits.ignored.unignore": "Unignore",
   "audits.measure.characters": { one: "{count} character", other: "{count} characters" },
+  "audits.measure.instances": { one: "{count} instance", other: "{count} instances" },
   "audits.review.refused.empty": "Type a value, or press Escape to keep the old one.",
   "audits.review.refused.illegal": "A value cannot hold semicolons, braces or comments.",
   "audits.review.refused.important": "Leave !important out: the declaration keeps its own.",
@@ -4686,6 +5373,7 @@ var messages5 = {
   "auditsUi.breakdown.unit": { one: "{count} unit", other: "{count} unit" },
   "auditsUi.category": "Category",
   "auditsUi.changeLink": "Change link\u2026",
+  "auditsUi.copyOf": "{index} of {total}",
   "auditsUi.createPage": "Create {route}",
   "auditsUi.empty.auditing": "Auditing\u2026",
   "auditsUi.empty.clean": "No issues \xB7 checked {time}.",
@@ -4745,11 +5433,14 @@ var messages5 = {
   "auditsUi.group.unit": "Unit",
   "auditsUi.handOff.partial": "{message} The first {count} went; send the rest after.",
   "auditsUi.ignoreButton": "Ignore",
-  "auditsUi.ignoreMenu": "Ignore\u2026",
-  "auditsUi.ignoreReason": "Reason for ignoring",
-  "auditsUi.ignoreWhy": "Why ignore it?",
   "auditsUi.ignoreWriteFailed": "Couldn\u2019t update .stacki/audits.json: {error}",
+  "auditsUi.ignoredManyToast": "Findings ignored",
   "auditsUi.ignoredNote": "Ignored: {reason}",
+  "auditsUi.ignoredToast": "Finding ignored",
+  "auditsUi.link.noPage": "Links to {url} \xB7 no such page",
+  "auditsUi.link.noPageTitle": "No page, file or redirect in this project answers {url}.",
+  "auditsUi.link.noSection": "Links to {url} \xB7 no such section",
+  "auditsUi.link.noSectionTitle": "The page has nothing for {url} to jump to.",
   "auditsUi.linkTo": "Link to",
   "auditsUi.linkToLabel": "Link to {route}",
   "auditsUi.menu.closeFind": "Close find & replace",
@@ -4798,6 +5489,10 @@ var messages5 = {
   "auditsUi.review.applyCount": "Apply {count}",
   "auditsUi.review.applyExact": { one: "Apply {count} exact fix", other: "Apply {count} exact fixes" },
   "auditsUi.review.button": "Review",
+  "auditsUi.allowUnit": "Allow {units} values",
+  "auditsUi.allowUnitToast": "{units} values are fine now",
+  "auditsUi.untrackSizes": "Don\u2019t flag widths and heights",
+  "auditsUi.untrackSizesToast": "Widths and heights are no longer flagged",
   "auditsUi.review.changes": "Changes",
   "auditsUi.review.declaration": "Declaration",
   "auditsUi.review.file": "File",
@@ -4828,7 +5523,14 @@ var messages5 = {
   "auditsUi.speedClear": "No speed issues found",
   "auditsUi.stopIgnoring": "Stop ignoring",
   "auditsUi.title": "Audits",
-  "auditsUi.variableToUse": "Variable to use"
+  "auditsUi.variableToUse": "Variable to use",
+  "auditsUi.where.component": "Component",
+  "auditsUi.where.layout": "Layout",
+  "auditsUi.where.more": "{pages} +{count}",
+  "auditsUi.where.page": "Page",
+  "auditsUi.where.pageAt": "Page \xB7 {route}",
+  "auditsUi.where.title": "Used on {pages}. A fix here changes every one.",
+  "auditsUi.where.usedOn": "{place} \xB7 on {pages}"
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/cms.ts
@@ -4916,6 +5618,39 @@ var messages6 = {
   "cms.fieldType.phone.label": "Phone",
   "cms.fieldType.text.hint": "A short line",
   "cms.fieldType.text.label": "Text",
+  "cms.fileFields.back": "All collections",
+  "cms.fileFields.delete": "Delete field",
+  "cms.fileFields.deleteBody": "Its variable is removed from {path}. Any other file that imports it must stop using it.",
+  "cms.fileFields.deleteTitle": "Delete {name}?",
+  "cms.fileFields.description": "Description",
+  "cms.fileFields.descriptionPlaceholder": "What this value is for",
+  "cms.fileFields.fieldsNote": "Each field is a variable in {path}.",
+  "cms.fileFields.invalidGroup": "Write the group as JSON, such as {example}.",
+  "cms.fileFields.invalidList": "Write the list as JSON, such as {example}.",
+  "cms.fileFields.invalidNumber": "Enter a number.",
+  "cms.fileFields.name": "Name",
+  "cms.fileFields.namePlaceholder": "Site tagline",
+  "cms.fileFields.noFields": "No fields yet.",
+  "cms.fileFields.preview": "Written to the file",
+  "cms.fileFields.refusal.changed": "The file changed in the meantime. Try again.",
+  "cms.fileFields.refusal.compound": "{name} is declared together with other variables. Change it in code.",
+  "cms.fileFields.refusal.dependency": "That order would use a field before the line that declares it. Keep each field below the fields it uses.",
+  "cms.fileFields.refusal.duplicateName": "{name} already exists in this file.",
+  "cms.fileFields.refusal.fence": "This page\u2019s frontmatter can\u2019t be read. Fix it in code, then try again.",
+  "cms.fileFields.refusal.inUse": "{name} is still used in this file. Remove those uses first.",
+  "cms.fileFields.refusal.invalidName": "Use letters, digits, _ or $, and don\u2019t start with a digit.",
+  "cms.fileFields.refusal.invalidValue": "This value can\u2019t be written.",
+  "cms.fileFields.refusal.missing": "That field is no longer in the file.",
+  "cms.fileFields.refusal.reservedName": "{name} is a reserved word in JavaScript.",
+  "cms.fileFields.refusal.syntax": "This file has a syntax error. Fix it in code, then try again.",
+  "cms.fileFields.type": "Type",
+  "cms.fileFields.undoAdd": "Add field",
+  "cms.fileFields.undoRemove": "Delete field",
+  "cms.fileFields.undoReorder": "Reorder fields",
+  "cms.fileFields.unavailable": "Restart Stacki to use file settings.",
+  "cms.fileFields.value": "Value",
+  "cms.fileFields.valueFalse": "False",
+  "cms.fileFields.valueTrue": "True",
   "cms.item.numbered": "Item {number}",
   "cms.itemCount": { one: "{count} item", other: "{count} items" },
   "cms.list.dragReorder": "Drag to reorder",
@@ -4934,9 +5669,10 @@ var messages6 = {
   "cms.panel.connect": "Connect a CMS",
   "cms.panel.contentCollections": "Content Collections",
   "cms.panel.declaredIn": "Declared in {path}",
+  "cms.panel.fileSettings": "File settings",
   "cms.panel.kindCustom": "Custom CMS",
   "cms.panel.newCollection": "New collection",
-  "cms.panel.title": "Content",
+  "cms.panel.title": "CMS Collections",
   "cms.prop.typeAny": "Type any value",
   "cms.prop.useColourPicker": "Use the colour picker",
   "cms.saved": "Saved",
@@ -5265,6 +6001,7 @@ var messages9 = {
   "cmsRemote.pending.fieldFailed": "The item was made, but {field}: {message}",
   "cmsRemote.pending.slugFailed": "The item was made, but its slug: {message}",
   "cmsRemote.pending.slugPlaceholder": "Made from the name when left empty",
+  "cmsRemote.richText.invalidCode": "Not saved: this code isn\u2019t a valid list of rich text blocks.",
   "cmsRemote.settings.addField": "Add field",
   "cmsRemote.settings.back": "Back",
   "cmsRemote.settings.backToItems": "Back to the items",
@@ -5331,8 +6068,88 @@ var messages9 = {
   "cmsRemote.view.sortSmallest": "Smallest first"
 };
 
-// vendor/stacki/shared/properties/i18n/messages/en/componentProps.ts
+// vendor/stacki/shared/properties/i18n/messages/en/componentCanvas.ts
 var messages10 = {
+  "componentCanvas.error.busy": "Close the defaults editor before opening a canvas.",
+  "componentCanvas.error.notOpened": "The component didn\u2019t open on the canvas. Try again.",
+  "componentCanvas.error.notReturned": "Couldn\u2019t go back to the file you were on. Open it from the Pages panel.",
+  "componentCanvas.error.open": "The canvas couldn\u2019t open: {message}",
+  "componentCanvas.error.pageReadOnly": "This canvas only shows the component. Double-click a frame to edit the component inside it.",
+  "componentCanvas.error.previewValue": "A frame can preview a value for {name}, not code.",
+  "componentCanvas.error.save": "The canvas settings couldn\u2019t be saved: {message}",
+  "componentCanvas.frame.part": "{prop}: {value}",
+  "componentCanvas.frame.unset": "not set",
+  "componentCanvas.level.all": "Set for all frames",
+  "componentCanvas.level.defaults": "Set in the component defaults (Set component defaults). Set a value here to replace it.",
+  "componentCanvas.level.frame": "This frame has its own value",
+  "componentCanvas.level.mixed": {
+    one: "The {count} frame here shows a different value. A value set here leaves a frame\u2019s own value as it is.",
+    other: "The {count} frames here show different values. A value set here leaves each frame\u2019s own value as it is."
+  },
+  "componentCanvas.level.mixedLayout": "These groups are laid out differently. Choose one to lay them all out the same way.",
+  "componentCanvas.level.mixedShared": {
+    one: "The {count} frame here shows a different value. A value set here gives it that value.",
+    other: "The {count} frames here show different values. A value set here gives them all that value."
+  },
+  "componentCanvas.level.overrides": {
+    one: "{count} frame here keeps its own value. Reset to give it this one.",
+    other: "{count} frames here keep their own value. Reset to give them this one."
+  },
+  "componentCanvas.level.part": "Set for every {part} frame",
+  "componentCanvas.level.sample": "A sample the canvas gives this required prop. Set a value here to replace it.",
+  "componentCanvas.menu.open": "Open in canvas",
+  "componentCanvas.notice.truncated": "Showing the first {shown} of {total} frames. Give fewer props their own frames to see the rest.",
+  "componentCanvas.pageName": "{name} canvas",
+  "componentCanvas.panel.background": "Background",
+  "componentCanvas.panel.backgroundVariable": "Connect a variable",
+  "componentCanvas.panel.fixed": "Fixed",
+  "componentCanvas.panel.frames": {
+    one: "{count} frame",
+    other: "{count} frames"
+  },
+  "componentCanvas.panel.height": "Height",
+  "componentCanvas.panel.hug": "Hug",
+  "componentCanvas.panel.layout": "Layout",
+  "componentCanvas.panel.layout.column": "Stacked",
+  "componentCanvas.panel.layout.row": "Side by side",
+  "componentCanvas.panel.layout.wrap": "Wrap",
+  "componentCanvas.panel.mixed": "Mixed",
+  "componentCanvas.panel.overriddenHere": "This component has its own value, so this change doesn\u2019t show here.",
+  "componentCanvas.panel.pixels": "{side} in pixels",
+  "componentCanvas.panel.root.about": "The canvas behind every frame: the page\u2019s html element. Its classes are in the Settings panel.",
+  "componentCanvas.panel.root.title": "Canvas",
+  "componentCanvas.panel.scope.all": "All frames",
+  "componentCanvas.panel.scope.component": "This component",
+  "componentCanvas.panel.scope.frame": "This frame",
+  "componentCanvas.panel.scope.hint": "Where the size, background and prop values you set apply: this frame, every frame of one value, or every frame. A frame\u2019s own setting wins over a wider one.",
+  "componentCanvas.panel.scope.label": "Apply to",
+  "componentCanvas.panel.scope.part": "Every {part} frame",
+  "componentCanvas.panel.scope.project": "All components",
+  "componentCanvas.panel.size": "Size",
+  "componentCanvas.panel.transparent": "Transparent",
+  "componentCanvas.panel.width": "Width",
+  "componentCanvas.popup.expand": "Expand frame settings",
+  "componentCanvas.popup.minimize": "Minimize frame settings",
+  "componentCanvas.popup.title": "Frame settings",
+  "componentCanvas.scope.valueFrames": "All {value} frames",
+  "componentCanvas.split.full": "Up to {max} props can have their own frames. Turn one off first.",
+  "componentCanvas.split.locked": "Each value of {name} has its own frame.",
+  "componentCanvas.split.off": {
+    one: "Give each value of {name} its own frame ({count} value)",
+    other: "Give each value of {name} its own frame ({count} values)"
+  },
+  "componentCanvas.split.on": "Show {name} in one frame",
+  "componentCanvas.titleBar.close": "Close {name} canvas",
+  "componentCanvas.zoom.fit": "Fit",
+  "componentCanvas.zoom.fitAll": "Zoom to fit every frame",
+  "componentCanvas.zoom.in": "Zoom in",
+  "componentCanvas.zoom.out": "Zoom out",
+  "componentCanvas.zoom.percent": "{percent}%",
+  "componentCanvas.zoom.reset": "Zoom to 100%"
+};
+
+// vendor/stacki/shared/properties/i18n/messages/en/componentProps.ts
+var messages11 = {
   "componentProps.attributes.addDefault": "Add default attribute",
   "componentProps.attributes.connections": "Connections",
   "componentProps.attributes.connectionsCount": { one: "Connections: {count} element", other: "Connections: {count} elements" },
@@ -5367,12 +6184,16 @@ var messages10 = {
   "componentProps.defaults.conditional": "Set by conditions",
   "componentProps.defaults.discard": "Discard changes",
   "componentProps.defaults.entryRead": "The code reads {value} from {name} directly. Change it in source.",
+  "componentProps.defaults.insertedWithoutAsset": "Inserted without {file}, which is no longer in the project. Set this component\u2019s defaults again.",
+  "componentProps.defaults.missingAsset": "A default file is missing: {file}. Saving removes it from these defaults.",
   "componentProps.defaults.missingTable": "{name} has no per-option defaults to edit.",
   "componentProps.defaults.perOption": "Start each group with {controller} and one option.",
   "componentProps.defaults.return": "Return to defaults",
   "componentProps.defaults.saveFailed": "Could not save component defaults.",
   "componentProps.defaults.saved": "Defaults saved to this project.",
   "componentProps.defaults.tableReset": "The component computes this default from its own table: change each option\u2019s default in the conditions, or the table in source.",
+  "componentProps.defaults.unsupportedChild": "{child} can\u2019t be part of the defaults. Remove it and save again, or discard your changes.",
+  "componentProps.defaults.unsupportedValue": "\u201C{prop}\u201D on {tag} can\u2019t be a default because it reads the page\u2019s code. Choose a fixed value, list or file, or discard your changes.",
   "componentProps.dialog.close": "Close property settings",
   "componentProps.dialog.loading": "Loading property\u2026",
   "componentProps.dialog.title": "Property settings",
@@ -5507,7 +6328,7 @@ var messages10 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/contentUi.ts
-var messages11 = {
+var messages12 = {
   "contentUi.body.note": "Markdown, written to the file exactly as it is typed here.",
   "contentUi.body.title": "Body",
   "contentUi.collection.noFields": "This collection has no fields.",
@@ -5570,8 +6391,120 @@ var messages11 = {
   "contentUi.issue.wholeNumbers": "Whole numbers only"
 };
 
+// vendor/stacki/shared/properties/i18n/messages/en/customAudits.ts
+var messages13 = {
+  "customAudits.category.new": "New category\u2026",
+  "customAudits.check.title": "Custom audits",
+  "customAudits.check.why": "Audits this project defined for itself in .stacki/audits.json.",
+  "customAudits.copyName": "{name} copy",
+  "customAudits.delete.body": "Its findings go with it, for everyone who works on this project.",
+  "customAudits.delete.confirm": "Delete",
+  "customAudits.delete.title": "Delete \u201C{name}\u201D?",
+  "customAudits.dialog.editTitle": "Edit custom audit",
+  "customAudits.dialog.listTitle": "Custom audits",
+  "customAudits.dialog.newTitle": "New custom audit",
+  "customAudits.field.category": "Category",
+  "customAudits.field.categoryName": "Category name",
+  "customAudits.field.categoryPlaceholder": "Brand",
+  "customAudits.field.exclude": "Skip matches that match",
+  "customAudits.field.icon": "Icon",
+  "customAudits.field.message": "Message",
+  "customAudits.field.messagePlaceholder": "Why it matters, or what to use instead",
+  "customAudits.field.mode": "What to look for",
+  "customAudits.field.name": "Name",
+  "customAudits.field.namePlaceholder": "Hard-coded text-align",
+  "customAudits.field.optional": "optional",
+  "customAudits.field.pattern": "Pattern",
+  "customAudits.field.properties": "Properties",
+  "customAudits.field.propertiesHint": "Separate names with commas. End a name with * to match every property that starts with it.",
+  "customAudits.field.property": "Property matches",
+  "customAudits.field.scope": "Looks in",
+  "customAudits.field.severity": "Severity",
+  "customAudits.field.valueContains": "Value contains",
+  "customAudits.field.valueLacks": "Value does not contain",
+  "customAudits.field.valueMustMatch": "Value matches",
+  "customAudits.field.valueMustNotMatch": "Value does not match",
+  "customAudits.icon.accessibility": "Accessibility",
+  "customAudits.icon.block": "Blocked",
+  "customAudits.icon.braces": "Braces",
+  "customAudits.icon.chart": "Chart",
+  "customAudits.icon.clock": "Clock",
+  "customAudits.icon.contrast": "Contrast",
+  "customAudits.icon.droplet": "Colour",
+  "customAudits.icon.file": "File",
+  "customAudits.icon.form": "Field",
+  "customAudits.icon.gauge": "Gauge",
+  "customAudits.icon.globe": "Globe",
+  "customAudits.icon.hash": "Hash",
+  "customAudits.icon.heading": "Heading",
+  "customAudits.icon.hide": "Hidden",
+  "customAudits.icon.image": "Image",
+  "customAudits.icon.layers": "Layers",
+  "customAudits.icon.link": "Link",
+  "customAudits.icon.placeholder": "Placeholder",
+  "customAudits.icon.ruler": "Ruler",
+  "customAudits.icon.star": "Star",
+  "customAudits.icon.tag": "Tag",
+  "customAudits.icon.target": "Target",
+  "customAudits.icon.text": "Text",
+  "customAudits.icon.variable": "Variable",
+  "customAudits.list.add": "Add custom audit",
+  "customAudits.list.empty": "No custom audits yet.",
+  "customAudits.list.enabled": "Run {name}",
+  "customAudits.live.count": { one: "{count} match in this project", other: "{count} matches in this project" },
+  "customAudits.live.countMore": { one: "{count}+ match in this project", other: "{count}+ matches in this project" },
+  "customAudits.live.label": "Matches in this project",
+  "customAudits.live.rendered": "Rendered pages are checked while the dev server runs.",
+  "customAudits.menu.add": "Add custom audit\u2026",
+  "customAudits.menu.manage": "Custom audits\u2026",
+  "customAudits.mode.advanced": "Regular expression",
+  "customAudits.mode.simple": "Property and value",
+  "customAudits.preset.blank": "Blank",
+  "customAudits.preset.coreSwatch.message": "A core swatch does not follow the theme; use a theme variable such as var(--theme-text).",
+  "customAudits.preset.coreSwatch.name": "Core swatch instead of theme variable",
+  "customAudits.preset.important.message": "!important overrides every layer and makes later changes hard.",
+  "customAudits.preset.important.name": "!important",
+  "customAudits.preset.inlineStyle.message": "Styles written on the element are hard to find and reuse; give it a class.",
+  "customAudits.preset.inlineStyle.name": "Inline style attribute",
+  "customAudits.preset.textAlign.message": "Alignment is written by hand; a variable keeps it in step across breakpoints and themes.",
+  "customAudits.preset.textAlign.name": "Hard-coded text-align",
+  "customAudits.preset.todo.message": "A note to finish something is still in the page.",
+  "customAudits.preset.todo.name": "TODO left in markup",
+  "customAudits.preset.zIndex.message": "Stacking order written by hand drifts; keep the levels in variables.",
+  "customAudits.preset.zIndex.name": "Hard-coded z-index",
+  "customAudits.problem.backreference": "Backreferences such as \\1 can take very long to run. Match the text itself instead.",
+  "customAudits.problem.category": "Name the category.",
+  "customAudits.problem.empty": "Write a regular expression.",
+  "customAudits.problem.full": "A project has at most {count} custom audits.",
+  "customAudits.problem.invalid": "That is not a valid regular expression.",
+  "customAudits.problem.matchesEmpty": "It matches empty text, so it would flag every place. Make it ask for at least one character.",
+  "customAudits.problem.name": "Give the audit a name.",
+  "customAudits.problem.nestedRepeat": "A repeat inside a repeated group, such as (a+)+, can take very long to run. Repeat only once.",
+  "customAudits.problem.properties": "Name at least one property.",
+  "customAudits.problem.tooLong": "A pattern is at most {count} characters.",
+  "customAudits.problem.tooManyRepeats": "A pattern holds at most {repeats} open-ended repeats (*, + or {{n,}}).",
+  "customAudits.row.delete": "Delete\u2026",
+  "customAudits.row.disable": "Turn off",
+  "customAudits.row.duplicate": "Duplicate",
+  "customAudits.row.edit": "Edit\u2026",
+  "customAudits.save": "Save",
+  "customAudits.scope.css": "Stylesheet text",
+  "customAudits.scope.declaration": "CSS declarations",
+  "customAudits.scope.markup": "Page markup",
+  "customAudits.scope.rendered": "Rendered pages",
+  "customAudits.severity.high": "High",
+  "customAudits.severity.low": "Low",
+  "customAudits.severity.medium": "Medium",
+  "customAudits.toast.deleted": "Custom audit deleted",
+  "customAudits.toast.disabled": "Custom audit turned off",
+  "customAudits.toast.duplicated": "Custom audit duplicated",
+  "customAudits.toast.saved": "Custom audit saved",
+  "customAudits.toast.skipped": "Custom audit \u201C{name}\u201D did not run: {problem}",
+  "customAudits.toast.stopped": "Custom audit \u201C{name}\u201D stopped early; it may have more matches."
+};
+
 // vendor/stacki/shared/properties/i18n/messages/en/dialog.ts
-var messages12 = {
+var messages14 = {
   "dialog.open.apps.button": "Choose",
   "dialog.open.apps.filter": "Stacki app",
   "dialog.open.apps.title": "Install an app",
@@ -5618,8 +6551,110 @@ var messages12 = {
   "dialog.usage.title": "Anonymous Usage Counts"
 };
 
+// vendor/stacki/shared/properties/i18n/messages/en/dictation.ts
+var messages15 = {
+  "dictation.details.licenseValue": "{license}, by OpenAI",
+  "dictation.details.model": "Model",
+  "dictation.details.title": "Model details",
+  "dictation.download.busy": "Another download of the speech model is still running. Wait for it, then try again.",
+  "dictation.download.diskFull": "There is not enough free disk space for the speech model. Free up some space and try again.",
+  "dictation.download.hashMismatch": "The downloaded file did not match the pinned version, so Stacki threw it away. Try again later.",
+  "dictation.download.hostRefused": "The download was sent somewhere other than Hugging Face, so Stacki stopped it.",
+  "dictation.download.httpStatus": "Hugging Face did not send the file. Try again later; the part already downloaded is kept.",
+  "dictation.download.offline": "Hugging Face could not be reached. Check that this computer is online; the download resumes where it stopped.",
+  "dictation.download.timeout": "The download stalled. Try again; it resumes where it stopped.",
+  "dictation.download.tooLarge": "A file was larger than the pinned version, so Stacki stopped the download.",
+  "dictation.download.writeFailed": "Stacki could not write the speech model to its folder. Check the folder\u2019s permissions and try again.",
+  "dictation.mic.downloading": "Downloading the dictation model, {percent}%. Click to cancel.",
+  "dictation.model.base": "Fast",
+  "dictation.model.baseHint": "Quickest, with more mistakes. Runs on any computer.",
+  "dictation.model.small": "Balanced",
+  "dictation.model.smallHint": "Accurate, a little slower.",
+  "dictation.model.turbo": "Best",
+  "dictation.model.turboHint": "Most accurate. Needs a Mac with Apple silicon or a graphics card.",
+  "dictation.notice.engineBackend": "This computer cannot run the speech model: neither WebGPU nor WebAssembly is available.",
+  "dictation.notice.engineCrashed": "The speech engine stopped. Press the microphone to try again.",
+  "dictation.notice.modelCorrupt": "The speech model\u2019s files could not be read. Remove it in Settings, then download it again.",
+  "dictation.notice.modelMissing": "Dictation needs its speech model, downloaded once to this computer.",
+  "dictation.notice.retry": "Retry",
+  "dictation.notice.tooSlow": "This computer writes down speech slower than you speak with this quality. The Fast quality keeps up.",
+  "dictation.notice.useSmall": "Use the faster model",
+  "dictation.page.notInstalled": "Dictation is not set up",
+  "dictation.page.notInstalledDetail": "Download the speech model once. It runs on this computer.",
+  "dictation.page.partial": "Download paused",
+  "dictation.page.progress": "{received} of {total}",
+  "dictation.page.ready": "Ready to dictate",
+  "dictation.quality.downloadBody": "It is {size}, downloaded once and kept on this computer.",
+  "dictation.quality.downloadConfirm": "Download",
+  "dictation.quality.downloadTitle": "Download the {quality} model?",
+  "dictation.quality.downloaded": "Downloaded",
+  "dictation.quality.info": "A larger model hears you more accurately but takes longer to download. Each one you download stays on this computer until you remove it.",
+  "dictation.settings.auto": "Auto-detect",
+  "dictation.settings.cancel": "Cancel download",
+  "dictation.settings.download": "Download {size}",
+  "dictation.settings.info": "Whisper turns speech into text on this computer. Audio never leaves it, and Stacki stores none.",
+  "dictation.settings.language": "Dictation language",
+  "dictation.settings.languageInfo": "Auto-detect listens to your first words and writes in that language.",
+  "dictation.settings.license": "License",
+  "dictation.settings.mic": "Microphone",
+  "dictation.settings.mic.denied": "Off in System Settings",
+  "dictation.settings.mic.granted": "Allowed",
+  "dictation.settings.mic.notDetermined": "Not asked yet",
+  "dictation.settings.mic.restricted": "Restricted on this computer",
+  "dictation.settings.model": "Dictation quality",
+  "dictation.settings.remove": "Remove downloaded model",
+  "dictation.settings.removeBody": "The {size} speech model is deleted from this computer. The next press of the microphone downloads it again.",
+  "dictation.settings.removeConfirm": "Remove",
+  "dictation.settings.removeTitle": "Remove the speech model?",
+  "dictation.settings.source": "Source",
+  "dictation.settings.status.downloading": "Downloading, {percent}%",
+  "dictation.settings.status.installed": "Downloaded, {size}",
+  "dictation.settings.status.partial": "Partly downloaded, {received} of {total}",
+  "dictation.settings.storage": "Stored in",
+  "dictation.words.dialog.add": "Add word",
+  "dictation.words.dialog.correct": "Correct a misspelling",
+  "dictation.words.dialog.duplicate": "This is already in the list.",
+  "dictation.words.dialog.expansion": "Write",
+  "dictation.words.dialog.misheard": "Heard as",
+  "dictation.words.dialog.misheardPlaceholder": "stack ee",
+  "dictation.words.dialog.required": "Fill this in.",
+  "dictation.words.dialog.save": "Save snippet",
+  "dictation.words.dialog.saveWord": "Save word",
+  "dictation.words.dialog.snippetEditTitle": "Edit snippet",
+  "dictation.words.dialog.snippetTitle": "New snippet",
+  "dictation.words.dialog.tooLong": "This is too long.",
+  "dictation.words.dialog.trigger": "Say",
+  "dictation.words.dialog.triggerPlaceholder": "my linkedin",
+  "dictation.words.dialog.word": "Word",
+  "dictation.words.dialog.wordEditTitle": "Edit word",
+  "dictation.words.dialog.wordPlaceholder": "Stacki",
+  "dictation.words.dialog.wordTitle": "Add to vocabulary",
+  "dictation.words.learn": "Add \u201C{word}\u201D to your vocabulary?",
+  "dictation.words.learnAction": "Add to vocabulary",
+  "dictation.words.snippets.add": "Add a snippet",
+  "dictation.words.snippets.delete": "Delete {trigger}",
+  "dictation.words.snippets.deleteBody": "Saying \u201C{trigger}\u201D will no longer write its text.",
+  "dictation.words.snippets.deleteConfirm": "Delete",
+  "dictation.words.snippets.deleteTitle": "Delete this snippet?",
+  "dictation.words.snippets.edit": "Edit {trigger}",
+  "dictation.words.snippets.empty": "No snippets yet. Save text you write often, then say its trigger to write it.",
+  "dictation.words.snippets.info": "Say a trigger, or \u201Cinsert\u201D and a trigger, and dictation writes the saved text instead.",
+  "dictation.words.snippets.label": "Snippets",
+  "dictation.words.snippets.noMatch": "No snippets match.",
+  "dictation.words.snippets.search": "Search snippets",
+  "dictation.words.vocabulary.add": "Add a new word",
+  "dictation.words.vocabulary.edit": "Edit {word}",
+  "dictation.words.vocabulary.empty": "No words yet. Add names dictation gets wrong, and it writes them your way.",
+  "dictation.words.vocabulary.info": "Names and words dictation writes your way, such as product, client or component names.",
+  "dictation.words.vocabulary.label": "Vocabulary",
+  "dictation.words.vocabulary.misheard": "Heard as \u201C{misheard}\u201D",
+  "dictation.words.vocabulary.remove": "Remove {word}",
+  "dictation.words.vocabulary.suggestion": "Add {word}",
+  "dictation.words.vocabulary.suggestions": "From this project"
+};
+
 // vendor/stacki/shared/properties/i18n/messages/en/editor.ts
-var messages13 = {
+var messages16 = {
   "editor.dataTree.collection": "collection",
   "editor.dataTree.collectionEntries": "{name} entries",
   "editor.dataTree.collectionEntry": "{name} entry",
@@ -5841,6 +6876,7 @@ var messages13 = {
   "editor.propDeclaration.attributes.nameEmpty": "Each default attribute needs a name.",
   "editor.propDeclaration.attributes.nameInvalid": "{name} is not an attribute name.",
   "editor.propDeclaration.attributes.restTaken": "This component already passes its other attributes on as {name}.",
+  "editor.propDeclaration.attributes.syntaxError": "Fix the code in this component\u2019s frontmatter before connecting its attributes.",
   "editor.propDeclaration.attributes.tooMany": "That is too many attributes.",
   "editor.propDeclaration.attributes.valueTooLong": "The value of {name} is too long.",
   "editor.propDeclaration.codeType.multiline": "Write the code type on one line, without a semicolon.",
@@ -5896,8 +6932,183 @@ var messages13 = {
   "editor.selectorRemoval.unreadable": "Stacki couldn\u2019t read {code} safely, so it left \u201C{name}\u201D as written. Change it in code."
 };
 
+// vendor/stacki/shared/properties/i18n/messages/en/elements.ts
+var messages17 = {
+  "elements.astro.comment": "Comment",
+  "elements.astro.component": "Component",
+  "elements.astro.componentHint": "Pick one in the Components panel",
+  "elements.astro.condition": "Condition",
+  "elements.astro.content": "Content",
+  "elements.astro.expression": "Expression",
+  "elements.astro.fragment": "Fragment",
+  "elements.astro.image": "Image",
+  "elements.astro.loop": "Loop",
+  "elements.astro.picture": "Picture",
+  "elements.astro.scriptBlock": "Script",
+  "elements.astro.slot": "Slot",
+  "elements.astro.styleBlock": "Style",
+  "elements.astro.text": "Text",
+  "elements.astroFull.image": "Astro image",
+  "elements.astroFull.picture": "Astro picture",
+  "elements.astroFull.scriptBlock": "Script block",
+  "elements.astroFull.styleBlock": "Style block",
+  "elements.group.astroAssets": "Images",
+  "elements.group.astroBlocks": "Blocks",
+  "elements.group.astroComposition": "Composition",
+  "elements.group.astroLogic": "Logic",
+  "elements.group.document": "Document",
+  "elements.group.forms": "Forms",
+  "elements.group.inline": "Semantic & inline",
+  "elements.group.interactive": "Interactive",
+  "elements.group.links": "Links & buttons",
+  "elements.group.lists": "Lists",
+  "elements.group.media": "Media",
+  "elements.group.structure": "Structure",
+  "elements.group.tables": "Tables",
+  "elements.group.typography": "Typography",
+  "elements.panel.clearSearch": "Clear search",
+  "elements.panel.empty": "No elements match \u201C{query}\u201D.",
+  "elements.panel.gridLabel": "{group} elements",
+  "elements.panel.search": "Search elements",
+  "elements.panel.title": "Add elements",
+  "elements.section.astro": "Astro",
+  "elements.section.html": "HTML",
+  "elements.tag.a": "Link",
+  "elements.tag.abbr": "Abbr.",
+  "elements.tag.address": "Address",
+  "elements.tag.area": "Map area",
+  "elements.tag.article": "Article",
+  "elements.tag.aside": "Aside",
+  "elements.tag.audio": "Audio",
+  "elements.tag.b": "Bold",
+  "elements.tag.base": "Base URL",
+  "elements.tag.bdi": "Bidi isolate",
+  "elements.tag.bdo": "Direction",
+  "elements.tag.blockquote": "Quote",
+  "elements.tag.body": "Body",
+  "elements.tag.br": "Line break",
+  "elements.tag.button": "Button",
+  "elements.tag.canvas": "Canvas",
+  "elements.tag.caption": "Caption",
+  "elements.tag.cite": "Citation",
+  "elements.tag.code": "Code",
+  "elements.tag.col": "Column",
+  "elements.tag.colgroup": "Col. group",
+  "elements.tag.data": "Data",
+  "elements.tag.datalist": "Data list",
+  "elements.tag.dd": "Description",
+  "elements.tag.del": "Deleted",
+  "elements.tag.details": "Details",
+  "elements.tag.dfn": "Definition",
+  "elements.tag.dialog": "Dialog",
+  "elements.tag.div": "Div",
+  "elements.tag.dl": "Desc. list",
+  "elements.tag.doctype": "Doctype",
+  "elements.tag.dt": "Term",
+  "elements.tag.em": "Emphasis",
+  "elements.tag.embed": "Embed",
+  "elements.tag.fieldset": "Field set",
+  "elements.tag.figcaption": "Fig. caption",
+  "elements.tag.figure": "Figure",
+  "elements.tag.footer": "Footer",
+  "elements.tag.form": "Form",
+  "elements.tag.h1": "Heading 1",
+  "elements.tag.h2": "Heading 2",
+  "elements.tag.h3": "Heading 3",
+  "elements.tag.h4": "Heading 4",
+  "elements.tag.h5": "Heading 5",
+  "elements.tag.h6": "Heading 6",
+  "elements.tag.head": "Head",
+  "elements.tag.header": "Header",
+  "elements.tag.hgroup": "Headings",
+  "elements.tag.hr": "Divider",
+  "elements.tag.html": "HTML",
+  "elements.tag.i": "Italic",
+  "elements.tag.iframe": "Inline frame",
+  "elements.tag.img": "Image",
+  "elements.tag.input": "Input",
+  "elements.tag.ins": "Inserted",
+  "elements.tag.kbd": "Keyboard",
+  "elements.tag.label": "Label",
+  "elements.tag.legend": "Legend",
+  "elements.tag.li": "List item",
+  "elements.tag.link": "Resource",
+  "elements.tag.main": "Main",
+  "elements.tag.map": "Image map",
+  "elements.tag.mark": "Highlight",
+  "elements.tag.menu": "Menu",
+  "elements.tag.meta": "Metadata",
+  "elements.tag.meter": "Meter",
+  "elements.tag.nav": "Navigation",
+  "elements.tag.noscript": "No script",
+  "elements.tag.object": "Object",
+  "elements.tag.ol": "Numbered",
+  "elements.tag.optgroup": "Opt. group",
+  "elements.tag.option": "Option",
+  "elements.tag.output": "Output",
+  "elements.tag.p": "Paragraph",
+  "elements.tag.picture": "Picture",
+  "elements.tag.pre": "Preformat",
+  "elements.tag.progress": "Progress",
+  "elements.tag.q": "Inline quote",
+  "elements.tag.rp": "Ruby paren",
+  "elements.tag.rt": "Ruby text",
+  "elements.tag.ruby": "Ruby",
+  "elements.tag.s": "Strike",
+  "elements.tag.samp": "Sample",
+  "elements.tag.script": "Script",
+  "elements.tag.search": "Search",
+  "elements.tag.section": "Section",
+  "elements.tag.select": "Select",
+  "elements.tag.small": "Small",
+  "elements.tag.source": "Source",
+  "elements.tag.span": "Span",
+  "elements.tag.strong": "Strong",
+  "elements.tag.style": "Style",
+  "elements.tag.sub": "Subscript",
+  "elements.tag.summary": "Summary",
+  "elements.tag.sup": "Superscript",
+  "elements.tag.svg": "SVG",
+  "elements.tag.table": "Table",
+  "elements.tag.tbody": "Table body",
+  "elements.tag.td": "Cell",
+  "elements.tag.template": "Template",
+  "elements.tag.textarea": "Text area",
+  "elements.tag.tfoot": "Table foot",
+  "elements.tag.th": "Header cell",
+  "elements.tag.thead": "Table head",
+  "elements.tag.time": "Time",
+  "elements.tag.title": "Page title",
+  "elements.tag.tr": "Row",
+  "elements.tag.track": "Text track",
+  "elements.tag.u": "Underline",
+  "elements.tag.ul": "Bulleted list",
+  "elements.tag.var": "Variable",
+  "elements.tag.video": "Video",
+  "elements.tag.wbr": "Word break",
+  "elements.tagFull.abbr": "Abbreviation",
+  "elements.tagFull.bdo": "Bidi override",
+  "elements.tagFull.blockquote": "Block quote",
+  "elements.tagFull.colgroup": "Column group",
+  "elements.tagFull.del": "Deleted text",
+  "elements.tagFull.dl": "Description list",
+  "elements.tagFull.figcaption": "Figure caption",
+  "elements.tagFull.hgroup": "Heading group",
+  "elements.tagFull.ins": "Inserted text",
+  "elements.tagFull.kbd": "Keyboard input",
+  "elements.tagFull.link": "Resource link",
+  "elements.tagFull.ol": "Numbered list",
+  "elements.tagFull.optgroup": "Option group",
+  "elements.tagFull.pre": "Preformatted",
+  "elements.tagFull.rp": "Ruby fallback",
+  "elements.tagFull.s": "Strikethrough",
+  "elements.tagFull.samp": "Sample output",
+  "elements.tagFull.small": "Small print",
+  "elements.tagFull.source": "Media source"
+};
+
 // vendor/stacki/shared/properties/i18n/messages/en/emdash.ts
-var messages14 = {
+var messages18 = {
   "emdash.absent.title": "EmDash is not set up in this project",
   "emdash.binding.boolean": "Yes/No",
   "emdash.binding.data": "Data",
@@ -6011,7 +7222,7 @@ var messages14 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/error.ts
-var messages15 = {
+var messages19 = {
   "error.apps.fileTooLarge": "The app file exceeds {bytes} bytes",
   "error.apps.notInstalled": 'The app "{id}" is not installed.',
   "error.assets.missing": "{name} is no longer there.",
@@ -6094,6 +7305,8 @@ var messages15 = {
   "error.pages.devServerStatus": "Dev server returned {status}",
   "error.project.chooseInside": "Choose something inside the project, not the project itself.",
   "error.project.gone": "That is no longer there.",
+  "error.project.managerMissing": "{manager} is not installed. Install it or choose npm.",
+  "error.project.npmMissing": "npm could not be found. Install Node.js (which includes npm) and try again.",
   "error.project.outside": "That is outside the project.",
   "error.projectSettings.changed": "Project settings changed. Reload before saving.",
   "error.projectSettings.changedDuringSave": "Project settings changed during save. Reload to inspect them.",
@@ -6135,14 +7348,17 @@ var messages15 = {
   "error.studio.nodeOutdated": "Studio needs Node.js 22.19 or newer. Update Node.js and retry.",
   "error.studio.npmFailed": "Studio could not finish npm {command}. See the output above. Your project was not replaced.",
   "error.studio.releaseFileTooLarge": "Choose a Studio release JSON file smaller than 32 MB.",
+  "error.studio.restoreNotReady": "There is no earlier Studio to restore here.",
+  "error.studio.upgradeNotReady": "Studio can no longer be upgraded here. No newer release is available. Reopen Settings to check again.",
   "error.terminal.missingId": "Missing terminal id.",
   "error.terminal.outsideProject": "Terminal can only open inside the current project.",
   "error.thumbnails.devServerSlow": "the dev server did not start in time",
-  "error.thumbnails.noDependencies": "This project has no dependencies installed yet."
+  "error.thumbnails.noDependencies": "This project has no dependencies installed yet.",
+  "error.project.yarnPlugAndPlay": "This project\u2019s packages were installed with Yarn Plug\u2019n\u2019Play, which Stacki can\u2019t preview yet. Set nodeLinker to node-modules in .yarnrc.yml, install again and reopen."
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/git.ts
-var messages16 = {
+var messages20 = {
   "git.action.delete.anyway": "Delete anyway",
   "git.action.delete.body": "Anything saved only on {branch} goes with it.",
   "git.action.delete.bodyParked": `Anything saved only on {branch} goes with it.
@@ -6183,10 +7399,13 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
   "git.branch.currentLabel": "{branch}, current branch",
   "git.branch.delete": "Delete {branch}",
   "git.branch.error.at": "\u201C@\u201D is git\u2019s own name for the current branch.",
+  "git.branch.error.component": "A part of the name can\u2019t start with \u201C.\u201D or contain \u201C..\u201D.",
+  "git.branch.error.conflict": "\u201C{branch}\u201D is already a branch, and a name can\u2019t sit inside or around another (\u201Ca\u201D and \u201Ca/b\u201D).",
   "git.branch.error.endsDot": "A name can\u2019t end with \u201C.\u201D.",
   "git.branch.error.endsSlash": "A name can\u2019t end with \u201C/\u201D.",
   "git.branch.error.exists": "{branch} already exists.",
   "git.branch.error.existsCase": "{branch} already exists, and names differing only in case are the same branch here.",
+  "git.branch.error.head": "\u201CHEAD\u201D is reserved by git.",
   "git.branch.error.lock": "\u201C.lock\u201D is reserved by git.",
   "git.branch.heading": "Branches",
   "git.branch.indicator.detached": "Detached HEAD",
@@ -6215,6 +7434,9 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
   "git.busy.pulling": "Pulling\u2026",
   "git.busy.switching": "Switching\u2026",
   "git.busy.working": "Working\u2026",
+  "git.changes.discard": "Discard changes to {name}",
+  "git.changes.more": { one: "{count} more file not shown", other: "{count} more files not shown" },
+  "git.changes.title": "Changes",
   "git.chip.committed": "Changes committed",
   "git.chip.committedSwitched": "Committed to {from}, now on {branch}",
   "git.chip.controls": "Repository controls",
@@ -6222,7 +7444,6 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
   "git.chip.initialize": "Initialize Git",
   "git.chip.initialized": "Initialized git repository",
   "git.chip.pickedUp": "Picked your changes back up on {branch}",
-  "git.chip.reading": "Reading repository\u2026",
   "git.chip.savedFiles": { one: "Saved {count} file", other: "Saved {count} files" },
   "git.chip.switched": "Switched to {branch}",
   "git.chip.waiting": "On {branch} \u2014 your changes are waiting on {from}",
@@ -6274,13 +7495,25 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
   "git.conflict.toReview": "{count} to review",
   "git.conflict.yourEdit": "Your edit",
   "git.conflict.yourEdits": "Your edits",
+  "git.discard.body": "The file goes back to how it was in the last saved version. Everything you changed in it since is lost, and this can\u2019t be undone.",
+  "git.discard.confirm": "Discard changes",
+  "git.discard.done": "Changes to {name} discarded",
+  "git.discard.title": "Discard changes to {name}?",
   "git.done": "Done",
+  "git.error.authFailed": "GitHub did not accept your sign-in. Sign in again in Publish settings, then retry.",
+  "git.error.branchExists": "A branch with that name already exists.",
+  "git.error.branchNameConflict": "\u201C{branch}\u201D is already a branch, and a branch name can\u2019t sit inside or around another one. Pick a different name.",
+  "git.error.branchNameInvalid": "That isn\u2019t a name git accepts for a branch. Use letters, numbers, \u201C-\u201D, \u201C_\u201D, \u201C.\u201D and \u201C/\u201D, without spaces.",
   "git.error.cloneNotAstro": "Downloaded to {path}, but its root is not an Astro project. Use Open Project to choose the Astro folder inside it.",
   "git.error.commitNothingPicked": "Nothing was picked to save \u2014 choose at least one file.",
   "git.error.deleteFailed": 'Could not delete "{branch}".',
   "git.error.deleteSelf": '"{branch}" is the branch you are on \u2014 switch to another one first.',
   "git.error.deleteTrunk": '"{branch}" is the branch everything comes back to. Deleting it would leave the project without its main line of work.',
   "git.error.deleteWorktree": '"{branch}" is checked out in another worktree ({path}). Close or switch that one first.',
+  "git.error.detachedHead": "You are not on a branch, so there is nothing to send or pull. Switch to a branch first.",
+  "git.error.folderNotInVersion": "This website\u2019s folder didn\u2019t exist in that version, so there is nothing to show or restore.",
+  "git.error.identityMissing": "Git doesn\u2019t know who you are yet. Set your name and email (git config --global user.name and user.email), then save again.",
+  "git.error.locked": "Another Git operation is still running in this project. Wait a moment and try again; if it never finishes, close other Git tools.",
   "git.error.mergeBranchChanged": "The current branch changed. Reopen the merge to review it again.",
   "git.error.mergeChangedSinceReview": "The merge changed since review. Reopen it to review the new result.",
   "git.error.mergeFailed": 'Could not merge "{branch}" into "{into}".',
@@ -6288,13 +7521,26 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
   "git.error.mergeFilesChanged": "The conflicted files changed. Reopen the merge to review them again.",
   "git.error.mergeFinishFailed": 'Could not finish merging "{branch}".',
   "git.error.mergeSelf": '"{branch}" is the branch you are on \u2014 there is nothing to merge into.',
+  "git.error.messageTooLong": "That message is too long. Shorten it and try again.",
+  "git.error.noRemote": "This project has no GitHub repository connected yet. Publish it first.",
+  "git.error.notInstalled": "Git isn\u2019t installed, or Stacki can\u2019t find it. Install Git, then reopen the project.",
+  "git.error.nothingToCommit": "There is nothing new to save.",
+  "git.error.offline": "Couldn\u2019t reach GitHub. Check your internet connection and try again.",
+  "git.error.operationInProgress": "A {operation} is unfinished in this project. Finish or abort it first (for example with \u201Cgit {operation} --abort\u201D), then try again.",
   "git.error.originExists": "This project already has an origin remote. It was left unchanged.",
+  "git.error.outputTooLarge": "This project has more changed files than Stacki can list. Add the generated folders (such as node_modules) to .gitignore.",
   "git.error.pullBranchChanged": "The current branch changed. Refresh Git and try pulling again.",
+  "git.error.pushRejected": "GitHub has changes this project doesn\u2019t have yet. Pull first, then send again \u2014 Stacki never overwrites them.",
+  "git.error.refInvalid": "That version couldn\u2019t be found.",
   "git.error.restoreMissing": "That version doesn\u2019t have this file \u2014 it was added later.",
   "git.error.restoreUnsaved": "There are unsaved changes here. Save them first \u2014 going back would write over them.",
+  "git.error.signingFailed": "Git couldn\u2019t sign the commit. Check your signing key, or turn signing off with \u201Cgit config commit.gpgsign false\u201D.",
+  "git.error.statusTooLarge": "More than {count} files changed. Add generated folders (such as node_modules) to .gitignore, then reopen the list.",
   "git.error.switchFailed": 'Could not switch to "{branch}".',
+  "git.error.timedOut": "Git took too long and was stopped. Try again; if it keeps happening, check for a slow network or a slow commit hook.",
   "git.error.unparkDirty": 'Your work on "{branch}" is still parked because this branch has local changes.',
   "git.error.unparkFailed": 'Your work on "{branch}" is still parked \u2014 it could not be put back automatically because the branch has changed underneath it. It is safe: recover it with `git stash list` and `git stash pop`.',
+  "git.error.unsafeDirectory": "Git doesn\u2019t trust this folder because another user owns it ({path}). Run \u201Cgit config --global --add safe.directory {path}\u201D, then reopen the project.",
   "git.file.changed": "Changed",
   "git.file.changed.inVersion": "Changed in this version",
   "git.file.changed.why": "This file has changes that aren\u2019t saved yet",
@@ -6350,6 +7596,9 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
   "git.pull.none": "No changes to pull",
   "git.pull.unavailable": "Could not check GitHub. Retrying automatically. {message}",
   "git.pull.upToDate": "Already up to date with GitHub",
+  "git.reminder.chip": "Uncommitted changes for {duration}",
+  "git.reminder.lines": { one: "{count} changed line not committed yet", other: "{count} changed lines not committed yet" },
+  "git.restore.fileBodyFinal": "It goes back to how it was in \u201C{subject}\u201D. Your current version of the file is replaced, and this can\u2019t be undone.",
   "git.studio.branchExists": "This branch already exists.",
   "git.studio.branchGone": "This branch no longer exists.",
   "git.studio.branchLimit": "Studio supports at most {max} branches.",
@@ -6419,7 +7668,7 @@ Changes are waiting on it. They stay parked and won\u2019t be deleted, but nothi
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/history.ts
-var messages17 = {
+var messages21 = {
   "history.backToNow": "Back to now",
   "history.commit.actions": "Commit actions",
   "history.commit.merge": "Merge commit",
@@ -6434,7 +7683,6 @@ var messages17 = {
   "history.diff.emptyTree": "Empty tree",
   "history.diff.firstParent": "compared with first parent",
   "history.diff.label": "File diff",
-  "history.diff.loading": "Loading diff\u2026",
   "history.diff.noTextChanges": "No text changes in this file.",
   "history.diff.restoreFile": "Restore file\u2026",
   "history.error.diffUnreadable": "Could not read this commit\u2019s diff.",
@@ -6507,7 +7755,7 @@ var messages17 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/instructionsPanel.ts
-var messages18 = {
+var messages22 = {
   "instructionsPanel.conflict.blocked": "Both changed the same lines; pick one version.",
   "instructionsPanel.conflict.merge": "Merge both",
   "instructionsPanel.conflict.mergeTip": "Keep both changes",
@@ -6562,7 +7810,7 @@ var messages18 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/menu.ts
-var messages19 = {
+var messages23 = {
   "menu.app.about": "About Stacki",
   "menu.app.hide": "Hide Stacki",
   "menu.app.hideOthers": "Hide Others",
@@ -6586,11 +7834,10 @@ var messages19 = {
   "menu.file.settings": "Settings\u2026",
   "menu.file.title": "File",
   "menu.view.actualSize": "Actual Size",
-  "menu.view.forceReload": "Force Reload",
+  "menu.view.forceReload": "Hard Refresh Site",
   "menu.view.fullScreen": "Toggle Full Screen",
-  "menu.view.reload": "Reload",
-  "menu.view.reloadAllCode": "Reload All Code",
-  "menu.view.reloadWindow": "Reload Window Only",
+  "menu.view.reload": "Refresh Site",
+  "menu.view.reloadAllCode": "Reload Stacki",
   "menu.view.title": "View",
   "menu.view.toggleDevTools": "Toggle Developer Tools",
   "menu.view.zoomIn": "Zoom In",
@@ -6603,7 +7850,7 @@ var messages19 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/pages.ts
-var messages20 = {
+var messages24 = {
   "pages.create.page": "Create page",
   "pages.create.template": "Create page template",
   "pages.folder.count": { one: "{count} page", other: "{count} pages" },
@@ -6821,11 +8068,9 @@ var messages20 = {
   "pages.template.sanity.connectHint": "Connect this project to Sanity to build a template from its content.",
   "pages.template.sanity.connection": "Sanity connection",
   "pages.template.sanity.documentType": "Document type",
-  "pages.template.sanity.looking": "Looking for a Sanity connection\u2026",
   "pages.template.sanity.noDocuments": "This Sanity dataset has no documents yet.",
   "pages.template.sanity.noTypes": "Sanity listed no document types.",
   "pages.template.sanity.sentNone": "Sanity sent no documents.",
-  "pages.template.sanity.using": "Using {label}: {projectId}, {dataset}.",
   "pages.template.secret.save": "Save to .env",
   "pages.template.secret.saved": "Saved to {file}, which stays out of Git.",
   "pages.template.secret.value": "Value of {name}",
@@ -6839,7 +8084,7 @@ var messages20 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/palette.ts
-var messages21 = {
+var messages25 = {
   "palette.apps.action.browse": "Open Apps panel",
   "palette.apps.action.buildApp": "Build an app",
   "palette.apps.action.connect": "Load App From GitHub",
@@ -6953,6 +8198,7 @@ var messages21 = {
   "palette.panel.noMatch": "No components match \u201C{query}\u201D.",
   "palette.panel.none": "No components found in {folder}.",
   "palette.panel.search": "Search components",
+  "palette.panel.searchHidden": "Hidden from search",
   "palette.panel.title": "Components",
   "palette.preview.clientOnly": "This component only works in the browser, so it cannot be drawn ahead of time.",
   "palette.preview.loading": "Loading preview\u2026",
@@ -6982,7 +8228,6 @@ var messages21 = {
   "palette.manage.renameDone": "Renamed {name}",
   "palette.menu.move": "Move to folder\u2026",
   "palette.menu.rename": "Rename",
-  "palette.rename.available": "Available",
   "palette.rename.checking": "Checking which files will change\u2026",
   "palette.rename.extension": "Leave out \u201C.astro\u201D: it is added for you.",
   "palette.rename.files": { one: "{count} file will be updated", other: "{count} files will be updated" },
@@ -7014,7 +8259,7 @@ var messages21 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/preview.ts
-var messages22 = {
+var messages26 = {
   "preview.canvas.desktop": "Desktop",
   "preview.canvas.fit": "Fit",
   "preview.canvas.fitAll": "Fit all breakpoints",
@@ -7080,12 +8325,9 @@ A length (32px, 2rem) or a project variable (--name).`,
   "preview.image.alt.none": "This component prints no alt text from a property, so there is none to edit here.",
   "preview.image.close": "Close",
   "preview.image.refused.bound": "This image comes from code ({expression}), which is not a value this popup can change. Edit it in the source.",
-  "preview.image.refused.computed": "This image is computed in {file} ({expression}), so no property decides it. Edit it there.",
-  "preview.image.refused.fixed": "This image is written in {file}, so it is the same for every instance. Open the component to change it.",
   "preview.image.refused.loop": "This image is drawn once for each pass of a loop, so one change would apply to all of them. Edit the loop\u2019s data instead.",
   "preview.image.refused.outside": "This image belongs to {file}, which this file only embeds. Open that file to change it.",
   "preview.image.refused.unknown": "The editor cannot tell where this image comes from.",
-  "preview.image.refused.unreadable": "The editor cannot read {file}, so it cannot tell where this image comes from.",
   "preview.image.title": "{name} Properties",
   "preview.image.titleFallback": "Image Properties",
   "preview.inspector.hide": "Hide style and settings panel",
@@ -7108,15 +8350,38 @@ A length (32px, 2rem) or a project variable (--name).`,
   "preview.pane.empty": "Nothing selected to preview. Pick a page on the left.",
   "preview.pane.starting": "Starting Astro dev server\u2026",
   "preview.pane.title": "Site preview",
+  "preview.phone.confirm.body": "Devices on your Wi-Fi that scan the code can open this site while this is on.",
+  "preview.phone.confirm.title": "Open the preview on your local network?",
+  "preview.phone.confirm.turnOn": "Turn on",
+  "preview.phone.copied": "Address copied",
+  "preview.phone.copy": "Copy address",
+  "preview.phone.error.busy": "The preview is already restarting. Try again in a moment.",
+  "preview.phone.error.copy": "Couldn\u2019t copy the address.",
+  "preview.phone.error.external": "This preview runs in your own terminal, so Stacki can\u2019t open it on the network. Start it there with --host.",
+  "preview.phone.error.failed": "Couldn\u2019t change how the preview is served: {message}",
+  "preview.phone.error.noAddress": "This computer isn\u2019t on a network a phone can reach. Join a Wi-Fi network and try again.",
+  "preview.phone.error.noServer": "Start the preview first.",
+  "preview.phone.error.restart": "The preview didn\u2019t restart on the local network, so it\u2019s back to this computer only. The preview log says why.",
+  "preview.phone.firewall": "Use the same Wi-Fi, then scan the code or copy the address. Allow Node.js through the firewall if asked.",
+  "preview.phone.help": "Connection help",
+  "preview.phone.keyedAddress": "Scan the code or use Copy: typing this address isn\u2019t enough.",
+  "preview.phone.label": "Phone preview",
+  "preview.phone.qr": "QR code for {url}",
+  "preview.phone.scannedOnly": "Only via this code",
+  "preview.phone.settings": "Phone preview settings",
+  "preview.phone.toggle": "Open on local network",
+  "preview.phone.url": "Address for your phone",
   "preview.reload": "Reload preview",
   "preview.reload.diffOverCap": "The canvas reloaded: the change was too large to update in place.",
   "preview.reload.markersOverCap": "The canvas reloaded: this page has more elements than it updates in place.",
-  "preview.size.fitTip": "Reset canvas to available width",
+  "preview.size.fitTip": "Reset canvas to Desktop",
   "preview.size.scale": "Canvas scale",
   "preview.size.scaleTip": "Preview scaled to fit the available space",
   "preview.size.width": "Canvas width",
   "preview.size.widthHint": "Enter {minimum}\u2013{maximum}px",
   "preview.size.widthTip": "Canvas width in pixels",
+  "preview.stopped.restart": "Restart preview",
+  "preview.stopped.title": "The preview stopped",
   "preview.studio.exit": "Exit preview (Esc)",
   "preview.studio.frameTitle": "Site preview (interactive)",
   "preview.studio.loading": "Loading preview\u2026",
@@ -7138,11 +8403,13 @@ A length (32px, 2rem) or a project variable (--name).`,
   "preview.text.source.blocked.computed": "This text is computed in {file}: edit it there.",
   "preview.text.source.blocked.concatenation": "This text is joined from pieces in {file}: edit it there.",
   "preview.text.source.blocked.duplicate": "Several places print the same words here, so the right one cannot be told apart: edit it in {file}.",
+  "preview.text.source.blocked.loop": "This text is {path}, filled in from each item of a loop: edit it in the collection's source.",
   "preview.text.source.blocked.missing": "The value {path} is not written in {file}.",
   "preview.text.source.blocked.multiline": "This text is a YAML value written over several lines in {file}: edit it there.",
   "preview.text.source.blocked.mutable": "This text comes from a variable that can change (let or var) in {file}: edit it there.",
   "preview.text.source.blocked.notText": "{path} is not a string.",
   "preview.text.source.blocked.prop": "This text comes from a prop; edit it where the component is used.",
+  "preview.text.source.blocked.shared": "This text is a shared value that other items use too, so it is not changed from here: edit it in {file}.",
   "preview.text.source.blocked.template": "This text is built from a template with expressions in {file}: edit it there.",
   "preview.text.source.blocked.unreadable": "The data file {file} could not be read.",
   "preview.text.source.blocked.unsupported": "{file} is not a project script or JSON file this editor can write.",
@@ -7158,7 +8425,7 @@ A length (32px, 2rem) or a project variable (--name).`,
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/props.ts
-var messages23 = {
+var messages27 = {
   "props.attributeText.spreadEmpty": "Type the value to spread, such as {{...rest}} or {{...Astro.props}}.",
   "props.attributeText.spreadNotName": "A spread passes one name in scope, such as {{...rest}} or {{...Astro.props}}.",
   "props.attributeText.spreadTooLong": "A spread passes one name in scope, such as {{...rest}}.",
@@ -7174,14 +8441,18 @@ var messages23 = {
   "props.attributes.spreadName": "A spread\u2019s Name is its code, such as {{...rest}}.",
   "props.attributes.spreadPasses": "Spread: passes every property of {path}",
   "props.attributes.spreadTitle": "Spread: passes every attribute this value holds",
+  "props.attributes.tagType": "{tag} attributes",
   "props.attributes.title": "Attributes",
   "props.attributes.typeOrInsert": "Type, or insert data",
   "props.attributes.value": "Value",
   "props.attributesBinding.closeSettings": "Close property settings",
   "props.attributesBinding.connect": "Connect",
-  "props.attributesBinding.defaults": "Default Attributes",
+  "props.attributesBinding.connectNew": "Connect attributes to a prop",
+  "props.attributesBinding.connectTo": "Connect attributes to {local}",
   "props.attributesBinding.disconnect": "Disconnect",
   "props.attributesBinding.editSettings": "Edit settings",
+  "props.attributesBinding.itemsHelp": "Attributes passed to this component are added here",
+  "props.attributesBinding.itemsIn": "items in",
   "props.attributesBinding.newProperty": "New Attributes property",
   "props.attributesBinding.passesOnce": "A component passes its other attributes on once, as {local}.",
   "props.attributesBinding.property": "Attributes property",
@@ -7396,6 +8667,10 @@ var messages23 = {
   "props.edit.studioRecoveryFailed": "Property save failed; recovery failed for {files}. {detail}",
   "props.edit.uncertain": "{file} may not have been saved. {detail}",
   "props.edit.uncertainBare": "{file} may not have been saved.",
+  "props.editing.lineBreaks": "Allow line breaks",
+  "props.editing.lineBreaksTip": "Enter types a line break in this component's text, on the page and in Content. Finish editing on the page with \u2318 or Ctrl Enter.",
+  "props.editing.richText": "Allow rich text editing",
+  "props.editing.richTextTip": "Enter starts a new paragraph in this component's content, and + changes a block to a heading, quote, list, image or video.",
   "props.element.content": "Content",
   "props.element.fallback": "Fallback",
   "props.element.fallbackNote": "Shown only when whatever uses this component passes nothing for the slot.",
@@ -7522,7 +8797,6 @@ var messages23 = {
   "props.loop.literal.placeholder": '["Item 1", "Item 2"] or [{{ title: "A" }}]',
   "props.loop.literal.useRows": "Use the item rows",
   "props.loop.literal.writeCode": "Write the items as code",
-  "props.loop.notice.dismiss": "Dismiss",
   "props.loop.notice.relinked": "Bindings inside are linked again, as they were for this list.",
   "props.loop.notice.switchBack": { one: "Switch back to {name} to link it again.", other: "Switch back to {name} to link them again." },
   "props.loop.notice.unlinked": {
@@ -7624,9 +8898,11 @@ var messages23 = {
   "props.loop.value": "Value",
   "props.loop.when": "When",
   "props.map.code": "Code",
-  "props.map.customLoop": "Custom loop code \u2014 edit it below.",
   "props.map.tag": "Tag",
   "props.map.tooLong": "This code is too long.",
+  "props.map.why.nestedPattern": "This loop unpacks its item with a nested or defaulted pattern the controls cannot follow. Edit it as code.",
+  "props.map.why.shape": "This loop is not written as list.map((item) => (, so the list controls are off. Edit it as code.",
+  "props.map.why.statements": "This loop has statements before its markup, so the list controls are off. Edit it as code.",
   "props.newProp.form.attributeName": "Attribute name",
   "props.newProp.form.attributeNameHint": "name",
   "props.newProp.form.attributeValue": "Attribute value",
@@ -7676,12 +8952,6 @@ var messages23 = {
   "props.override.choosing": "Choosing in {owner}\u2026",
   "props.override.useStacki": "Use Stacki\u2019s picker",
   "props.panel.noAttributes": "This HTML element has no attributes set.",
-  "props.panel.fromContent": "What this part shows comes from Content. Open Content to change it.",
-  "props.panel.nothingToEdit": "Nothing to edit here. Click a text, an image or a link on the page.",
-  "props.people.text": "Text",
-  "props.people.link": "Link",
-  "props.people.image": "Image",
-  "props.people.description": "Description",
   "props.panel.noProps": "This component declares no props (add an interface Props or an Astro.props destructure to expose some).",
   "props.remove.blockedTitle": "{name} can\u2019t be deleted yet",
   "props.remove.checkFailed": "Stacki could not check where {name} is used:",
@@ -7722,6 +8992,15 @@ var messages23 = {
   "props.rename.spreadCollision": "A spread already contains {name}.",
   "props.rename.symlink": "Project sources contain a symbolic link. Resolve it before a project-wide rename.",
   "props.rename.unreadable": "This component can\u2019t be read to rename \u201C{name}\u201D safely. {detail}",
+  "props.richText.asCode": "Show as code",
+  "props.richText.codeComponent": "Shown as code: it holds a component the rich text editor cannot show.",
+  "props.richText.codeExpression": "Shown as code: it holds an expression the rich text editor would write as text.",
+  "props.richText.codeMarkup": "Shown as code: it holds markup the rich text editor cannot show without changing it.",
+  "props.richText.codeSize": "Shown as code: it is too long for the rich text editor.",
+  "props.richText.edit": "Edit rich text",
+  "props.richText.title": "Rich text",
+  "props.richText.useEditor": "Use the rich text editor",
+  "props.richText.viewCode": "View as code",
   "props.sections.addField": "Add field",
   "props.sections.codeType": "Code type",
   "props.sections.defaultItems": "Default items",
@@ -7778,40 +9057,41 @@ var messages23 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/publish.ts
-var messages24 = {
+var messages28 = {
   "publish.account.addTitle": "Add {provider} account",
-  "publish.account.browser.intro": "Sign in to {provider} and approve access to connect your accounts.",
-  "publish.account.browser.switchHint": "To use a different login, switch accounts in {provider} before approving access. This updates the {provider} login used by local publishing.",
-  "publish.account.cancelled": "Sign-in cancelled.",
-  "publish.account.cloudflare.installed": "Wrangler was added to this site\u2019s development dependencies.",
-  "publish.account.cloudflare.installing": "Installing Wrangler in this site\u2026 Cancelling skips sign-in but lets the installation finish.",
+  "publish.account.browser.approve": "Approve access in your browser.",
+  "publish.account.browser.switchHint": "To use another {provider} login, switch accounts in your browser before you approve.",
   "publish.account.connected": "Account connected.",
   "publish.account.continueBrowser": "Continue in browser",
   "publish.account.deviceCode.hint": "Choose the account you want to add on GitHub. You can sign in with another account there.",
   "publish.account.deviceCode.intro": "Enter this one-time code on GitHub to connect your account.",
   "publish.account.deviceCode.label": "One-time code",
   "publish.account.deviceCode.openFailed": "Could not open the browser. Visit github.com/login/device and enter the code.",
+  "publish.account.error.githubNoAnswer": "GitHub did not answer. Your GitHub CLI may be out of date or already be waiting for input. Update it and try again.",
+  "publish.account.error.githubOutdated": "Your GitHub CLI is too old to add another account. Update GitHub CLI with Homebrew, winget or your package manager, then try again.",
   "publish.account.error.inProgress": "Finish or cancel the account sign-in already in progress.",
-  "publish.account.error.installFailedAccess": "Could not install {tool}. Check your connection and project access, then retry.",
-  "publish.account.error.installFailedDisk": "Could not install {tool}. Check your connection and disk space, then retry.",
-  "publish.account.error.installOutputLarge": "{tool} installation returned too much output.",
-  "publish.account.error.installTimedOut": "{tool} installation timed out. Check your connection and try again.",
-  "publish.account.error.launchInstall": "Could not run {manager} to install {tool}. Install {manager}, then try again.",
   "publish.account.error.providerSignInExpired": "{provider} sign-in expired. Please try again.",
   "publish.account.error.sessionEnded": "This sign-in session has ended. Please try again.",
-  "publish.account.error.signInIncomplete": "{provider} sign-in did not complete. Check CLI authentication and try again.",
+  "publish.account.error.signInIncomplete": "{provider} sign-in did not finish. Please try again.",
   "publish.account.error.signInOutputLarge": "{provider} sign-in returned too much output.",
-  "publish.account.error.startCloudflare": "Could not start Cloudflare sign-in. Install Wrangler and try again.",
+  "publish.account.error.startCloudflare": "Could not start Cloudflare sign-in. Please try again.",
   "publish.account.error.startGitHub": "Could not start GitHub sign-in. Install gh and try again.",
-  "publish.account.error.startVercel": "Could not start Vercel sign-in. Install the Vercel CLI and try again.",
-  "publish.account.error.stillInstalling": "{tool} is still installing in the background. Try again in a moment.",
+  "publish.account.error.startNetlify": "Could not start Netlify sign-in. Please try again.",
+  "publish.account.error.startVercel": "Could not start Vercel sign-in. Please try again.",
   "publish.account.expired": "Account sign-in expired. Please try again.",
+  "publish.account.openBrowser": "Open browser",
   "publish.account.openFailed": "Could not open {provider} sign-in. Please try again.",
+  "publish.account.setup.disk": "Could not save the {provider} setup on this computer. Check free disk space, then try again.",
+  "publish.account.setup.failed": "Could not finish setting up {provider}. Please try again.",
+  "publish.account.setup.needsNode": "Setting up {provider} needs Node.js on this computer. Install it from nodejs.org, then try again.",
+  "publish.account.setup.offline": "Could not reach the internet to set up {provider}. Check your connection, then try again.",
+  "publish.account.setup.stillRunning": "{provider} is still being set up. Try again in a moment.",
+  "publish.account.setup.timedOut": "Setting up {provider} took too long. Check your connection, then try again.",
+  "publish.account.setup.verifyFailed": "The {provider} download did not match what Stacki expected, so it was not used. Please try again.",
   "publish.account.signInTitle": "Sign in to {provider}",
   "publish.account.starting": "Starting {provider} sign-in\u2026",
-  "publish.account.unfinished": "Sign-in did not finish.",
-  "publish.account.vercel.installed": "The Vercel CLI was installed for your user account.",
-  "publish.account.vercel.installing": "Installing the Vercel CLI\u2026 Cancelling skips sign-in but lets the installation finish.",
+  "publish.account.step.setup": "Setting things up\u2026",
+  "publish.account.step.waiting": "Waiting for you in the browser\u2026",
   "publish.account.waiting": "Waiting for sign-in\u2026",
   "publish.branchWarning.body": "You are on {branch}, not {default}. Publishing sends this branch.",
   "publish.branchWarning.bodyDetached": "You are not on {default} or any other branch (detached HEAD). Publishing sends this exact point.",
@@ -7841,7 +9121,7 @@ var messages24 = {
   "publish.common.tryAgain": "Try again",
   "publish.connection.checking": "Checking connection\u2026",
   "publish.connection.failure.expired": "{provider} sign-in expired or was revoked. Sign in again.",
-  "publish.connection.failure.missingCli": "The {provider} command-line tool is not installed on this computer.",
+  "publish.connection.failure.missingCli": "{provider} is not set up on this computer yet.",
   "publish.connection.failure.network": "Could not reach {provider}. Check your internet connection, then refresh.",
   "publish.connection.failure.signedOut": "You are not signed in to {provider}.",
   "publish.connection.failure.unknown": "Could not load {provider} accounts. Refresh to try again, or enter the IDs manually.",
@@ -7854,6 +9134,139 @@ var messages24 = {
   "publish.connection.recovery.refresh": "Refresh connection",
   "publish.connection.recovery.signIn": "Sign in to {provider}",
   "publish.connection.recovery.signInAgain": "Sign in again",
+  "publish.custom.autoDeploy": "Your host updates from GitHub. Use Push to GitHub.",
+  "publish.custom.chooseScript": "Choose a script\u2026",
+  "publish.custom.deployTo": "Deploy to {host}",
+  "publish.custom.hostName": "Host name",
+  "publish.custom.link.desktopOnly": "Desktop app only",
+  "publish.custom.link.invalid": "Enter the full https:// deploy link from your host.",
+  "publish.custom.link.keep": "Keep saved link",
+  "publish.custom.link.missing": "No deploy link is saved on this computer. Add it in Publish settings.",
+  "publish.custom.link.otherRepository": "The saved deploy link was added for a different repository. Add it again in Publish settings.",
+  "publish.custom.link.privacy": "Stacki keeps this link encrypted on this computer only, never in the project. Anyone else who publishes adds their own.",
+  "publish.custom.link.remove": "Remove",
+  "publish.custom.link.replace": "Replace",
+  "publish.custom.link.saveFailed": "Could not update the deploy link on this computer.",
+  "publish.custom.link.studio": "Deploy links work only in the Stacki desktop app.",
+  "publish.custom.link.unavailable": "This computer cannot encrypt secrets, so Stacki will not keep the deploy link.",
+  "publish.custom.linkBuildsGitHub": "Your host builds what is on GitHub. Push first to include new changes.",
+  "publish.custom.mode": "How it deploys",
+  "publish.custom.mode.github": "GitHub auto-deploy",
+  "publish.custom.mode.githubHint": "Your host updates by itself when GitHub changes. Stacki only pushes to GitHub.",
+  "publish.custom.mode.link": "Deploy link",
+  "publish.custom.mode.linkHint": "Stacki pushes to GitHub, then sends a POST request to your host\u2019s private deploy link.",
+  "publish.custom.mode.script": "Deploy script",
+  "publish.custom.mode.scriptHint": "Stacki builds a clean copy of your site, then runs this package.json script. Files Git ignores, such as .env, are not in the copy.",
+  "publish.custom.more": "Host name and site address",
+  "publish.custom.noScripts": "No scripts in package.json",
+  "publish.custom.nothingNew": "Nothing new to send",
+  "publish.custom.provider": "Custom",
+  "publish.custom.request.redirected": "The deploy link redirected, so Stacki stopped. Copy the final link from your host.",
+  "publish.custom.request.refused": "Your host did not accept the deploy request (status {status}).",
+  "publish.custom.request.timedOut": "Your host did not answer in time. The deploy may have started, so check your host before trying again.",
+  "publish.custom.request.unreachable": "Could not reach your host. Check your host before trying again.",
+  "publish.custom.requestSent": "Deploy request sent for these changes",
+  "publish.custom.script": "Script",
+  "publish.custom.script.missing": "package.json has no script named {script}.",
+  "publish.custom.scriptDoneThen": "Deploy script finished. {message}",
+  "publish.custom.scriptRan": "Deploy script ran for these changes",
+  "publish.custom.targetAuto": "Your host updates from GitHub, so Publish only pushes there.",
+  "publish.custom.updatesFromGitHub": "Updates when GitHub changes",
+  "publish.custom.updatesFromGitHubTip": "Your host deploys by itself after a push. Stacki cannot see when it finishes.",
+  "publish.custom.yourHost": "Your host",
+  "publish.destination.add": "Add destination",
+  "publish.destination.addLimit": "A project can have up to {max} destinations.",
+  "publish.destination.afterPublish": "After publishing here",
+  "publish.destination.alias": "Alias",
+  "publish.destination.beforePublish": "Before publishing here",
+  "publish.destination.branch": "Branch",
+  "publish.destination.buildScriptHint": "This build gets STACKI_PUBLISH_ENV=staging and STACKI_PUBLISH_DESTINATION={id}. What changes here, such as showing drafts or adding noindex, is up to your site.",
+  "publish.destination.defaultLabel": "Staging",
+  "publish.destination.desktopOnly": "Extra destinations publish from the Stacki desktop app.",
+  "publish.destination.environment": "Wrangler environment",
+  "publish.destination.error.builtForProduction": "{label}: the build did not target env.{environment}, so Stacki did not deploy it. The Cloudflare adapter picks the environment from CLOUDFLARE_ENV.",
+  "publish.destination.error.changed": "{label}\u2019s settings changed while publishing, so nothing more was sent. Publish again.",
+  "publish.destination.error.currentBranch": "You are on the {branch} branch. Choose a separate branch for {label}.",
+  "publish.destination.error.defaultUnknown": "Stacki could not tell which branch is the default on GitHub. Push to GitHub once, then publish to {label}.",
+  "publish.destination.error.diverged": "The {branch} branch on GitHub has commits Stacki did not publish. Merge or delete them, or choose another branch.",
+  "publish.destination.error.hostUnconfirmed": "Stacki could not check {label} with its host, so it did not publish.",
+  "publish.destination.error.linkedProject": "{label}: this folder is linked to that project, so Publish treats it as production. Choose another, or save production\u2019s hosting first.",
+  "publish.destination.error.noEnvironment": "{label}: the Wrangler config has no env.{environment} section.",
+  "publish.destination.error.notSetUp": "That destination is not set up. Add it in Publish settings.",
+  "publish.destination.error.pagesUnconfirmed": "Stacki could not confirm the Pages production branch, so it did not publish to {label}.",
+  "publish.destination.error.productionAddress": "{label} has production\u2019s site address. Give it its own address.",
+  "publish.destination.error.productionLink": "Production and another destination cannot share a deploy link. Use a link that deploys only that destination.",
+  "publish.destination.error.productionProject": "{label} uses production\u2019s project. Choose another project, or Same as production.",
+  "publish.destination.error.productionRoute": "{label} would take over {host}, which production serves. In the Wrangler config, give it its own routes or an empty routes list.",
+  "publish.destination.error.productionScript": "{label} runs a script that deploys production. Remove that script from it.",
+  "publish.destination.error.providerChanged": "Production\u2019s host changed since {label} was set up. Set it up again in Publish settings.",
+  "publish.destination.error.review": "This project publishes through pull request review, so Stacki does not publish to other destinations directly.",
+  "publish.destination.error.routesUnreadable": "Stacki could not read the Wrangler routes, so it cannot rule out that {label} would change another site.",
+  "publish.destination.error.sameAsProduction": "{label} points at the same place as production. Choose a different target.",
+  "publish.destination.error.sameRepository": "{label} uses a project that builds from this repository, so it may be your live site. Choose another project.",
+  "publish.destination.error.separateShared": "{label}: this site declares workflows or containers, which a second Worker could take over. Use a Wrangler environment instead.",
+  "publish.destination.error.servesAddress": "{label} would publish over {host}, which production or another destination uses. Choose another project.",
+  "publish.destination.error.shared": "{label} and {other} would publish to the same place. Give one of them a different target.",
+  "publish.destination.error.sharedLink": "Two destinations cannot share a deploy link. Give each its own.",
+  "publish.destination.error.sharedResource": "{label} declares a workflow, queue consumer or container that production uses. Give it its own name.",
+  "publish.destination.error.sharedRoute": "{label} would take over {host}, which {other} uses. Give it its own route.",
+  "publish.destination.error.vercelFirstDeploy": "{label}: Vercel makes a project\u2019s first deployment production. Publish to production once first.",
+  "publish.destination.error.vercelUnconfirmed": "Stacki could not confirm that Vercel already has a production deployment, so it did not publish to {label}.",
+  "publish.destination.hint.cloudflareEnvironment": "Builds on this computer, then deploys this Wrangler environment. GitHub and production are not touched.",
+  "publish.destination.hint.cloudflareWorker": "Deploys a second Worker without production\u2019s routes or schedules. It keeps the same bindings, so it uses the same data. GitHub is not touched.",
+  "publish.destination.hint.githubBranch": "Pushes your current files to this branch only, never forced. Your host has to build the branch itself. Your own branch and production are not touched.",
+  "publish.destination.hint.link": "Pushes your current files to this branch only, then sends this destination\u2019s deploy link. Use a link that deploys this branch. Stacki cannot check what a link starts.",
+  "publish.destination.hint.netlify": "Creates a Netlify draft deploy under this alias. Your live site and GitHub are not touched.",
+  "publish.destination.hint.ownProject": "Publishes as this project\u2019s live site, so use a project made only for this destination. GitHub is not touched.",
+  "publish.destination.hint.ownWorker": "Deploys this Worker without your Wrangler routes or schedules. It keeps the same bindings, so check which data they reach. GitHub is not touched.",
+  "publish.destination.hint.pages": "Deploys a preview branch of your Pages project. GitHub and production are not touched.",
+  "publish.destination.hint.script": "Builds a clean copy of your site, then runs this script. Stacki cannot check what a script does, so make sure it deploys only this destination.",
+  "publish.destination.hint.vercel": "Creates a Vercel preview, which Vercel builds. The project needs one production deployment first. GitHub is not touched.",
+  "publish.destination.hooksHint": "Production\u2019s scripts and other destinations\u2019 scripts never run here. Use npm script names, separated by commas.",
+  "publish.destination.host": "Hosting",
+  "publish.destination.host.same": "Same as production",
+  "publish.destination.label": "Label",
+  "publish.destination.labelProblem.blank": "Give every destination a label.",
+  "publish.destination.labelProblem.invalid": "A label has up to 60 characters and no slashes.",
+  "publish.destination.labelProblem.reserved": "Production and GitHub are already taken. Choose another label.",
+  "publish.destination.labelProblem.taken": "Two destinations are labeled {label}. Give each its own label.",
+  "publish.destination.menu.current": "Up to date",
+  "publish.destination.menu.deploysFromComputer": "Deploys from this computer. GitHub and production are not touched.",
+  "publish.destination.menu.openSite": "Open {label} site",
+  "publish.destination.menu.pending": "Changes to publish",
+  "publish.destination.menu.production": "Deploy to production",
+  "publish.destination.menu.productionTip": "Changes production only. Other destinations stay as they are.",
+  "publish.destination.menu.publish": "Publish to {label}",
+  "publish.destination.menu.published": "{status} \xB7 published {time}",
+  "publish.destination.menu.pushesBranch": "Pushes your current files to the {branch} branch only. Production is not touched.",
+  "publish.destination.menu.unknown": "Status unavailable",
+  "publish.destination.missing.alias": "{label}: enter an alias",
+  "publish.destination.missing.branch": "{label}: enter a branch",
+  "publish.destination.missing.cloudflareAccount": "{label}: choose a Cloudflare account",
+  "publish.destination.missing.environment": "{label}: choose a Wrangler environment",
+  "publish.destination.missing.hostingProject": "{label}: choose a hosting project",
+  "publish.destination.missing.script": "{label}: choose a deploy script",
+  "publish.destination.missing.vercelOrganization": "{label}: choose a Vercel project with its team",
+  "publish.destination.missing.worker": "{label}: choose a Worker",
+  "publish.destination.mode": "How it deploys",
+  "publish.destination.mode.githubBranch": "GitHub branch",
+  "publish.destination.more": "More options",
+  "publish.destination.pagesBranch": "Preview branch",
+  "publish.destination.remove": "Remove destination",
+  "publish.destination.removeBody": "Its settings and its deploy link are deleted when you save. Whatever it already published stays online.",
+  "publish.destination.removeNamed": "Remove {label}",
+  "publish.destination.removeTitle": "Remove {label}?",
+  "publish.destination.separateWorker": "Separate Worker",
+  "publish.destination.step.building": "Building {label}\u2026",
+  "publish.destination.step.deploying": "Deploying to {label}\u2026",
+  "publish.destination.step.pushing": "Pushing to the {branch} branch\u2026",
+  "publish.destination.title": "Destinations",
+  "publish.destination.unreadable": "Stacki could not read .stacki/publish-destinations.json. Fix the file, then reopen these settings.",
+  "publish.destination.vercelPreview": "Vercel preview",
+  "publish.destination.worker.choose": "Choose a Worker\u2026",
+  "publish.destination.worker.new": "New. Created when you first publish here",
+  "publish.destination.worker.replaces": "Publishing here replaces what this Worker serves, so pick one used only for this destination.",
+  "publish.destination.workerName": "Worker",
   "publish.git.error.badFilename": "Git filename is not valid UTF-8.",
   "publish.git.error.badTreeEntry": "Unsupported or malformed Git tree entry.",
   "publish.git.error.chunkLimit": "Git listing exceeded its chunk limit.",
@@ -7877,9 +9290,9 @@ var messages24 = {
   "publish.hosting.accountNameLoading": "Loading account name\u2026",
   "publish.hosting.accountNameUnavailable": "Account name unavailable",
   "publish.hosting.accountUnverified": "Account unverified",
+  "publish.hosting.addSite": "Add site",
   "publish.hosting.addWorker": "Add Worker",
   "publish.hosting.chooseAccount": "Choose account\u2026",
-  "publish.hosting.chooseCloudflareFirst": "Choose a Cloudflare account first",
   "publish.hosting.chooseProject": "Choose project\u2026",
   "publish.hosting.cloudflareAccount": "Cloudflare account",
   "publish.hosting.findProject": "Find project\u2026",
@@ -7889,6 +9302,7 @@ var messages24 = {
   "publish.hosting.refreshCloudflareAccount": "Refresh Cloudflare account",
   "publish.hosting.refreshProject": "Refresh hosting project",
   "publish.hosting.saved": "Saved",
+  "publish.hosting.savedNetlifySite": "Saved Netlify site",
   "publish.hosting.savedVercelProject": "Saved Vercel project",
   "publish.hosting.worker": "Worker",
   "publish.label": "Publish",
@@ -7907,9 +9321,24 @@ var messages24 = {
   "publish.menu.pushToGitHub": "Push to GitHub",
   "publish.menu.settings": "Publish settings\u2026",
   "publish.moreOptions": "More publish options",
+  "publish.netlify.error.adapterNeeded": "This site renders on demand. Add the @astrojs/netlify adapter to deploy to Netlify.",
+  "publish.netlify.error.config": "Stacki could not read netlify.toml. Fix the file, then publish again.",
+  "publish.netlify.error.createFailed": "Netlify could not create the site. Try again.",
+  "publish.netlify.error.createUnconfirmed": "Netlify did not confirm the new site. Refresh the project list before trying again.",
+  "publish.netlify.error.nameRefused": "Netlify did not accept that name. It may already be taken. Try another one.",
+  "publish.netlify.error.otherAdapter": "This site uses another host\u2019s Astro adapter. Switch to @astrojs/netlify to deploy to Netlify.",
+  "publish.netlify.error.otherSite": "Netlify deployed to a different site than the one chosen. Check your Netlify dashboard.",
+  "publish.netlify.error.outputFolder": "Stacki could not find the site\u2019s build folder. Check the build script, or set publish in netlify.toml.",
+  "publish.netlify.error.siteNotFound": "Netlify cannot find this site with the signed-in account. Choose it again in Publish settings.",
+  "publish.netlify.error.unconfirmed": "Netlify did not confirm the deploy. Check the site in your Netlify dashboard.",
+  "publish.netlify.newSite.create": "Create site",
+  "publish.netlify.newSite.creating": "Creating site\u2026",
+  "publish.netlify.newSite.name": "Site name",
+  "publish.netlify.newSite.nameRule": "Lowercase letters, numbers and hyphens. It becomes the site\u2019s netlify.app address.",
+  "publish.netlify.newSite.team": "Team",
+  "publish.netlify.newSite.title": "New Netlify site",
   "publish.repositories.add": "Add repo",
   "publish.repositories.choose": "Choose repository\u2026",
-  "publish.repositories.chooseAccountFirst": "Choose a GitHub account first",
   "publish.repositories.create.creating": "Creating\u2026",
   "publish.repositories.create.hint": "Creates an empty repo in {owner}. Save Publish settings to connect it.",
   "publish.repositories.create.name": "Repository name",
@@ -7954,17 +9383,21 @@ var messages24 = {
   "publish.settings.advanced.afterPublish": "After publish",
   "publish.settings.advanced.beforePublish": "Before publish",
   "publish.settings.advanced.buildScript": "Build script",
+  "publish.settings.advanced.netlifySite": "Netlify site ID",
   "publish.settings.advanced.outputDirectory": "Build output directory",
   "publish.settings.advanced.pagesProject": "Pages project name",
   "publish.settings.advanced.productionBranch": "Production branch",
   "publish.settings.advanced.scriptsHint": "Scripts run only when deploying to hosting. Push to GitHub skips the build and both hooks. Use npm script names, separated by commas.",
   "publish.settings.advanced.vercelOrganization": "Vercel organization / team ID",
   "publish.settings.advanced.vercelProject": "Vercel project ID",
-  "publish.settings.chooseProviderFirst": "Choose a hosting provider first",
-  "publish.settings.chooseWorker": "Choose the Worker under its Cloudflare account before saving.",
   "publish.settings.hosting": "Hosting",
   "publish.settings.keepOneDestination": "Keep at least one publish destination enabled",
   "publish.settings.loadingLabel": "Loading publish settings",
+  "publish.settings.missing.buildScript": "Enter a build script name",
+  "publish.settings.missing.cloudflareAccount": "Choose a Cloudflare account",
+  "publish.settings.missing.deployScript": "Choose a deploy script",
+  "publish.settings.missing.hostingProject": "Choose a hosting project",
+  "publish.settings.missing.vercelOrganization": "Enter the Vercel organization or team ID",
   "publish.settings.noneGitHubOnly": "None (GitHub only)",
   "publish.settings.provider": "Hosting provider",
   "publish.settings.providerChecking": "Checking hosting\u2026",
@@ -7977,6 +9410,8 @@ var messages24 = {
   "publish.site.label": "Published site URL",
   "publish.site.saveFailed": "Could not save the published site link. Reopen Publish options to retry.",
   "publish.status.close": "Close",
+  "publish.status.destinationDone": "{label} deployment completed",
+  "publish.status.destinationPushed": "Pushed to its branch only",
   "publish.status.githubDone": "Changes pushed to GitHub",
   "publish.status.hostingDone": "Hosting deployment completed",
   "publish.status.keepOpen": "Keep Stacki open until publishing finishes.",
@@ -7984,21 +9419,30 @@ var messages24 = {
   "publish.status.preparing": "Preparing publish\u2026",
   "publish.status.preparingProject": "Preparing your project",
   "publish.status.progress": "Publish progress",
+  "publish.status.requestAccepted": "Your host accepted the request",
   "publish.status.step.afterScripts": "Running after-publish scripts\u2026",
   "publish.status.step.building": "Building website\u2026",
   "publish.status.step.checkingIncoming": "Checking GitHub for incoming changes\u2026",
   "publish.status.step.cleanup": "Cleaning up storage\u2026",
   "publish.status.step.committingAndPushing": "Committing and pushing to GitHub\u2026",
+  "publish.status.step.deployLink": "Sending the deploy request\u2026",
+  "publish.status.step.deployScript": "Running the deploy script\u2026",
   "publish.status.step.deploying": "Deploying live website\u2026",
   "publish.status.step.deployingTo": "Deploying to {provider}\u2026",
   "publish.status.step.preparingFiles": "Preparing files\u2026",
   "publish.status.step.runningHooks": "Running hooks and building website\u2026",
   "publish.status.step.savingToGitHub": "Saving to GitHub\u2026",
   "publish.status.stepOf": "Step {current} of {total}",
+  "publish.status.title.destinationDone": "Published to {label}",
+  "publish.status.title.destinationPushed": "Pushed the {label} branch",
+  "publish.status.title.destinationRunning": "Publishing to {label}",
   "publish.status.title.done": "Published successfully",
   "publish.status.title.failed": "Publish needs attention",
+  "publish.status.title.pushed": "Pushed to GitHub",
+  "publish.status.title.requestSent": "Deploy request sent",
   "publish.status.title.review": "Ready for review",
   "publish.status.title.running": "Publishing",
+  "publish.status.title.scriptDone": "Deploy script finished",
   "publish.status.unchanged": "Your live site and current branch are unchanged.",
   "publish.studio.accountUnreachable": "Could not reach account sign-in. Please try again.",
   "publish.studio.error.alreadySyncing": "Publishing is already syncing GitHub. Wait until publishing finishes.",
@@ -8052,11 +9496,22 @@ var messages24 = {
   "publish.worker.error.configOutside": "Wrangler configuration must stay inside the publish snapshot.",
   "publish.worker.error.configTooLarge": "Wrangler configuration exceeds 64 KiB.",
   "publish.worker.error.configUnreadable": "Cannot read Wrangler configuration.",
-  "publish.worker.error.configure": "Configure this project for Cloudflare Workers before publishing.",
   "publish.worker.exists": "This Worker already exists. Choose it from Hosting project.",
   "publish.worker.name": "Worker name",
   "publish.worker.nameRule": "Use lowercase letters, numbers, and hyphens. Start with a letter or number.",
-  "publish.worker.saveHint": "Save Publish settings to select this destination. Your next publish creates the Worker using this project\u2019s Cloudflare configuration.",
+  "publish.worker.setup.action": "Set up Cloudflare",
+  "publish.worker.setup.busy": "Wait for publishing to finish, then set up Cloudflare.",
+  "publish.worker.setup.done": "Cloudflare is set up. Publish again to go live.",
+  "publish.worker.setup.existingConfig": "This site already has its own Cloudflare settings, and they don\u2019t say what to publish. Ask a developer to add the build folder to them.",
+  "publish.worker.setup.installFailed": "Stacki couldn\u2019t add Cloudflare\u2019s publishing tool to this site. Check your internet connection and try again.",
+  "publish.worker.setup.needed": "This site isn\u2019t set up for Cloudflare Workers yet.",
+  "publish.worker.setup.notSite": "This folder isn\u2019t a website project, so Stacki can\u2019t set it up for Cloudflare.",
+  "publish.worker.setup.onDemand": "This site builds pages on demand, which needs Cloudflare\u2019s Astro add-on. Ask a developer to add it, then try again.",
+  "publish.worker.setup.otherHost": "This site is built to run on another host, so it can\u2019t publish to Cloudflare Workers.",
+  "publish.worker.setup.outputFolder": "Stacki can\u2019t tell which folder this site builds into, so it can\u2019t set up Cloudflare.",
+  "publish.worker.setup.running": "Setting up Cloudflare\u2026",
+  "publish.worker.setup.writeFailed": "Stacki couldn\u2019t save Cloudflare settings in this site\u2019s folder.",
+  "publish.worker.setupHint": "Stacki sets this site up for Cloudflare and selects the Worker. Your first publish creates it.",
   "publish.worker.title": "Add Cloudflare Worker",
   "publish.workflow.direct": "Publish to the current branch",
   "publish.workflow.label": "GitHub workflow",
@@ -8065,7 +9520,7 @@ var messages24 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/recovery.ts
-var messages25 = {
+var messages29 = {
   "recovery.dev.crashed.detail": "The dev server stopped on its own (exit code {code}). The end of its output is below.",
   "recovery.dev.crashed.title": "The dev server stopped.",
   "recovery.dev.installDependencies": "Install dependencies",
@@ -8124,7 +9579,7 @@ var messages25 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/rail.ts
-var messages26 = {
+var messages30 = {
   "rail.ai": "AI chat",
   "rail.appWaiting": "{name}: {count} waiting",
   "rail.apps": "Apps",
@@ -8135,20 +9590,23 @@ var messages26 = {
   "rail.collections": "Collections",
   "rail.components": "Components",
   "rail.editorPanels": "Editor panels",
+  "rail.elements": "Add elements",
+  "rail.files": "Files",
   "rail.history": "Git",
   "rail.more": "More",
-  "rail.moveToBottom": "Move to bottom group",
-  "rail.moveToTop": "Move to top group",
+  "rail.moveDown": "Move down",
+  "rail.moveToRail": "Move to sidebar",
+  "rail.moveUp": "Move up",
   "rail.movedBottom": "{label}: bottom group, position {position} of {count}",
+  "rail.movedSettings": "{label}: Settings, position {position} of {count}",
   "rail.movedTop": "{label}: top group, position {position} of {count}",
   "rail.navigator": "Navigator",
   "rail.orderMenu": "Rail order",
   "rail.pages": "Pages",
   "rail.properties": "Properties",
-  "rail.reset": "Reset rail order",
-  "rail.resetDone": "Rail order reset",
   "rail.selectors": "Style selectors",
   "rail.settings": "Settings",
+  "rail.settingsEmpty": "Drag sidebar icons here to keep them in Settings",
   "rail.settingsOrder.description": "Drag icons in the sidebar to reorder them. Reset to the default order.",
   "rail.settingsOrder.done": "Sidebar order reset",
   "rail.settingsOrder.label": "Sidebar icon order",
@@ -8158,9 +9616,11 @@ var messages26 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/roles.ts
-var messages27 = {
+var messages31 = {
   "roles.feature.settingsBreakpoints": "Breakpoints",
-  "roles.group.panels": "Panels",
+  "roles.group.rightPanel": "Right panel",
+  "roles.group.leftPanel": "Left panel",
+  "roles.group.canvas": "Canvas controls",
   "roles.group.pages": "Pages",
   "roles.group.components": "Components",
   "roles.group.codeAndPublishing": "Code and publishing",
@@ -8174,6 +9634,7 @@ var messages27 = {
   "roles.feature.cliFolders": "Edit folders",
   "roles.feature.cliComponents": "Manage components",
   "roles.feature.cliApps": "Manage apps",
+  "roles.feature.panelElements": "Add elements",
   "roles.feature.panelPages": "Pages",
   "roles.feature.panelNavigator": "Navigator",
   "roles.feature.panelProperties": "Component properties",
@@ -8263,6 +9724,7 @@ var messages27 = {
   "roles.error.memberListed": "{login} is already in {role}",
   "roles.error.membersMax": { one: "A role has at most {count} member", other: "A role has at most {count} members" },
   "roles.error.lastAdmin": "At least one person must be an admin",
+  "roles.error.adminFirst": "Add an admin before adding people to other roles",
   "roles.error.appsMax": {
     one: "A role holds app permissions for at most {count} app. Remove a role's settings for apps no longer installed in roles.json.",
     other: "A role holds app permissions for at most {count} apps. Remove a role's settings for apps no longer installed in roles.json."
@@ -8275,11 +9737,35 @@ var messages27 = {
   "roles.error.loginInvalid": '"{login}" is not a GitHub username',
   "roles.menu.yours": "Your role",
   "roles.menu.viewAs": "View as",
-  "roles.menu.waitForSave": "Wait for your edits to finish saving"
+  "roles.menu.waitForSave": "Wait for your edits to finish saving",
+  "roles.rightPanel.info": "Turning this off hides the whole panel and the page takes its space. It also locks every other way to reach styles or settings, such as Code, Git, AI chat, variables and component editing. Switching off both rows does the same.",
+  "roles.canvas.info": "What this role can do on the page. These only take away: Studio enforces what changes the page, and Desktop previews them with View as. Switching off a change to the page also locks Code, Git, AI chat and component editing. With Edit text, Drag to reorder and Change images off, the role is read only.",
+  "roles.canvas.text": "Edit text",
+  "roles.canvas.text.tip": "Type into text on the page. Off, the CMS is unavailable too, because its entries hold text.",
+  "roles.canvas.drag": "Drag to reorder",
+  "roles.canvas.drag.tip": "Move elements by dragging them, on the page or in the Navigator.",
+  "roles.canvas.images": "Change images",
+  "roles.canvas.images.tip": "Double-click a picture to change it or its alt text. Off, Assets and the CMS are unavailable too, because both can change pictures.",
+  "roles.canvas.insert": "Insert new elements",
+  "roles.canvas.insert.tip": "Add new elements and components to the page. Off, Add elements and Components are unavailable too.",
+  "roles.canvas.delete": "Delete",
+  "roles.canvas.delete.tip": "Delete elements. Cut needs both Delete and Copy.",
+  "roles.canvas.duplicate": "Duplicate",
+  "roles.canvas.duplicate.tip": "Make a copy of an element beside it.",
+  "roles.canvas.copy": "Copy",
+  "roles.canvas.copy.tip": "Copy elements. Copying changes nothing, so it locks nothing else.",
+  "roles.canvas.paste": "Paste",
+  "roles.canvas.paste.tip": "Paste copied elements into the page.",
+  "roles.canvas.toolbar": "Canvas toolbar",
+  "roles.canvas.toolbar.tip": "The bar over the page: breakpoint buttons, breadcrumbs, page width, column guide and interact mode.",
+  "roles.canvas.blocked.imagePanel": "Needs the Style panel or Settings panel permission.",
+  "roles.canvas.blocked.pageEditing": "Off while dragging, text and images are all off.",
+  "roles.permissions.readOnly": "Read only",
+  "roles.permissions.locked": "Locked while the right panel or a canvas control is off for this role."
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/selectors.ts
-var messages28 = {
+var messages32 = {
   "selectors.banner.checking": "Checking installed packages\u2026",
   "selectors.banner.unknown": "These may be in use, so they are never removed.",
   "selectors.bridge.unreadable": "The style check returned an unreadable answer: {detail}",
@@ -8297,11 +9783,17 @@ var messages28 = {
   "selectors.deleteCleanup.remove": { one: "Remove style", other: "Remove styles" },
   "selectors.deleteCleanup.removed": { one: "Removed 1 unused selector", other: "Removed {count} unused selectors" },
   "selectors.deleteCleanup.unused": "Nothing uses {names} any more.",
+  "selectors.empty.allTitle": "No styles yet",
   "selectors.empty.certain": "Nothing is uncertain: every style was checked.",
+  "selectors.empty.certainTitle": "Nothing uncertain",
+  "selectors.empty.lockedTitle": "No locked styles",
   "selectors.empty.noLocked": "No locked styles. Lock a style from its row, or a stylesheet from its heading, to keep it through every clean-up.",
   "selectors.empty.noMatch": "No selectors match.",
   "selectors.empty.noSelectors": "No class or id selectors in this project\u2019s stylesheets.",
   "selectors.empty.noUnused": "No unused styles. Every style is used, locked, or might be in use.",
+  "selectors.empty.searchTitle": "No matches",
+  "selectors.empty.showAll": "Show all styles",
+  "selectors.empty.unusedTitle": "All styles are in use",
   "selectors.fileCount": { one: "1 file", other: "{count} files" },
   "selectors.filter.all": "All",
   "selectors.filter.kept": "Locked",
@@ -8364,7 +9856,72 @@ var messages28 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/settings.ts
-var messages29 = {
+var messages33 = {
+  "settings.agents.delete.body": "{file} moves to the Trash.",
+  "settings.agents.delete.confirm": "Move to Trash",
+  "settings.agents.delete.label": "Delete {name}",
+  "settings.agents.delete.pairedBody": "Both files of {name}, for Claude and for Codex, and its fields in .stacki/agents move to the Trash.",
+  "settings.agents.delete.title": "Delete {name}?",
+  "settings.agents.empty.hint": "An agent is a saved helper for your AI chat, with its own job. Create one that works with both Claude and Codex.",
+  "settings.agents.empty.title": "No agents yet",
+  "settings.agents.field.empty": "Fill this in.",
+  "settings.agents.field.format": "Use letters, digits and . _ : / - only.",
+  "settings.agents.field.nameFormat": "Use lowercase letters, digits and single hyphens, such as code-reviewer.",
+  "settings.agents.field.taken": "An agent with this name already exists.",
+  "settings.agents.field.tooLong": "This is too long.",
+  "settings.agents.field.tooMany": "That is more tools than an agent can list.",
+  "settings.agents.form.cancel": "Cancel",
+  "settings.agents.form.claudeModel": "Claude model",
+  "settings.agents.form.codexModel": "Codex model",
+  "settings.agents.form.codexModelHint": "A Codex model id. Each CLI names its models differently, so each has its own field.",
+  "settings.agents.form.create": "Create agent",
+  "settings.agents.form.description": "When to use it",
+  "settings.agents.form.descriptionHint": "One line. Both CLIs read it to decide when to hand work to this agent.",
+  "settings.agents.form.editTitle": "Edit {name}",
+  "settings.agents.form.instructions": "Instructions",
+  "settings.agents.form.intro": "Stacki writes a file for Claude and one for Codex from these fields, so both agents stay the same.",
+  "settings.agents.form.modelDefault": "Default",
+  "settings.agents.form.name": "Name",
+  "settings.agents.form.nameHint": "Also the name of both files.",
+  "settings.agents.form.namePlaceholder": "code-reviewer",
+  "settings.agents.form.save": "Save both files",
+  "settings.agents.form.title": "New agent",
+  "settings.agents.form.tools": "Tools",
+  "settings.agents.form.toolsHint": "Claude only, separated by commas; empty allows every tool. Codex has no per-agent tool list, so its agent keeps every tool.",
+  "settings.agents.form.toolsPlaceholder": "Read, Grep, Glob",
+  "settings.agents.list.info": "A saved helper for your AI chat with its own job, like a copy editor or an accessibility reviewer. Pick one when you chat. Saved in .claude/agents and .codex/agents.",
+  "settings.agents.list.title": "Agents",
+  "settings.agents.new": "New agent",
+  "settings.agents.open": "Edit {file}",
+  "settings.agents.paired.editFields": "Edit fields",
+  "settings.agents.paired.edited": "{provider}: edited",
+  "settings.agents.paired.inSync": "{provider}: in sync",
+  "settings.agents.paired.info": "Agents Stacki made for both CLIs. A file edited by hand no longer matches its fields; Re-sync writes it again from them.",
+  "settings.agents.paired.missing": "{provider}: missing",
+  "settings.agents.paired.title": "Made for Claude and Codex",
+  "settings.agents.pairedTag": "Both CLIs",
+  "settings.agents.problem.duplicateKey": "The frontmatter sets {key} twice.",
+  "settings.agents.problem.missingField": "It has no {field}.",
+  "settings.agents.problem.noFrontmatter": "It has no frontmatter. Start it with --- and a name and description.",
+  "settings.agents.problem.notAMap": "Its frontmatter is not a list of keys and values.",
+  "settings.agents.problem.syntax": "It can\u2019t be read: {detail}",
+  "settings.agents.problem.syntaxLine": "It can\u2019t be read at line {line}: {detail}",
+  "settings.agents.problem.tooLarge": "It is larger than {size} KB.",
+  "settings.agents.problem.tooLong": "Its {field} is too long.",
+  "settings.agents.problem.unclosedFrontmatter": "Its frontmatter never closes. Add a --- line after it.",
+  "settings.agents.problem.wrongType": "Its {field} is not the right kind of value.",
+  "settings.agents.resync.body": "The {providers} file was edited by hand. Re-sync replaces those edits with what the fields say.",
+  "settings.agents.resync.confirm": "Replace edits",
+  "settings.agents.resync.label": "Re-sync",
+  "settings.agents.resync.tip": "Write both files again from the agent\u2019s fields",
+  "settings.agents.resync.title": "Replace the edits to {name}?",
+  "settings.agents.template.output": "When you finish, report what you did and anything left to do.",
+  "settings.agents.template.role": "You are a focused helper for this project. Describe the job this agent does.",
+  "settings.agents.template.steps": `Steps:
+1. Read the files the task names.
+2. Do the work, keeping changes small.
+3. Check the result.`,
+  "settings.agents.truncated": "This project has more agents than are listed here.",
   "settings.audits.rules.px": "px outside variables",
   "settings.audits.phrases.info": "A single word must be the whole text to count; several words may be part of it.",
   "settings.breakpoints.add": "Add breakpoint",
@@ -8377,7 +9934,7 @@ var messages29 = {
   "settings.breakpoints.defaultName.up1": "Extra large",
   "settings.breakpoints.defaultName.up2": "Ultra",
   "settings.breakpoints.desktop": "Desktop",
-  "settings.breakpoints.desktopNote": "Desktop width on the canvas and side by side, scaled to fit. Never used as a media query.",
+  "settings.breakpoints.desktopNote": "Used when you choose Desktop in a window too narrow for it: this width, scaled to fit. Never used as a media query.",
   "settings.breakpoints.error.desktopFlips": "{name} ({limit}) would end up on the other side of Desktop.",
   "settings.breakpoints.error.file": "The breakpoints file could not be used, so the defaults are shown and the file is left as it is. {message}",
   "settings.breakpoints.error.name": "A name is 1 to {maximum} characters, and each one is different.",
@@ -8508,6 +10065,8 @@ var messages29 = {
   "settings.editor.ai.reviewChanges.label": "Ask me to keep AI changes",
   "settings.editor.ai.trackChanges.info": "Saves a hidden snapshot before and after each AI turn to show changes. Adds no commits to your history. Off is faster on big projects.",
   "settings.editor.ai.trackChanges.label": "Snapshot before & after each AI change",
+  "settings.editor.code.chips.info": "Variables, easings, shadows, gradients and clip-paths in CSS code show as chips that open their editors. Off: plain CSS.",
+  "settings.editor.code.chips.label": "Show CSS chips in code",
   "settings.editor.loading": "Loading preferences\u2026",
   "settings.editor.preferences": "App preferences",
   "settings.editor.privacy.hideDetails.info": "Apps see only a per-project ID, not your Git name, email or GitHub account.",
@@ -8516,6 +10075,7 @@ var messages29 = {
   "settings.editor.privacy.usageCounts.label": "Anonymous usage counts",
   "settings.editor.saveFailed": "Applied for this session, but could not save. Check disk space and try again.",
   "settings.editor.section.ai": "AI",
+  "settings.editor.section.code": "Code",
   "settings.editor.section.general": "General",
   "settings.editor.section.privacy": "Privacy",
   "settings.editor.sound.label": "Interface sounds",
@@ -8584,10 +10144,10 @@ var messages29 = {
   "settings.roles.components.count": "{visible} of {total} visible",
   "settings.roles.components.expand": "Open or close {name}",
   "settings.roles.components.folderCount": "{visible} of {total}",
-  "settings.roles.components.hiddenBy": "hidden by folder {folder}",
+  "settings.roles.components.hiddenBy": "hidden by folder",
   "settings.roles.components.hiddenOwn": "hidden",
   "settings.roles.components.hide": "Hide {name}",
-  "settings.roles.components.info": "This role can\u2019t add hidden components from the palette or the Components panel. Ones already on a page stay editable. New components are visible to every role.",
+  "settings.roles.components.info": "Hidden components leave this role\u2019s search and Add menus. Admin can still add them from the Components panel; other roles can\u2019t. Ones already on pages stay editable.",
   "settings.roles.components.missing": "Rules for paths that no longer exist",
   "settings.roles.components.noMatch": "No components match.",
   "settings.roles.components.none": "This project has no components yet.",
@@ -8700,6 +10260,7 @@ var messages29 = {
   "settings.refresh": "Refresh",
   "settings.instructions.search.noMatch": "No instructions match",
   "settings.instructions.search.placeholder": "Search instructions",
+  "settings.section.agents": "Agents",
   "settings.section.mcp": "MCP",
   "settings.section.instructions": "Instructions",
   "settings.section.secrets": "Secrets",
@@ -8710,6 +10271,7 @@ var messages29 = {
   "settings.tab.audits": "Audits",
   "settings.tab.breakpoints": "Breakpoints",
   "settings.tab.cms": "CMS connections",
+  "settings.tab.dictation": "Dictation",
   "settings.tab.editor": "Editor settings",
   "settings.tab.folders": "Folders",
   "settings.tab.instructions": "Instructions",
@@ -8820,7 +10382,6 @@ var messages29 = {
   "settings.mcp.json.discard.confirm": "Discard changes",
   "settings.mcp.json.discard.keep": "Keep editing",
   "settings.mcp.json.discard.title": "Discard your JSON changes?",
-  "settings.mcp.json.empty": "No .mcp.json yet. Saving creates it.",
   "settings.mcp.json.issue": "Line {line}, column {column}: {message}",
   "settings.mcp.json.issuePath": "Line {line}, column {column} \xB7 {path}: {message}",
   "settings.mcp.json.label": "Contents of .mcp.json",
@@ -8874,6 +10435,34 @@ var messages29 = {
   "settings.mcp.remove.title": "Remove {name}?",
   "settings.mcp.secrets.needs": "Needs secrets missing from .env ({count})",
   "settings.mcp.secrets.uses": "Uses secrets from .env ({count})",
+  "settings.mcp.signIn.action": "Sign in",
+  "settings.mcp.signIn.again": "Sign in again",
+  "settings.mcp.signIn.blocked": "Turned off",
+  "settings.mcp.signIn.blocked.hint": "This server is turned off in {agent}\u2019s own settings.",
+  "settings.mcp.signIn.check": "Check",
+  "settings.mcp.signIn.connected": "Connected",
+  "settings.mcp.signIn.menu": "{agent} sign-in options for {server}",
+  "settings.mcp.signIn.needed": "Needs sign-in",
+  "settings.mcp.signIn.notChecked": "Not checked",
+  "settings.mcp.signIn.notice.busy": "Finish one of the waiting sign-ins first.",
+  "settings.mcp.signIn.notice.cancelled": "Sign-in to {server} was cancelled.",
+  "settings.mcp.signIn.notice.failed": "{agent}\u2019s sign-in to {server} didn\u2019t finish.",
+  "settings.mcp.signIn.notice.notNeeded": "{server} needs no sign-in here.",
+  "settings.mcp.signIn.notice.signOutFailed": "Couldn\u2019t sign {agent} out of {server}.",
+  "settings.mcp.signIn.notice.signedIn": "{agent} is signed in to {server}.",
+  "settings.mcp.signIn.notice.signedOut": "{agent} is signed out of {server}.",
+  "settings.mcp.signIn.notice.timedOut": "Sign-in to {server} timed out.",
+  "settings.mcp.signIn.notice.unsafePage": "{server} gave a sign-in page that isn\u2019t secure, so it wasn\u2019t opened.",
+  "settings.mcp.signIn.offer": "{server} needs you to sign in before {agent} can use it.",
+  "settings.mcp.signIn.reopen": "Open page again",
+  "settings.mcp.signIn.signOut": "Sign out",
+  "settings.mcp.signIn.signOut.body": "{agent} can\u2019t use this server again until you sign in.",
+  "settings.mcp.signIn.signOut.title": "Sign {agent} out of {server}?",
+  "settings.mcp.signIn.unknown": "Couldn\u2019t check",
+  "settings.mcp.signIn.unsupported": "Update {agent} to sign in",
+  "settings.mcp.signIn.unsupported.hint": "This version of {agent} can\u2019t sign in to servers from Stacki. Update it, then check again.",
+  "settings.mcp.signIn.waiting": "Waiting for your browser",
+  "settings.mcp.signIn.waiting.hint": "Finish signing in in your browser. Stacki stops waiting after {minutes} minutes.",
   "settings.mcp.status.configured": "Configured",
   "settings.mcp.status.invalid": "Needs attention",
   "settings.mcp.status.needsSecrets": "Needs secrets",
@@ -8975,6 +10564,10 @@ var messages29 = {
   "settings.audits.rules.pxLabel": "Flag px",
   "settings.audits.rules.remLabel": "Flag rem outside variables",
   "settings.audits.rules.remInfo": "rem belongs in variable definitions only",
+  "settings.audits.rules.sizesLabel": "Flag widths and heights",
+  "settings.audits.rules.sizesInfo": "width, height, inline-size, block-size, with min and max",
+  "settings.audits.rules.unitLabel": "Flag {units}",
+  "settings.audits.rules.unitInfo": "Off: {units} values are fine without a variable",
   "settings.audits.properties.title": "Properties that need variables",
   "settings.audits.properties.add": "Add a property, or padding* for every padding",
   "settings.audits.allowed.title": "Raw values that are fine",
@@ -9008,7 +10601,7 @@ var messages29 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/shell.ts
-var messages30 = {
+var messages34 = {
   "shell.ai.beforeAgent": "Before the agent",
   "shell.ai.openTerminal": "Open the terminal and run {command} to sign in.",
   "shell.ai.ownWindow": "The AI chat is in its own window.",
@@ -9202,7 +10795,7 @@ var messages30 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/structure.ts
-var messages31 = {
+var messages35 = {
   "structure.collapseAll": "Collapse all",
   "structure.cond.and": "and",
   "structure.cond.if": "if {condition}",
@@ -9254,6 +10847,7 @@ var messages31 = {
   "structure.placement.selfDrop": "An element can\u2019t go inside itself.",
   "structure.placement.slotInPage": "A slot only works in a component or layout, not in a page.",
   "structure.placement.snapped": "{reason} Dropping here puts it at the nearest valid place.",
+  "structure.placement.snappedToast": "{reason} It went to the nearest valid place.",
   "structure.placement.textInList": "Text directly inside \u201C{parent}\u201D isn\u2019t valid HTML.",
   "structure.placement.textPosition": "Text can\u2019t go directly inside \u201C{parent}\u201D.",
   "structure.placement.undoLast": "Undo last change",
@@ -9272,10 +10866,8 @@ var messages31 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/studio.ts
-var messages32 = {
+var messages36 = {
   "studio.access.notInFront": "Cloudflare Access did not authenticate this request. Check that the Access application covers this hostname and the /studio path, then try again.",
-  "studio.account.buildMode": "Build mode",
-  "studio.account.buildModeHint": "Stacki\u2019s developer editor, dark and dense. Off: the design editor.",
   "studio.account.cursorChat": "Cursor chat",
   "studio.account.cursorChatShortcut": "Cursor chat (/)",
   "studio.account.cursorChatUnavailable": "Available in the page editing preview",
@@ -9332,19 +10924,10 @@ var messages32 = {
   "studio.collab.sessionChanged": "The session changed. Select the element again.",
   "studio.collab.sessionExpired": "Your session expired or repository access changed. Your local edits are preserved. Sign in again.",
   "studio.collab.sourceProtected": "Component source is protected in Client mode.",
+  "studio.collab.roleCannot": "Your role ({role}) cannot do this. Ask an admin for access.",
   "studio.collab.takeOver": "Take over",
   "studio.component.packageReadOnly": "Package components are read-only. Edit instance properties on the page.",
   "studio.components.createInSource": "Create component templates in the project source.",
-  "studio.dashboard.back": "Back to the site",
-  "studio.dashboard.here": "This project",
-  "studio.dashboard.lede": "Each project has its own Studio. A row opens it.",
-  "studio.dashboard.loading": "Reading the projects",
-  "studio.dashboard.none": "No other project is listed yet.",
-  "studio.dashboard.open": "Open",
-  "studio.dashboard.others": "Other projects",
-  "studio.dashboard.problem": "The list of projects could not be read: {reason}",
-  "studio.dashboard.show": "All projects",
-  "studio.dashboard.title": "Projects",
   "studio.draft.queueFull": "Draft save queue is full. Pause typing and retry.",
   "studio.gateway.unavailable": "The studio is not available yet. Deployment setup is still in progress.",
   "studio.header.backToPage": "Back to page",
@@ -9373,18 +10956,8 @@ var messages32 = {
   "studio.login.ready": "You can try signing in again below.",
   "studio.login.reference": "Reference: {reference}",
   "studio.login.title": "Sign in \xB7 Stacki Studio",
-  "studio.login.waitMany": "Wait at least {seconds} seconds, then start a new sign-in below.",
-  "studio.login.waitOne": "Wait at least 1 second, then start a new sign-in below.",
+  "studio.login.tryAgainIn": "Try again in {time}",
   "studio.login.welcomeHeading": "Welcome to your studio",
-  "studio.modeBar.browse": "Browse",
-  "studio.modeBar.comment": "Comment",
-  "studio.modeBar.edit": "Edit",
-  "studio.modeBar.label": "How the site answers a click",
-  "studio.pagesMenu.loading": "Reading the items",
-  "studio.pagesMenu.more": "{count} more pages",
-  "studio.pagesMenu.noItems": "No items yet",
-  "studio.pagesMenu.system": "System",
-  "studio.pagesMenu.templates": "Templates",
   "studio.panel.close": "Close panel",
   "studio.passkey.enrol.button": "Create passkey",
   "studio.passkey.enrol.continue": "Continue to sign in",
@@ -9404,12 +10977,6 @@ var messages32 = {
   "studio.paused.resume": "Resume editing",
   "studio.paused.title": "Studio paused to save hosting costs.",
   "studio.project.openFailed": "Unable to open your studio.",
-  "studio.chat.you": "You",
-  "studio.chat.working": "Working on it",
-  "studio.chat.history": "Chats",
-  "studio.rail.claude": "Claude",
-  "studio.rail.content": "Content",
-  "studio.rail.files": "Files",
   "studio.request.branchChanged": "The shared branch changed while loading. Please retry.",
   "studio.request.incomplete": "Studio returned an incomplete response. Refresh Studio and retry.",
   "studio.request.interrupted": "The connection to Studio was interrupted. Please retry shortly.",
@@ -9432,13 +10999,12 @@ var messages32 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/studioSetup.ts
-var messages33 = {
+var messages37 = {
   "studioSetup.auth.add": "Add Studio",
   "studioSetup.auth.change": "Change",
   "studioSetup.auth.change.saved": "Saved. Deploy Studio to apply it.",
   "studioSetup.auth.change.title": "Change sign-in type",
   "studioSetup.auth.change.warning": "After switching, people need new credentials or invites, and existing sessions stop working on the next deploy.",
-  "studioSetup.auth.current": "Sign-in: {type}",
   "studioSetup.auth.currentCustom": "Custom provider",
   "studioSetup.auth.dialogLabel": "Sign-in type for Studio",
   "studioSetup.auth.field.adminEmail": "First administrator email",
@@ -9507,7 +11073,6 @@ var messages33 = {
   "studioSetup.cloud.title": "Bring Studio online",
   "studioSetup.command.copiedStatus": "Command copied to clipboard.",
   "studioSetup.command.copyAria": "Copy npm install command",
-  "studioSetup.command.copyTitle": "Copy command",
   "studioSetup.command.runHere": "Or run in your project folder:",
   "studioSetup.copied": "Copied",
   "studioSetup.copy": "Copy",
@@ -9515,7 +11080,6 @@ var messages33 = {
   "studioSetup.entry.add": "Add to project",
   "studioSetup.entry.blocked": "Existing studio folder needs review",
   "studioSetup.entry.checking": "Checking installation\u2026",
-  "studioSetup.entry.checkingLabel": "Checking Studio\u2026",
   "studioSetup.entry.failed": "Could not check installation",
   "studioSetup.entry.installed": "Installed \xB7 {version}",
   "studioSetup.entry.manage": "Manage Stacki Studio",
@@ -9563,11 +11127,33 @@ var messages33 = {
   "studioSetup.steps.install": "Install",
   "studioSetup.steps.label": "Setup steps",
   "studioSetup.steps.live": "Go live",
-  "studioSetup.steps.local": "Local preview"
+  "studioSetup.steps.local": "Local preview",
+  "studioSetup.upgrade.available": "{version} available",
+  "studioSetup.upgrade.backup.files": {
+    one: "Backed up {count} changed file to .stacki/studio/updates",
+    other: "Backed up {count} changed files to .stacki/studio/updates"
+  },
+  "studioSetup.upgrade.backup.folder": "Previous Studio saved to .stacki/studio/updates",
+  "studioSetup.upgrade.change.added": "Added",
+  "studioSetup.upgrade.change.modified": "Edited",
+  "studioSetup.upgrade.change.removed": "Deleted",
+  "studioSetup.upgrade.copyAria": "Copy upgrade command",
+  "studioSetup.upgrade.current": "Up to date",
+  "studioSetup.upgrade.details.more": { one: "and {count} more", other: "and {count} more" },
+  "studioSetup.upgrade.label": "Studio upgrade",
+  "studioSetup.upgrade.manual": "Run it yourself",
+  "studioSetup.upgrade.restore": "Restore Studio {version}",
+  "studioSetup.upgrade.restored": "Restored Studio {version}",
+  "studioSetup.upgrade.restoring": "Restoring Studio {version}",
+  "studioSetup.upgrade.retry": "Retry",
+  "studioSetup.upgrade.running": "Upgrading to {version}",
+  "studioSetup.upgrade.start": "Upgrade to {version}",
+  "studioSetup.upgrade.success": "Upgraded to {version}.",
+  "studioSetup.upgrade.success.next": "Restart your website preview to load it."
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/style.ts
-var messages34 = {
+var messages38 = {
   "style.alignControl.alignAt": "Align {horizontal} {vertical}",
   "style.alignControl.alignHere": "Double-click to align here",
   "style.alignControl.alignment": "Alignment",
@@ -9822,12 +11408,7 @@ var messages34 = {
   "style.effectsSection.outlineStyle": "Outline style",
   "style.effectsSection.pointerEvents": "Pointer events",
   "style.effectsSection.width": "Width",
-  "style.embedEditor.dismiss": "Dismiss",
   "style.embedEditor.noEmbeds": "No HTML embeds with {tag} blocks were found on this page.",
-  "style.embedEditor.pendingNote": {
-    one: "{count} change to the page's own {tag} block is held here \u2014 the canvas won't show it until you leave this component, and it saves when you do.",
-    other: "{count} changes to the page's own {tag} blocks are held here \u2014 the canvas won't show them until you leave this component, and they save when you do."
-  },
   "style.embedEditor.pendingTooltip": {
     one: "{count} change to the page's styles \u2014 not on the canvas until you leave this component",
     other: "{count} changes to the page's styles \u2014 not on the canvas until you leave this component"
@@ -10287,6 +11868,7 @@ var messages34 = {
   "style.variablePicker.declaredIn": "{name}: {value} (declared in {file} on {selector})",
   "style.variablePicker.declaredOn": "{name}: {value} (declared on {selector})",
   "style.variablePicker.localScope": "This element",
+  "style.variablePicker.previewFailed": "Couldn't preview that variable on the canvas.",
   "style.variablePicker.noVariables": "No variables found.",
   "style.variablePicker.notValidForProperty": "Not a valid value for this property",
   "style.variablePicker.otherGroup": "Other",
@@ -10298,7 +11880,7 @@ var messages34 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/styleModel.ts
-var messages35 = {
+var messages39 = {
   "styleModel.background.layer.colorOverlay": "Color overlay",
   "styleModel.background.layer.conic": "Conic gradient",
   "styleModel.background.layer.image": "Image",
@@ -10591,6 +12173,8 @@ var messages35 = {
   "styleModel.inline.branch.whenSet": "when {name} is set",
   "styleModel.inline.label": "Inline styles",
   "styleModel.inline.reason.componentUnreadable": "The component that writes this style could not be read.",
+  "styleModel.inline.reason.componentDrops": "{file} doesn\u2019t pass a style on to its element, so an inline style here would be ignored.",
+  "styleModel.inline.reason.componentWrites": "{file} writes this element\u2019s style itself, so a style for this instance alone would be lost or would replace the component\u2019s.",
   "styleModel.inline.reason.fromProp": "A branch gives a value from a prop rather than text, so it is edited in Settings.",
   "styleModel.inline.reason.onlyChain": "Only a chain of conditions, each giving a text or template, can be edited here.",
   "styleModel.inline.reason.rendersNothing": "This style attribute renders nothing.",
@@ -10703,7 +12287,7 @@ var messages35 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/ui.ts
-var messages36 = {
+var messages40 = {
   "ui.apply": "Apply",
   "ui.assetField.chooseAsset": "Choose Asset\u2026",
   "ui.assetField.chooseAudio": "Choose Audio\u2026",
@@ -10752,10 +12336,20 @@ var messages36 = {
   "ui.handoff.sent": "Sent to {where}.",
   "ui.htmlField.characters": { one: "{count} character", other: "{count} characters" },
   "ui.htmlField.hint": "## heading \xB7 - list \xB7 > quote \xB7 **bold** \xB7 `code` \xB7 {shortcut} link",
+  "ui.htmlField.image": "Image",
+  "ui.htmlField.insertBlock": "Choose the block",
   "ui.htmlField.label": "Rich text",
   "ui.htmlField.placeholder": "Write, or type ## for a heading\u2026",
   "ui.htmlField.restricted": "This HTML includes markup that cannot be edited visually. Use HTML to preserve it.",
+  "ui.htmlField.video": "Video",
   "ui.htmlField.words": { one: "{count} word", other: "{count} words" },
+  "ui.htmlImage.address": "This image address can\u2019t be written into the text.",
+  "ui.htmlImage.alt": "Alt text",
+  "ui.htmlImage.altPlaceholder": "Describe the image",
+  "ui.htmlImage.outside": "Choose an image from the project\u2019s public or src folder.",
+  "ui.htmlImage.remove": "Remove image",
+  "ui.htmlImage.replace": "Replace image",
+  "ui.htmlImage.type": "That file isn\u2019t an image.",
   "ui.htmlLink.address": "Link address",
   "ui.htmlLink.edit": "Edit link",
   "ui.htmlLink.open": "Open link",
@@ -10817,6 +12411,7 @@ var messages36 = {
   "ui.retry": "Retry",
   "ui.search": "Search\u2026",
   "ui.shortcutRecorder.pressKeys": "Press keys\u2026",
+  "ui.shortcutTip": "{label} ({shortcut})",
   "ui.windowResize.e": "Resize window (right)",
   "ui.windowResize.n": "Resize window (top)",
   "ui.windowResize.ne": "Resize window (top right)",
@@ -10828,7 +12423,7 @@ var messages36 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/variables.ts
-var messages37 = {
+var messages41 = {
   "variables.cell.chooseColor": "Choose the colour for {name}",
   "variables.cell.editCurve": "Edit the curve for {name}",
   "variables.count": { one: "1 variable", other: "{count} variables" },
@@ -10841,6 +12436,7 @@ var messages37 = {
   "variables.error.collaboratorChanged": "A collaborator changed this source. Refresh and try again.",
   "variables.error.delete": "Could not delete that.",
   "variables.error.duplicate": "Could not duplicate that.",
+  "variables.error.fileNotEditable": "{file} can\u2019t be edited in Studio (its name or size), so nothing was changed.",
   "variables.error.headingCannotContainCommentEnd": 'A heading cannot contain "*/".',
   "variables.error.headingNeedsName": "A heading needs a name.",
   "variables.error.headingNotComment": "That heading is no longer a comment.",
@@ -10915,20 +12511,68 @@ var messages37 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/welcome.ts
-var messages38 = {
+var messages42 = {
   "welcome.clone.busy": "Downloading\u2026",
   "welcome.clone.downloading": "Downloading repository\u2026",
   "welcome.clone.hint": "Choose a folder next. Stacki downloads a new local copy with its Git history.",
   "welcome.clone.invalid": "Enter a repository as owner/name.",
   "welcome.clone.submit": "Choose folder and download",
   "welcome.clone.title": "Open from GitHub",
+  "welcome.copy.busy": "Creating copy\u2026",
+  "welcome.copy.choose": "Choose\u2026",
+  "welcome.copy.created": "Astro copy created",
+  "welcome.copy.explain": "Stacki makes an Astro copy and leaves your original folder untouched.",
+  "welcome.copy.failure.copy": "The copy couldn\u2019t be made, and nothing was left behind: {detail}",
+  "welcome.copy.failure.fileTooLarge": "{file} is larger than {size}, more than Stacki copies in one file.",
+  "welcome.copy.failure.notWebsite": "That folder has no HTML pages to copy.",
+  "welcome.copy.failure.packageManager": "{manager} isn\u2019t installed. Install it and try again.",
+  "welcome.copy.failure.tooManyBytes": "The folder holds more than {size}, more than Stacki copies.",
+  "welcome.copy.failure.tooManyFiles": "The folder holds more than {limit} files, more than Stacki copies.",
+  "welcome.copy.installFailed": "The copy is ready, but its packages didn\u2019t install: {detail}",
+  "welcome.copy.keptAsFiles": {
+    one: "{count} page stays a plain HTML file so its address keeps working: {files}",
+    other: "{count} pages stay plain HTML files so their addresses keep working: {files}"
+  },
+  "welcome.copy.location": "Location",
+  "welcome.copy.name": "Name",
+  "welcome.copy.problem.insideOriginal": "Choose a location outside the original folder.",
+  "welcome.copy.problem.locationMissing": "That location doesn\u2019t exist anymore. Choose another one.",
+  "welcome.copy.problem.locationUnwritable": "Stacki can\u2019t save in that location. Choose another one.",
+  "welcome.copy.problem.nameEmpty": "Give the copy a name.",
+  "welcome.copy.problem.nameInvalid": 'A folder can\u2019t have that name. Leave out / \\ : * ? " < > | and a dot or space at the start or end.',
+  "welcome.copy.problem.targetExists": "A folder with that name is already there. Choose another name.",
+  "welcome.copy.submit": "Create copy",
+  "welcome.copy.title": "Make an Astro copy",
   "welcome.creating": "Creating\u2026",
+  "welcome.drop.alreadyOpen": "That project is already open.",
+  "welcome.drop.hint": "An Astro project opens. A plain website gets an Astro copy.",
+  "welcome.drop.missing": "That folder isn\u2019t there anymore.",
+  "welcome.drop.notFolder": "Drop a folder, not a file.",
+  "welcome.drop.skipped": {
+    one: "Opened the first folder. {count} other folder was skipped.",
+    other: "Opened the first folder. {count} other folders were skipped."
+  },
+  "welcome.drop.title": "Drop a folder to open it",
+  "welcome.drop.unreadable": "Stacki can\u2019t open that folder. Check that you have access to it.",
   "welcome.hero.moreOpen": "More ways to open a project",
   "welcome.hero.moreStart": "More ways to start a project",
   "welcome.hero.openFolder": "Open from folder",
   "welcome.hero.openGitHub": "Open from GitHub",
   "welcome.hero.startAstro": "Start from Astro",
   "welcome.hero.startLumos": "Start from Lumos",
+  "welcome.nested.copyFolder": "Make an Astro copy of {folder} instead",
+  "welcome.nested.manyBody": {
+    one: "{count} website is inside {folder}.",
+    other: "{count} websites are inside {folder}."
+  },
+  "welcome.nested.manyTitle": "Which website do you want to open?",
+  "welcome.nested.oneBody": "{folder} holds one website, in {path}.",
+  "welcome.nested.oneTitle": "Your website is in a folder inside",
+  "welcome.nested.openFolder": "Open {folder} itself",
+  "welcome.nested.openOne": "Open website",
+  "welcome.nested.partial": "That folder is too big to search all of it. If your website isn\u2019t listed, open its own folder.",
+  "welcome.notWebsite": "That folder isn\u2019t a website: it has no Astro project and no HTML pages.",
+  "welcome.notWebsite.partial": "Stacki found no website in the part of that folder it searched. Open the website\u2019s own folder.",
   "welcome.packageManager": "Package manager",
   "welcome.project.ai": "Add AI agent files",
   "welcome.project.git": "Initialize a new git repository",
@@ -10959,9 +12603,125 @@ var messages38 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/workspace.ts
-var messages39 = {
+var messages43 = {
+  "workspace.code.addToChat": "Add to chat",
   "workspace.code.close": "Close (edits are saved live)",
   "workspace.code.title": "Code",
+  "workspace.files.cancel": "Cancel",
+  "workspace.files.collapseAll": "Collapse folders",
+  "workspace.files.collision.body": "Already here: {names}",
+  "workspace.files.collision.keepBoth": "Keep both",
+  "workspace.files.collision.keepBothHint": "Adds \u201Ccopy\u201D to the new name",
+  "workspace.files.collision.replace": "Replace",
+  "workspace.files.collision.replaceHint": "Moves the existing one to the Trash first",
+  "workspace.files.collision.title": { one: "A file with this name already exists", other: "{count} names are already taken" },
+  "workspace.files.copied": "Path copied",
+  "workspace.files.editor.binary": "This file can\u2019t be shown as text",
+  "workspace.files.editor.binaryHint": "{size}. It isn\u2019t UTF-8 text, so it never opens where it could be changed by mistake.",
+  "workspace.files.editor.canvas": "Open on the canvas: edits save as you type, like the Code panel",
+  "workspace.files.editor.changedOnDisk": "Changed on disk",
+  "workspace.files.editor.close": "Close file",
+  "workspace.files.editor.conflict.body": "It was changed outside the editor while you had unsaved changes.",
+  "workspace.files.editor.conflict.merge": "Merge both",
+  "workspace.files.editor.conflict.mergeHint": "Keeps your changes and the ones on disk",
+  "workspace.files.editor.conflict.mine": "Keep my version",
+  "workspace.files.editor.conflict.mineHint": "Saves over the version on disk",
+  "workspace.files.editor.conflict.theirs": "Use the version on disk",
+  "workspace.files.editor.conflict.theirsHint": "Discards your unsaved changes",
+  "workspace.files.editor.conflict.title": "{name} changed on disk",
+  "workspace.files.editor.deleted": "{name} was deleted outside the editor",
+  "workspace.files.editor.media": "Preview of {name}",
+  "workspace.files.editor.recreate.body": "The file was deleted. Saving creates it again with your text.",
+  "workspace.files.editor.recreate.confirm": "Recreate",
+  "workspace.files.editor.recreate.title": "Recreate {name}?",
+  "workspace.files.editor.region": "Editing {name}",
+  "workspace.files.editor.save": "Save",
+  "workspace.files.editor.saved": "Saved",
+  "workspace.files.editor.saving": "Saving\u2026",
+  "workspace.files.editor.settle.body": "Your changes will be lost if you don\u2019t save them.",
+  "workspace.files.editor.settle.discard": "Don\u2019t save",
+  "workspace.files.editor.settle.save": "Save",
+  "workspace.files.editor.settle.title": "Save changes to {name}?",
+  "workspace.files.editor.tooLarge": "This file is too large to open as text",
+  "workspace.files.editor.tooLargeHint": "{size}. Files up to {limit} open in the editor.",
+  "workspace.files.editor.unsaved": "Unsaved changes",
+  "workspace.files.empty": "This folder is empty",
+  "workspace.files.error.collision": "These names are already taken: {names}",
+  "workspace.files.error.conflict": "{name} changed on disk since it was opened",
+  "workspace.files.error.exists": "A file or folder named {name} already exists here",
+  "workspace.files.error.filesystem": "Couldn\u2019t change {name}",
+  "workspace.files.error.filesystemCode": "Couldn\u2019t change {name} ({code})",
+  "workspace.files.error.intoItself": "A folder can\u2019t go inside itself",
+  "workspace.files.error.missing": "{name} no longer exists",
+  "workspace.files.error.notDirectory": "{name} is not a folder",
+  "workspace.files.error.notFile": "{name} is not a file",
+  "workspace.files.error.notOpen": "Open the project again to change its files",
+  "workspace.files.error.notText": "{name} is not UTF-8 text, so it isn\u2019t saved",
+  "workspace.files.error.outside": "{name} leads outside the project",
+  "workspace.files.error.protected": "{name} is read-only here: Git and Stacki look after it",
+  "workspace.files.error.read": "Couldn\u2019t read {name}",
+  "workspace.files.error.tooLarge": "That is more than one copy may hold",
+  "workspace.files.error.tooMany": "No free name is left for a copy of {name}",
+  "workspace.files.find": "Find a file by name",
+  "workspace.files.findClear": "Clear",
+  "workspace.files.findMore": "More matches not shown",
+  "workspace.files.findNone": "No file names match",
+  "workspace.files.menu.copy": "Copy",
+  "workspace.files.menu.copyPath": "Copy path",
+  "workspace.files.menu.copyRelativePath": "Copy relative path",
+  "workspace.files.menu.cut": "Cut",
+  "workspace.files.menu.duplicate": "Duplicate",
+  "workspace.files.menu.label": "File actions",
+  "workspace.files.menu.open": "Open",
+  "workspace.files.menu.paste": "Paste",
+  "workspace.files.menu.rename": "Rename",
+  "workspace.files.menu.revealExplorer": "Show in Explorer",
+  "workspace.files.menu.revealFileManager": "Show in file manager",
+  "workspace.files.menu.revealFinder": "Reveal in Finder",
+  "workspace.files.menu.trash": "Delete",
+  "workspace.files.git.added": "Added: a new file, staged for the next commit",
+  "workspace.files.git.conflicted": "Conflict: this file needs sorting out before you can commit",
+  "workspace.files.git.deleted": "Deleted since the last commit",
+  "workspace.files.git.folder.added": "Contains added files",
+  "workspace.files.git.folder.conflicted": "Contains conflicts",
+  "workspace.files.git.folder.deleted": "Contains deleted files",
+  "workspace.files.git.folder.modified": "Contains modified files",
+  "workspace.files.git.folder.renamed": "Contains renamed or moved files",
+  "workspace.files.git.folder.untracked": "Contains new, untracked files",
+  "workspace.files.git.ignored": "Ignored by Git",
+  "workspace.files.git.modified": "Modified since the last commit",
+  "workspace.files.git.renamed": "Renamed or moved since the last commit",
+  "workspace.files.git.renamedFrom": "Renamed or moved from {from}",
+  "workspace.files.git.tooMany": "More than {limit} files changed, so Files shows no Git marks. Add generated folders to .gitignore.",
+  "workspace.files.git.untracked": "Untracked: a new file Git isn\u2019t tracking yet",
+  "workspace.files.more": { one: "{count} more item not shown", other: "{count} more items not shown" },
+  "workspace.files.name": "Name",
+  "workspace.files.nameProblem.control": "A name can\u2019t hold control characters",
+  "workspace.files.nameProblem.empty": "Type a name",
+  "workspace.files.nameProblem.reserved": "That name is reserved",
+  "workspace.files.nameProblem.separator": "A name can\u2019t hold a slash",
+  "workspace.files.nameProblem.tooLong": "A name is at most 255 characters",
+  "workspace.files.nameProblem.whitespace": "A name can\u2019t start or end with a space",
+  "workspace.files.nameProblem.windowsCharacter": 'Windows refuses < > : " | ? * in a name',
+  "workspace.files.nameProblem.windowsName": "Windows reserves that name",
+  "workspace.files.newFile": "New file",
+  "workspace.files.newFolder": "New folder",
+  "workspace.files.protected": "Read-only: Git and Stacki look after this folder",
+  "workspace.files.refresh": "Refresh",
+  "workspace.files.title": "Files",
+  "workspace.files.trash.body": "Deleted items go to the Trash, where you can get them back.",
+  "workspace.files.trash.bodyUnsaved": "Deleted items go to the Trash, where you can get them back. The open file\u2019s unsaved changes will be lost.",
+  "workspace.files.trash.confirm": "Delete",
+  "workspace.files.trash.doneMany": { one: "Deleted {count} item", other: "Deleted {count} items" },
+  "workspace.files.trash.doneOne": "Deleted {name}",
+  "workspace.files.trash.titleMany": "Delete {count} items?",
+  "workspace.files.trash.titleOne": "Delete {name}?",
+  "workspace.files.tree": "Project files",
+  "workspace.files.undo.move": { one: "Move {count} item", other: "Move {count} items" },
+  "workspace.files.undo.rename": "Rename {name}",
+  "workspace.notifications.copied": "Copied",
+  "workspace.notifications.copy": "Copy",
+  "workspace.notifications.copyFailed": "Copy failed",
   "workspace.notifications.dismiss": "Dismiss notification",
   "workspace.notifications.label": "Notifications",
   "workspace.notifications.loadMore": "Load more ({count})",
@@ -10979,7 +12739,7 @@ var messages39 = {
 };
 
 // vendor/stacki/shared/properties/i18n/messages/en/index.ts
-var messages40 = {
+var messages44 = {
   ...messages,
   ...messages2,
   ...messages3,
@@ -11018,7 +12778,11 @@ var messages40 = {
   ...messages36,
   ...messages37,
   ...messages38,
-  ...messages39
+  ...messages39,
+  ...messages40,
+  ...messages41,
+  ...messages42,
+  ...messages43
 };
 
 // vendor/stacki/shared/properties/variantRules.ts
@@ -11275,6 +13039,160 @@ var STYLE_SCAN_LIMITS = {
   elementDepthMax: 1024
 };
 
+// vendor/stacki/electron/previewServer/loopbackGuard.ts
+var import_node_crypto = require("node:crypto");
+
+// vendor/stacki/shared/ipc/devNetwork.ts
+var PREVIEW_KEY_RE = /^[A-Za-z0-9_-]{43}$/, PREVIEW_KEY_PARAM = "stacki-key", PREVIEW_KEY_COOKIE = "stacki-preview-key", PREVIEW_KEY_ENV = "STACKI_PREVIEW_KEY";
+function toPreviewKey(value) {
+  if (!PREVIEW_KEY_RE.test(value))
+    throw new Error("PreviewKey: expected 43 base64url characters");
+  return value;
+}
+
+// vendor/stacki/electron/previewServer/loopbackGuard.ts
+var LOOPBACK_ONLY_PREFIXES = ["/__avb", "/studio", "/__open-in-editor"], HEADER_CHARS_MAX = 512, COOKIE_HEADER_CHARS_MAX = 8192, COOKIES_MAX = 64, SERVER_KEY = previewKeyOf(process.env[PREVIEW_KEY_ENV]);
+function isLoopbackAddress(remote) {
+  if (remote === void 0)
+    return !1;
+  let address = remote.toLowerCase();
+  if (address === "::1" || address === "0:0:0:0:0:0:0:1")
+    return !0;
+  let mapped = address.startsWith("::ffff:") ? address.slice(7) : address;
+  return /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(mapped);
+}
+function isLoopbackHost(host) {
+  if (host === void 0 || host.length === 0 || host.length > HEADER_CHARS_MAX)
+    return !1;
+  let hostname = hostnameOf(host.toLowerCase());
+  return hostname === "localhost" || hostname.endsWith(".localhost") || hostname === "[::1]" ? !0 : /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.test(hostname);
+}
+function isLoopbackOrigin(origin) {
+  if (origin === void 0)
+    return !0;
+  if (origin.length > HEADER_CHARS_MAX)
+    return !1;
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return !1;
+  }
+  return parsed.protocol === "http:" || parsed.protocol === "https:" ? isLoopbackHost(parsed.host) : !1;
+}
+function isLoopbackOnlyRoute(url) {
+  let path3 = (url ?? "/").split("?")[0] ?? "/", decoded;
+  try {
+    decoded = decodeURIComponent(path3);
+  } catch {
+    return !0;
+  }
+  let normalized = decoded.replace(/\/{2,}/g, "/").toLowerCase();
+  return LOOPBACK_ONLY_PREFIXES.some((prefix) => normalized === prefix || normalized.startsWith(prefix + "/") || normalized.startsWith(prefix + "?"));
+}
+function judgeRequest(request) {
+  return isLoopbackOnlyRoute(request.url) ? isLoopbackAddress(request.remoteAddress) ? isLoopbackHost(request.host) ? isLoopbackOrigin(request.origin) ? { kind: "pass" } : { kind: "refuse", reason: "origin" } : { kind: "refuse", reason: "host" } : { kind: "refuse", reason: "remote" } : judgeSiteRequest(request);
+}
+function judgeSiteRequest(request) {
+  let key = request.key;
+  if (key === void 0)
+    return { kind: "pass" };
+  if (isLoopbackAddress(request.remoteAddress))
+    return { kind: "pass" };
+  let address = request.url ?? "/";
+  if (!URL.canParse(address, "http://preview.invalid"))
+    return { kind: "refuse", reason: "key" };
+  let url = new URL(address, "http://preview.invalid"), given = url.searchParams.get(PREVIEW_KEY_PARAM) ?? void 0;
+  if (given !== void 0 && sameKey(given, key) && (request.method === "GET" || request.method === "HEAD")) {
+    url.searchParams.delete(PREVIEW_KEY_PARAM);
+    let location = `${url.pathname.replace(/^\/+/, "/")}${url.search}`;
+    return assert(location.startsWith("/"), "judgeSiteRequest: the redirect is a path"), assert(!location.startsWith("//"), "judgeSiteRequest: the redirect stays on this server"), { kind: "admit", location };
+  }
+  return cookieKeys(request.cookie).some((value) => sameKey(value, key)) ? { kind: "pass" } : { kind: "refuse", reason: "key" };
+}
+function loopbackGuard(key) {
+  return {
+    middleware: (request, response, next) => guardMiddleware(key, request, response, next),
+    upgrade: (request, socket) => guardUpgrade(key, request, socket)
+  };
+}
+var SCAN_THE_CODE_PAGE = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scan the code</title><body style="font:17px/1.5 system-ui;padding:24px"><h1 style="font-size:22px">Scan the code to open this site</h1><p>On your computer, open Phone preview in Stacki and scan its QR code with this device. Typing the address is not enough.</p>', SERVER_GUARD = loopbackGuard(SERVER_KEY), loopbackGuardMiddleware = SERVER_GUARD.middleware, loopbackGuardUpgrade = SERVER_GUARD.upgrade;
+function guardMiddleware(key, request, response, next) {
+  let verdict = judgeRequest(guardedRequest(request, key));
+  switch (verdict.kind) {
+    case "pass": {
+      next();
+      return;
+    }
+    case "admit": {
+      assert(key !== void 0, "loopbackGuardMiddleware: only a server with a key admits"), response.writeHead(303, {
+        location: verdict.location,
+        // Lax, not Strict: a code opened from the camera, or a link from a message, is a navigation from no
+        // site, and the device must send the cookie on the very next request. HttpOnly: no page script reads it.
+        "set-cookie": `${PREVIEW_KEY_COOKIE}=${key}; Path=/; HttpOnly; SameSite=Lax`,
+        "cache-control": "no-store"
+      }), response.end();
+      return;
+    }
+    case "refuse": {
+      if (verdict.reason === "key") {
+        response.writeHead(403, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }), response.end(SCAN_THE_CODE_PAGE);
+        return;
+      }
+      response.writeHead(403, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }), response.end("Forbidden");
+      return;
+    }
+    default:
+      return verdict;
+  }
+}
+function guardUpgrade(key, request, socket) {
+  judgeSiteRequest(guardedRequest(request, key)).kind !== "pass" && (socket.end(`HTTP/1.1 403 Forbidden\r
+Connection: close\r
+Content-Length: 0\r
+\r
+`), socket.destroy());
+}
+function guardedRequest(request, key) {
+  return {
+    url: request.url,
+    method: request.method,
+    remoteAddress: request.socket.remoteAddress,
+    host: headerText(request.headers.host),
+    origin: headerText(request.headers.origin),
+    cookie: headerText(request.headers.cookie),
+    key
+  };
+}
+function cookieKeys(header) {
+  if (header === void 0 || header.length > COOKIE_HEADER_CHARS_MAX)
+    return [];
+  let values = [];
+  for (let pair of header.split(";").slice(0, COOKIES_MAX)) {
+    let equals = pair.indexOf("=");
+    equals !== -1 && pair.slice(0, equals).trim() === PREVIEW_KEY_COOKIE && values.push(pair.slice(equals + 1).trim());
+  }
+  return assert(values.length <= COOKIES_MAX, "cookieKeys: bounded by the cookies read"), values;
+}
+function sameKey(given, key) {
+  let left = Buffer.from(given), right = Buffer.from(key);
+  return left.byteLength !== right.byteLength ? !1 : (0, import_node_crypto.timingSafeEqual)(left, right);
+}
+function previewKeyOf(value) {
+  return value === void 0 || value === "" ? void 0 : toPreviewKey(value);
+}
+function headerText(value) {
+  return typeof value == "string" ? value : value?.[0];
+}
+function hostnameOf(host) {
+  if (host.startsWith("[")) {
+    let end = host.indexOf("]");
+    return end === -1 ? host : host.slice(0, end + 1);
+  }
+  let colon = host.indexOf(":");
+  return colon === -1 ? host : host.slice(0, colon);
+}
+
 // vendor/stacki/shared/page/variantOverride.ts
 var VARIANT_SCOPE_GLOBAL = "__avbVariantScope";
 
@@ -11294,7 +13212,7 @@ function markSourceFile(file, projectDirectories) {
   resolveChunks(parsed.model, file);
   let relativePath = projectFile.relative;
   assert(stampPathProblem(relativePath) === void 0, "A file under src has a project-relative path");
-  let page = relativePath.startsWith("src/pages/") || isDefaultsCanvas(relativePath), checksum = toDigest((0, import_node_crypto.createHash)("sha256").update(bytes).digest("hex")), stamp = { file: relativePath, checksum }, marked = serializePageMarked(parsed.model, page ? "" : `${relativePath}|`, stamp, source);
+  let page = relativePath.startsWith("src/pages/") || isDefaultsCanvas(relativePath), checksum = toDigest((0, import_node_crypto2.createHash)("sha256").update(bytes).digest("hex")), stamp = { file: relativePath, checksum }, marked = serializePageMarked(parsed.model, page ? "" : `${relativePath}|`, stamp, source);
   assert(marked.endsWith(`
 `), "The marked serializer ends on a line of its own");
   let captured = withScopeCapture(marked, relativePath);

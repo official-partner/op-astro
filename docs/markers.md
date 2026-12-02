@@ -18,6 +18,16 @@ from. OP reads them to change the site's own files: no selector, no `data-op-*` 
   stamp `avb-d:<sha256>:<file>`.
 - Every marked page also says the commit it was built from (`window.opBuild`, one inline line in its head:
   Cloudflare's `WORKERS_CI_COMMIT_SHA`, else git's): OP states a change against that commit's files.
+- The markers change nothing people see: once stripped, a page is the unmarked build's. Two ways of writing break
+  under the marking, so neither is written in a site (found on Sani, Dec 2: the ball's trajectory was missing from
+  47 of its 56 pages). An element sent to a named slot under a condition or a loop
+  (`{bands && <Trajectory slot="background" />}`, `{tabs.map((tab) => <Panel slot={tab.key} />)}`): the marking wraps
+  it, Astro loses the slot's name and the element is not drawn. Write `<Fragment slot="background">{bands &&
+  <Trajectory />}</Fragment>`, or let the component draw the list itself. And a tag read in the built HTML as if it
+  had no attributes (`/<title>/`): a marked tag has some, so read `/<title[^>]*>/`.
+- After a change to a component's slots, or to a script that reads the built HTML: `OP_MARKERS=1 npm run build` and
+  the pages compared with the build without them (`npm run compare`: the pictures and the presses must be the same,
+  the HTML is not).
 - What it costs (measured Nov 24, 2026): 0.6 s on an 18-page site, 3.5 s on a 56-page one; the HTML is about four
   times larger before compression, under twice after.
 

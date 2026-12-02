@@ -1,7 +1,7 @@
 // The source markers of the staging (OP v2): each element a page shows knows the file and the place it was written
 // in, so OP edits the site's own files with no selector and no mark written by hand. The marking itself is Stacki's
 // (MIT, © 2026 Timothy Ricks: op-markers/LICENSE), bundled as it is in op-markers/stacki-markers.cjs by OP v2
-// (official-partner/op-v2, scripts/build-markers.mts: bring a newer one from there, never edit it here). This file
+// (official-partner/op-system, scripts/build-markers.mts: bring a newer one from there, never edit it here). This file
 // only hands Astro the marked copy of each .astro file as Vite loads it. Nothing is written to the project, and a
 // build without them (the live site always: markersOn, below) never loads it.
 import { execFileSync } from "node:child_process";
