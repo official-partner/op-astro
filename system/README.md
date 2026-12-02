@@ -33,7 +33,11 @@ reference, computed by the command, never typed. Below 1024, the phone's value g
 - `type`: `primitives` (families, weights), `letterSpacing`, `lineHeight` and `styles`. A style has its `size` and its
   properties as base.css names them (`line-height`, `letter-spacing`, `text-transform`, `margin-top`, `margin-bottom`,
   `font-family`, `font-weight`, `text-wrap`; `font-variation` and `font-feature` when the font needs them). `floor`
-  (px) is the size a text read never goes under. Each style gets its `.text-style-*` class.
+  (px) is the size a text read never goes under. Each style gets its `.text-style-*` class. A style's `strong` and
+  `em` say what bold and italic look like in it (`"strong": { "font-weight": "var(--primary-bold)" }`; `font-family`,
+  `font-weight`, `font-style`, `color`, `letter-spacing`, `font-variation`): written as `--h2-strong-font-weight` and a
+  rule for `<strong>`/`<b>` (`<em>`/`<i>`) inside the style. A rich title's other weight lives there, never in a
+  component (docs/content.md, Rich titles).
 - `borders`, `radius`, `maxWidth`, `nav`: their tokens, as written.
 - `motion`: `durations` and `eases` under OP's names, the same on every site (`--faster-duration`, `--hover-duration`,
   `--open-duration`, `--base-duration`, `--slow-duration`; `--ease-out`, `--ease-arrive`, `--ease-travel`,

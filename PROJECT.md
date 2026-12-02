@@ -188,3 +188,8 @@ One line per decision: the date, who asked, what was decided and why. The newest
   wireframe kit's texts (`WfSection.astro` reads `s.text?.map`), `Section.astro`'s `containerAttrs = {}` (Lumos's
   own file), and a rule of `npm run rules` for these patterns.
 
+- Dec 2, 2026 (Sam, 12:20: « le gras ou l'italique du texte riche… pas des spans »; 12:21: « inclure ça dans le projet
+  starter »): a title in two weights is a rich text written on the page, its other words in `<strong>`; what bold and
+  italic look like is a text style's `strong` and `em` in system/site.json (`npm run system` writes
+  `--h2-strong-font-weight` and the rule for `<strong>` in the style). The starter's headings say bold is the bold
+  weight (docs/content.md, Rich titles; system/README.md).

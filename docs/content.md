@@ -170,6 +170,27 @@ Measured on two sites (op-system's docs/engine/DECISIONS.md, Dec 1): the texts f
 from 1,357 to 10,076 of 17,029 on one, with the built site the same file for file. Check a change of this kind with
 `npm run compare`: it must change nothing a person sees.
 
+## Rich titles (Dec 2; Sam: « le gras ou l'italique du texte riche, pas des spans »)
+A title in two weights, or with an accent on a few words, is a rich text: its words in the title's text style, the
+ones that stand out in `<strong>` (or `<em>`, for a second accent a design asks for). Never a span with a class, never
+asterisks or another sign read by code: OP System's Edit opens such a title with a bar of bold and italic, the client
+presses B on the words, and the engine writes it where the title is written (op-system's docs/engine/README.md).
+- **What bold looks like is the system's.** A text style says it: `"strong": { "font-weight": "var(--primary-bold)" }`
+  (or a colour, a family, `"em": { … }` for italic) in system/site.json, which `npm run system` writes as
+  `--h2-strong-font-weight` and a rule for `<strong>` and `<b>` in that style (system/README.md). The title's own
+  weight is the style's `font-weight`: the words a person did not make bold. Never a rule for `strong` in a
+  component; a project class (`project.css`) only when one kind of title differs from its style everywhere.
+- **The title is written on the page.** As the content of a `Heading` (`<Heading tag="h2">Depuis 1974, <strong>une
+  référence</strong></Heading>`), or, when a section takes it as a property, given as HTML
+  (`<SectionHead title="Depuis 1974, <strong>une référence</strong>" />`) and rendered with `set:html`
+  (`<Heading><Fragment set:html={title} /></Heading>`): the one way OP System writes marks into a property, as
+  Stacki's engine does (its `htmlPropsOf`). Never through a helper (`set:html={titleHtml(title)}`), and never from a
+  data file or a collection: marks in data are the source's to edit, so the engine writes none there.
+- **A title with no word in bold is the style alone**, and one all in bold has all its words in `<strong>`: what the
+  person sees is what the bar says.
+- Where the title is read as words (a page's `<title>`, an alt, a label, the search), its tags are taken off once, in
+  one helper of the site, never typed twice.
+
 ## A list's rule (Nov 19; the app's plan, lot 3; Sam, Nov 18: « une liste se règle sur la page »)
 
 A list of a collection's items says which ones it shows, in what order and how many in a rule, written in

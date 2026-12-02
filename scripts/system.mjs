@@ -18,7 +18,10 @@
 //                  value x desktopMin / reference, computed here, never typed); below, phone to tablet.
 //   swatches       the colours, by the names the designer gives them: the only place a hex lives.
 //   type           primitives (families, weights), letterSpacing, lineHeight, and styles: each text style with its
-//                  size and its properties. A style's "floor" (px) is the size it never goes under.
+//                  size and its properties. A style's "floor" (px) is the size it never goes under. Its "strong"
+//                  and "em" say what bold and italic look like in it (a rich title's other weight, its accent):
+//                  { "font-weight": "var(--primary-bold)" }, written as --h2-strong-font-weight and a rule for
+//                  <strong> and <b> (<em> and <i>) inside the style.
 //   borders, radius, maxWidth, nav          their tokens, as written.
 //   motion         durations and eases under OP's names, the same on every site (OP's skill op-motion), plus what
 //                  the starter's own components read. "more" adds a site's own.
@@ -56,6 +59,19 @@ const STYLE_ORDER = [
   "h4",
   "h5",
   "h6",
+];
+// What a text style's bold and italic may say (its "strong" and "em"): how the marked words look, nothing of the line.
+const MARK_PROPS = [
+  ["font-family", "font-family"],
+  ["font-weight", "font-weight"],
+  ["font-style", "font-style"],
+  ["color", "color"],
+  ["letter-spacing", "letter-spacing"],
+  ["font-variation-settings", "font-variation"],
+];
+const MARKS = [
+  ["strong", ":is(strong, b)"],
+  ["em", ":is(em, i)"],
 ];
 const STYLE_PROPS = [
   ["font-family", "font-family"],
@@ -172,8 +188,12 @@ export function generate(system, reset) {
     if (i) w();
     fluid(name, style.size);
     for (const [k, v] of Object.entries(style))
-      if (!["size", "floor", "from", "why"].includes(k))
+      if (!["size", "floor", "from", "why", "strong", "em"].includes(k))
         w(`  --${name}-${k}: ${valueOf(v)};`);
+    for (const [mark] of MARKS)
+      for (const [, key] of MARK_PROPS)
+        if (style[mark]?.[key] !== undefined)
+          w(`  --${name}-${mark}-${key}: ${valueOf(style[mark][key])};`);
   });
   w();
   w("  /* Site layout */");
@@ -313,6 +333,16 @@ export function generate(system, reset) {
     w(`  --_margin-bottom: var(--${name}-margin-bottom);`);
     w("}");
     w();
+    // its bold and its italic, when the style says what they look like (a rich title: docs/content.md, Rich titles)
+    for (const [mark, selector] of MARKS) {
+      const said = MARK_PROPS.filter(([, key]) => style[mark]?.[key] !== undefined);
+      if (!said.length) continue;
+      if (/^h[1-6]$/.test(name)) w(`${name} ${selector},`);
+      w(`.text-style-${cls} ${selector} {`);
+      for (const [prop, key] of said) w(`  ${prop}: var(--${name}-${mark}-${key});`);
+      w("}");
+      w();
+    }
   }
   w("/* Text trim */");
   w("h1,");

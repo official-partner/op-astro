@@ -77,6 +77,10 @@ cover. How to build with Lumos: AGENTS.md, below.
   id: z.string(), … }))` with texts only (docs/content.md, Rows).
 - A list of a collection's items that shows some of them, sorted or counted, has a rule in `src/data/lists.json`, read
   with `listed` and marked with `ruleMarks` (docs/content.md, A list's rule): never a filter or a sort in the page.
+- A title in two weights, or with an accent, is a rich text written on the page: the words that stand out in
+  `<strong>` (`<em>` for a second accent), as a `Heading`'s content or a section's property given as HTML and
+  rendered with `set:html` (docs/content.md, Rich titles). What bold looks like is the text style's `strong` in
+  system/site.json, never a span with a class, never asterisks, never a rule in a component.
 - One place per fact: an address, a phone, an email, an outside link is written in one data file every page reads.
 - Never commit a key or put one in `src/`, `public/` or op.config.json (docs/security.md).
 
