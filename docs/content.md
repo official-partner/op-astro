@@ -112,9 +112,13 @@ Read before adding or changing a collection, a field, a list the team edits on t
   is kept in `src/data/<name>.json`, never in a .ts file nor in the page: `{ "items": [ { "id": "…", … } ] }`, each
   item with an `id` of its own (lowercase letters, digits, hyphens), its other keys plain values (a text, a number, a
   boolean, a list of words, a picture as its path under `src/assets/`). The words are the client's, in the file.
-- The page reads it with `listFrom(data, schema, file)` (src/utils/data-list.ts): a zod schema per list, so a wrong
-  entry stops the build and says which; a picture through `picture(path, file)`, optimised as any import. What is
-  code stays code: a link built from another file, a component per kind, a default.
+- The page reads the file's own items, as they are written: `import data from "@/data/<name>.json"`, then
+  `data.items.map((it) => …)` in the page, each text shown from its item (`{it.title}`, or given to a component,
+  `<Card title={it.title} />`). Nothing stands between the page and the file (Read as written, below).
+- The check stands beside the data: `checkList(data, schema, file)` in the page's frontmatter
+  (src/utils/data-list.ts), a zod schema per list, so a wrong entry stops the build and says which. It gives
+  nothing back. A picture through `picture(path, file)` where it is shown, optimised as any import. What is code
+  stays code: a link built from another file, a component per kind, a default.
 - The page marks it: `{...listMarks("<name>", "src/data/<name>.json")}` on the list, `data-op-item={item.id}` on each
   of its direct children (`data-op-min`, `data-op-max` as before).
 - Why: OP System writes that file itself when someone copies, deletes or moves an item on the canvas (a commit
@@ -133,6 +137,29 @@ Read before adding or changing a collection, a field, a list the team edits on t
   says each page that shows it (`dataLists`: its name, its file, its page; integrations/op-system.mjs, read from the
   built pages, the team's own pages left out), and OP System says so in Edit before anything is changed in it (Nov 24).
   Show it through one component (no copied block), as Atelier Nord's hours are.
+
+## Read as written (Dec 1; Sam: « remanier la façon qu'on construit nos sites pour que la méthode de Stacki fonctionne »)
+OP System follows a text a page shows back to the one string that holds it, by its path through the code (the
+engine's tracing, Stacki's own), never by looking for the same words: two items that say the same thing are not
+confused, and a sentence of the menu is not taken for the same sentence of a page. It follows what is written
+plainly, and stops at what is computed. So, wherever words the team or the client may change are shown:
+- **Nothing between the page and the data.** A list is the data's own (`data.items.map(…)`, `menu.map(…)`), never
+  one a helper returns (`listFrom(…)`, `itemsOf(…)`), never one made first (`const shown = menu.filter(…)`,
+  `rows={items.map((it) => ({ label: it.a }))}`). A loop that shows some items reads the whole list and leaves the
+  others out; a component that needs rows takes them as children the page writes (`Facts` and its `FactsRow`), not
+  as objects built for it.
+- **A loop with a body gives back markup.** `list.map((it) => { const x = …; return (<Fragment>{it.items && (…)}</Fragment>); })`:
+  the test goes inside what the loop gives back, never around it (`return it.items && (…)` is not read as a loop).
+- **No `?.map`.** A loop reads its list plainly, inside the test that says the list is there
+  (`{it.items && it.items.map(…)}`).
+- **No object written as a property's default.** `const { features = {} } = Astro.props` hides every property of
+  the component from the tracing: take `features` as it comes and read it with `features?.[key]`. A word, a number,
+  `[]` or a call as a default is fine.
+- **A slot is rendered with `slotContent`** (src/utils/slots.ts), which keeps the source markers a staging is built
+  with: a component that strips every comment of its slot hides from OP System which item of a list a text is in.
+Measured on two sites (op-system's docs/engine/DECISIONS.md, Dec 1): the texts followed to their own string went
+from 1,357 to 8,220 of 17,029 on one, with the built site the same file for file. Check a change of this kind with
+`npm run compare`: it must change nothing a person sees.
 
 ## A list's rule (Nov 19; the app's plan, lot 3; Sam, Nov 18: « une liste se règle sur la page »)
 

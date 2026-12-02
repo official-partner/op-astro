@@ -65,8 +65,12 @@ cover. How to build with Lumos: AGENTS.md, below.
 - Content lives in files. A collection only where a CMS is needed (items with a page of their own, or the same items
   on several pages); everything else is a block of its page, its list marked for OP System's Modifier
   (docs/content.md).
-- A block's list is data: its items in `src/data/<name>.json`, read with `listFrom` and marked with `listMarks`
-  (docs/content.md, Lists as data), so OP System writes a copy, a deletion or a move itself.
+- A block's list is data: its items in `src/data/<name>.json`, checked with `checkList` and read as they are written
+  (`data.items.map(…)` in the page, never through a helper), marked with `listMarks` (docs/content.md, Lists as
+  data), so OP System writes a copy, a deletion, a move or an item's words itself.
+- Words the team or the client may change are shown from what is written plainly (docs/content.md, Read as written):
+  no helper, filter or built list between the page and the data, no `?.map`, no `= {}` as a property's default, a
+  loop with a body gives back markup; OP System follows each text to its own string by that path.
 - An item's page built in sections is a field `sections`, a list of typed blocks (`z.discriminatedUnion("type", …)`),
   each kind a branch of `src/components/content/Sections.astro` (docs/content.md, Sections). A collection holds two
   lists of objects and no other: its sections, and rows of small cells (credits: a role, a name), `z.array(z.object({

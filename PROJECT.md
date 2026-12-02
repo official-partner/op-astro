@@ -178,3 +178,13 @@ One line per decision: the date, who asked, what was decided and why. The newest
 - Dec 1, 2026 (Sam, 11:38: « l'option B pour les visuels »): Media, the wireframes' real pictures and films, shown only when OP System's « Media » switch is on (or `?media=1`): `src/data/wf-media.json` (a key, a picture or a film), `media` beside a `visual`, drawn by wf.ts; a place with none says « Missing » (docs/wireframes.md, Media). The starter's file is empty.
 - Dec 1, 2026 (Sam, 12:59: « les testimonials stackent un par-dessus l'autre »): several quotes sit on the grid's columns (WfGrid, `columns`); only a quote alone in its section keeps the head's width. Media: a file of the site (« /wf/media/… ») is read from where the wireframes really are (wf.ts, rooted).
 - Dec 1, 2026 (Sam, 13:38: « c'est des abréviations, c'est normal qu'ils soient en all caps »): caps-typed lets two abbreviations side by side stand (two words of three letters at most: « FIL LA », « APA UK »).
+- Dec 1, 2026 (Sam: « remanier nos projets starter puis la façon qu'on construit nos sites en Astro pour que la
+  méthode de Stacki fonctionne »; 22:22: « porter ce remaniement dans le starter »): words are shown from what is
+  written plainly, so OP System's engine follows each text to its own string by its path (docs/content.md, Read as
+  written). `checkList` replaces `listFrom` (a check beside the data, the page reading the file's own items);
+  `slotContent` keeps the source markers' comments; the rules are in docs/content.md and CLAUDE.md. Tried first on two
+  sites, their built pages the same. The starter's own build before and after: 0 of 33 files differ; `npm run check`
+  and `npm run rules` clean. Left as they are, to do with a marked build of the starter to measure them: the
+  wireframe kit's texts (`WfSection.astro` reads `s.text?.map`), `Section.astro`'s `containerAttrs = {}` (Lumos's
+  own file), and a rule of `npm run rules` for these patterns.
+

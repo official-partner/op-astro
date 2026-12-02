@@ -20,9 +20,11 @@ export function picture(path: string, file: string): ImageMetadata {
   return found;
 }
 
-/** The items of a data file, each checked: a wrong one stops the build and says which, and why. Every item has an
- *  `id` of its own (letters, digits, hyphens), which the page puts on it as `data-op-item`. */
-export function listFrom<T extends { id: string }>(data: unknown, item: z.ZodType<T>, file: string): T[] {
+/** A data file's items checked where they are read: a wrong one stops the build and says which, and why; every item
+ *  has an `id` of its own (letters, digits, hyphens), which the page puts on it as `data-op-item`. It gives nothing
+ *  back: the page shows the file's own items (`data.items.map(…)`), read as they are written, so OP System follows
+ *  each text shown to the string that holds it (docs/content.md, Lists as data). */
+export function checkList<T extends { id: string }>(data: unknown, item: z.ZodType<T>, file: string): void {
   const read = z.object({ items: z.array(item) }).safeParse(data);
   if (!read.success) {
     const first = read.error.issues[0];
@@ -31,7 +33,6 @@ export function listFrom<T extends { id: string }>(data: unknown, item: z.ZodTyp
   const ids = read.data.items.map((it) => it.id);
   const twice = ids.find((id, i) => ids.indexOf(id) !== i);
   if (twice) throw new Error(`${file}: two items share the id « ${twice} »`);
-  return read.data.items;
 }
 
 /** What marks the list for OP System: on the list itself, with `data-op-item={item.id}` on each of its children. */
