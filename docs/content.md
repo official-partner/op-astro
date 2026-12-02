@@ -148,6 +148,10 @@ plainly, and stops at what is computed. So, wherever words the team or the clien
   `rows={items.map((it) => ({ label: it.a }))}`). A loop that shows some items reads the whole list and leaves the
   others out; a component that needs rows takes them as children the page writes (`Facts` and its `FactsRow`), not
   as objects built for it.
+- **A loop names its item.** `items.map((item, i) => (`, then `item.title`: never its item taken apart in its head
+  (`items.map(({ title, href }) => (`), which the tracing does not follow, and never a body that is a condition
+  (`(button) => button.dialog ? (…) : (…)`): the condition goes inside a Fragment the loop gives back. Measured on
+  Sani (Dec 2): 24 loops reshaped so, the built site the same file for file.
 - **A loop with a body gives back markup.** `list.map((it) => { const x = …; return (<Fragment>{it.items && (…)}</Fragment>); })`:
   the test goes inside what the loop gives back, never around it (`return it.items && (…)` is not read as a loop).
 - **No `?.map`.** A loop reads its list plainly, inside the test that says the list is there
