@@ -2,6 +2,15 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-01, Sam (20:43: « pour les vérifications automatiques, il faudrait trouver une solution… à corriger en
+  premier »): the dependencies move together, as the Oct 27 line said they would. Astro 7.3.8 -> 7.4.14,
+  `@astrojs/cloudflare` 14.3.4 -> 14.4.10 (still pinned: the staging's adapter moves only when checked), wrangler,
+  sitemap, check, lenis, playwright-core, prettier to their latest; `ws` held at 8.22.3 or later by `overrides` (it
+  comes with Cloudflare's local tools, never in a site's files). GitHub's CI failed on every push since the audit
+  found 9 advisories (7 high: Astro, zod, ws through miniflare); it finds none now. Checked: `npm run compare` around
+  the change (7 of 7 pages of HTML, 14 of 14 pictures, 25 of 25 presses the same), the staging's build (`OP_LIVE=1`)
+  served by wrangler (/, /composantes, /wf/ 200, an unknown address 404), check, rules, wf-links, wf-flow.
+
 - 2026-12-01, Sam (Nov 30, the plan « Wireframes OP : système et plan de dev », phase 1, carte blanche for the night):
   the wireframe kit is in the starter, for every site (docs/wireframes.md). Wireframes are real pages under /wf/,
   built by one route (`src/pages/wf/[...page].astro`) from data (`src/data/wf/<page>.json`, the map

@@ -54,7 +54,7 @@ Read before adding or changing a collection, a field, a list the team edits on t
   The starter holds no sample collection since Dec 1, 2026 (Sam: the `team` collection, its card and the page
   `test-contenu` were never used on a site and stayed behind): the first collection is the site's own.
 - The staging is live: Cloudflare's build of `review` (`WORKERS_CI_BRANCH`, or `OP_LIVE=1` by hand) renders every page
-  but the 404 on demand in the Worker (`@astrojs/cloudflare` 14.3.4, pinned for Astro 7.3; `integrations/op-live.mjs`),
+  but the 404 on demand in the Worker (`@astrojs/cloudflare`, pinned to the release checked with the site's Astro; `integrations/op-live.mjs`),
   and `getItems` reads OP's working copy of each collection (`src/live.config.ts`, made from content.config.ts's own
   schemas; `src/utils/content-loader.ts`): `GET <OP_CONTENT_URL>?p=<project>&c=<collection>` with
   `Authorization: Bearer <OP_CONTENT_TOKEN>`, kept 2 s (`OP_CONTENT_TTL`), read again at once when the request names a
