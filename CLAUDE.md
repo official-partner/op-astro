@@ -26,7 +26,10 @@ cover. How to build with Lumos: AGENTS.md, below.
 - Log every decision in PROJECT.md with the date and who asked.
 - Grep a long file (PROJECT.md, README.md, base.css, a large component) before reading it whole; read the part the
   change touches.
-- Craft: OP's skills, read whole through the OP System connector (`get_skill`) before the step they cover:
+- Craft: OP's skills. Before acting on a request, find the skill that covers it in the list below and read it whole;
+  a question, or a fix of a word, needs none. They are in the site's own repository (`.agents/skills/op-…/SKILL.md`,
+  written by OP System when it made the site: Claude Code lists them and loads the one the work calls for) and in the
+  OP System connector (`get_skill`: the newest when the two differ, and the only place in a repository that has none):
   op-web-system (starting a site, building a page, changing the system), op-global-classes (the first component, a
   look seen a second time), op-corrections (any change asked on a built site), op-design-direction (a direction, a
   new page), op-motion (anything that moves), op-site-js (a script), op-critique (before the team sees work; a new

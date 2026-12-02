@@ -2,6 +2,13 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-01, Sam (20:43: « les skills, je les mettrais aussi dans le starter… si on n'a pas le connecteur »; « est-ce
+  que Claude, la première étape, c'est de voir s'il peut lire un skill »): OP's eight skills are in each site's own
+  repository, `.agents/skills/op-…/SKILL.md` with its link in `.claude/skills/`, written by OP System when it makes
+  the site (op-system, worker/make.js skillFiles), not kept in the starter, which is public. Claude Code lists a skill
+  by its description and loads its text when the work calls for it, so the eight cost a line each until used; CLAUDE.md
+  asks for the skill before the action. The connector's `get_skill` gives the same text, the newest.
+
 - 2026-12-01, Sam (20:43: « pour les vérifications automatiques, il faudrait trouver une solution… à corriger en
   premier »): the dependencies move together, as the Oct 27 line said they would. Astro 7.3.8 -> 7.4.14,
   `@astrojs/cloudflare` 14.3.4 -> 14.4.10 (still pinned: the staging's adapter moves only when checked), wrangler,
