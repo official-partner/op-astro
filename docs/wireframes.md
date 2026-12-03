@@ -19,7 +19,7 @@ shows them in its Wireframes tab, with the site's comments, Edit and staging; th
 | `src/components/wireframe/` | the parts (`Wf*.astro`), `WfSections.astro` (one branch per type), `WfKit.astro` (/wf/kit), `wf.ts` (the one script) |
 | `src/wireframe/schema.ts` | the shape of a page, a section, the map; `pending` |
 | `src/wireframe/data.ts`, `fill.ts` | the map and the pages read and checked; a template filled from its item; facts |
-| `src/pages/wf/[...page].astro` | the one route: every page of the map, every item of a template, the kit |
+| `src/pages/wf/[...page].astro` | the one route: every page of the map, every item of a template, the kit (once the map has a page) |
 | `src/data/wf/site.json` | the map: pages, order, options, templates, the menu, the foot, the facts, the interface's words |
 | `src/data/wf/<page>.json` | a page: `{ "items": [ section, … ] }` |
 | `review/copy/` | the client's copy deck, the team's notes on it, the current site's content (README there) |
@@ -311,6 +311,6 @@ its own: `system/wireframe.json`, `scripts/system.mjs`, `scripts/rules.mjs`, `sc
 lines of `astro.config.mjs` (`WIREFRAMES`, the sitemap's filter, `__OP_WIREFRAMES__`), `package.json` (the four
 `wf-*` scripts), `CLAUDE.md` (the row of « Read before the work touches it », op-wireframes among the skills),
 `op.config.json` (`"wireframes": "wf"`). Then `npm run system`, and the site's own `src/data/wf/site.json` and pages.
-The starter's example (`src/data/wf/example.json`, `example-b.json`, `contact.json`, `team-item.json` and
-`review/copy/example.md`) is not copied: a site writes its own. A site whose scripts or integration differ from the
+The starter has no example (Sam, Dec 2: a new site must start with none): its map is empty, and the kit shows once
+the map has a first page. A site whose scripts or integration differ from the
 starter's merges them by hand: `git diff` against op-astro first.

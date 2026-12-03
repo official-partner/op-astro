@@ -167,12 +167,17 @@ async function ready(raw: Record<string, unknown>[], file: string, ctx: Record<s
 
 const pathOf = (p: string) => p.replace(/^\/+|\/+$/g, "");
 
+/** Whether the map has a page or a template yet (the kit waits for the first) */
+const hasPages = (): boolean => site.pages.length > 0 || (site.templates ?? []).length > 0;
+
 /** Every address the wireframes have, under /wf/: the pages, each template's items, the kit. */
 export async function addresses(): Promise<string[]> {
   if (!BUILT) return [];
   const out = site.pages.map((p) => pathOf(p.path));
   for (const t of site.templates ?? []) for (const it of await itemsOf(t.collection)) out.push(`${t.path}/${it.id}`);
-  out.push("kit");
+  // the kit comes with the first page (Sam, Dec 2): a site with no wireframe yet shows none, so OP System offers to
+  // make them
+  if (hasPages()) out.push("kit");
   return out;
 }
 
@@ -180,7 +185,7 @@ export async function addresses(): Promise<string[]> {
 export async function resolve(address: string): Promise<Resolved | null> {
   if (!BUILT) return null;
   const at = pathOf(address);
-  if (at === "kit") return { id: "kit", kind: "kit", title: "Kit", bar: "site", footer: true, sections: [], source: "" };
+  if (at === "kit" && hasPages()) return { id: "kit", kind: "kit", title: "Kit", bar: "site", footer: true, sections: [], source: "" };
   const entry: PageEntry | undefined = site.pages.find((p) => pathOf(p.path) === at);
   if (entry) {
     const sections = await ready(sectionsOf(entry.id) as unknown as Record<string, unknown>[], fileOf(entry.id), {});

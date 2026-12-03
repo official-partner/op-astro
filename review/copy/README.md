@@ -12,4 +12,3 @@ sees what changed and `npm run wf-copy` checks every final text of the wireframe
 - The interface's words (Menu, Close, See the case study) are not here: they are the kit's list
   (scripts/wf-copy.mjs) and PROJECT.md's « Wireframes: interface words ».
 
-`example.md` is the starter's example (the pages of src/data/wf/example.json): a site deletes it with the example.

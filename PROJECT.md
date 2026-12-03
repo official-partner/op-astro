@@ -193,3 +193,9 @@ One line per decision: the date, who asked, what was decided and why. The newest
   italic look like is a text style's `strong` and `em` in system/site.json (`npm run system` writes
   `--h2-strong-font-weight` and the rule for `<strong>` in the style). The starter's headings say bold is the bold
   weight (docs/content.md, Rich titles; system/README.md).
+- Dec 2, 2026 (Sam, 19:08: « retirer l'exemple du starter »): **the starter has no example wireframes**. Moja, made from
+  the starter, came with Atelier Nord's example (Accueil, its option B, Contact, a copy deck). Gone: src/data/wf/example.json,
+  example-b.json, contact.json, review/copy/example.md; the map (src/data/wf/site.json) is empty (no page, no fact, no link,
+  no button); the kit (/wf/kit) is built once the map has a page or a template (src/wireframe/data.ts, `hasPages`), so a new
+  site shows no wireframe and OP System offers to make them. Checked: check 0 errors, build (and OP_LIVE=1), rules 0
+  failures, wf-links, wf-copy, wf-pending.
