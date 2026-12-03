@@ -1,0 +1,46 @@
+---
+/**
+ * A logo or a badge: a grey tile that says what goes there (the client's name, « Badge »). A badge may carry a card's
+ * lines under it (the year, the award, what it was for).
+ */
+import type { Tile } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  tile: Tile;
+  [attribute: string]: unknown;
+}
+
+const { tile, ...rest } = Astro.props;
+const at = (key: string) => stateOf(tile, key);
+const lines = tile.label || tile.name || tile.quiet;
+---
+
+{
+  lines ? (
+    <div class="wf-card" {...rest}>
+      <WfText text={tile.text} state={at("text")} class="wf-tile" />
+      <WfText text={tile.label} state={at("label")} class="wf-text-small" />
+      <WfText text={tile.name} state={at("name")} as="h3" class="wf-text-strong" />
+      <WfText text={tile.quiet} state={at("quiet")} as="p" class="wf-quiet" />
+    </div>
+  ) : (
+    <WfText text={tile.text} state={at("text")} class="wf-tile" {...rest} />
+  )
+}
+
+<style is:global>
+  @layer wf-parts {
+    .wf-tile {
+      display: inline-grid;
+      place-items: center;
+      min-height: var(--wf-tile);
+      padding: var(--wf-space-2) var(--wf-space-4);
+      border-radius: var(--wf-radius-box);
+      background: var(--wf-fill);
+      color: var(--wf-quiet);
+      text-align: center;
+    }
+  }
+</style>

@@ -49,13 +49,12 @@ Read before adding or changing a collection, a field, a list the team edits on t
   but the name) inside `<When field="<field>" value={data.<field>} as="p" class="…">` (`src/components/system/When.astro`),
   which renders the element only when the value is there (a text not blank, a list not empty, a picture, a number, true)
   and marks it `data-op-when="<field>"` for OP's bridge; its `else` slot (marked `data-op-empty`) holds what shows in
-  its place, when the layout needs one (the initials of `CardTeam` without a photo). A list of items is marked
+  its place, when the layout needs one (a person's initials without a photo). A list of items is marked
   `data-op-list="<name>" data-op-source="astro:<name>"` and each item `data-op-item={id}` (op-system's `docs/bridge.md`, Lists).
-  `src/components/content/CardTeam.astro` on `src/pages/test-contenu.astro` is the sample: a new site keeps it as the
-  model, or removes the `team` collection, its files, its pictures, the card, the page and its entries in consts.ts and
-  op.config.json together.
+  The starter holds no sample collection since Dec 1, 2026 (Sam: the `team` collection, its card and the page
+  `test-contenu` were never used on a site and stayed behind): the first collection is the site's own.
 - The staging is live: Cloudflare's build of `review` (`WORKERS_CI_BRANCH`, or `OP_LIVE=1` by hand) renders every page
-  but the 404 on demand in the Worker (`@astrojs/cloudflare` 14.3.4, pinned for Astro 7.3; `integrations/op-live.mjs`),
+  but the 404 on demand in the Worker (`@astrojs/cloudflare`, pinned to the release checked with the site's Astro; `integrations/op-live.mjs`),
   and `getItems` reads OP's working copy of each collection (`src/live.config.ts`, made from content.config.ts's own
   schemas; `src/utils/content-loader.ts`): `GET <OP_CONTENT_URL>?p=<project>&c=<collection>` with
   `Authorization: Bearer <OP_CONTENT_TOKEN>`, kept 2 s (`OP_CONTENT_TTL`), read again at once when the request names a
@@ -113,11 +112,15 @@ Read before adding or changing a collection, a field, a list the team edits on t
   is kept in `src/data/<name>.json`, never in a .ts file nor in the page: `{ "items": [ { "id": "…", … } ] }`, each
   item with an `id` of its own (lowercase letters, digits, hyphens), its other keys plain values (a text, a number, a
   boolean, a list of words, a picture as its path under `src/assets/`). The words are the client's, in the file.
-- The page reads it with `listFrom(data, schema, file)` (src/utils/data-list.ts): a zod schema per list, so a wrong
-  entry stops the build and says which; a picture through `picture(path, file)`, optimised as any import. What is
-  code stays code: a link built from another file, a component per kind, a default.
+- The page reads the file's own items, as they are written: `import data from "@/data/<name>.json"`, then
+  `data.items.map((it) => …)` in the page, each text shown from its item (`{it.title}`, or given to a component,
+  `<Card title={it.title} />`). Nothing stands between the page and the file (Read as written, below).
+- The check stands beside the data: `checkList(data, schema, file)` in the page's frontmatter
+  (src/utils/data-list.ts), a zod schema per list, so a wrong entry stops the build and says which. It gives
+  nothing back. A picture through `picture(path, file)` where it is shown, optimised as any import. What is code
+  stays code: a link built from another file, a component per kind, a default.
 - The page marks it: `{...listMarks("<name>", "src/data/<name>.json")}` on the list, `data-op-item={item.id}` on each
-  of its direct children (`data-op-min`, `data-op-max` as before). src/pages/test-contenu.astro has one.
+  of its direct children (`data-op-min`, `data-op-max` as before).
 - Why: OP System writes that file itself when someone copies, deletes or moves an item on the canvas (a commit
   « Edit: … (OP) » on review, a copy under the id `<id>-copy`): no request to Claude, no wait. A list written in a
   .ts file or in the page still works on the canvas, but each change waits for Claude. When a change touches such a
@@ -134,6 +137,59 @@ Read before adding or changing a collection, a field, a list the team edits on t
   says each page that shows it (`dataLists`: its name, its file, its page; integrations/op-system.mjs, read from the
   built pages, the team's own pages left out), and OP System says so in Edit before anything is changed in it (Nov 24).
   Show it through one component (no copied block), as Atelier Nord's hours are.
+
+## Read as written (Dec 1; Sam: « remanier la façon qu'on construit nos sites pour que la méthode de Stacki fonctionne »)
+OP System follows a text a page shows back to the one string that holds it, by its path through the code (the
+engine's tracing, Stacki's own), never by looking for the same words: two items that say the same thing are not
+confused, and a sentence of the menu is not taken for the same sentence of a page. It follows what is written
+plainly, and stops at what is computed. So, wherever words the team or the client may change are shown:
+- **Nothing between the page and the data.** A list is the data's own (`data.items.map(…)`, `menu.map(…)`), never
+  one a helper returns (`listFrom(…)`, `itemsOf(…)`), never one made first (`const shown = menu.filter(…)`,
+  `rows={items.map((it) => ({ label: it.a }))}`). A loop that shows some items reads the whole list and leaves the
+  others out; a component that needs rows takes them as children the page writes (`Facts` and its `FactsRow`), not
+  as objects built for it.
+- **A loop names its item.** `items.map((item, i) => (`, then `item.title`: never its item taken apart in its head
+  (`items.map(({ title, href }) => (`), which the tracing does not follow, and never a body that is a condition
+  (`(button) => button.dialog ? (…) : (…)`): the condition goes inside a Fragment the loop gives back. Measured on
+  Sani (Dec 2): 24 loops reshaped so, the built site the same file for file.
+- **A loop with a body gives back markup.** `list.map((it) => { const x = …; return (<Fragment>{it.items && (…)}</Fragment>); })`:
+  the test goes inside what the loop gives back, never around it (`return it.items && (…)` is not read as a loop).
+- **No `?.map`.** A loop reads its list plainly, inside the test that says the list is there
+  (`{it.items && it.items.map(…)}`).
+- **No object written as a property's default.** `const { features = {} } = Astro.props` hides every property of
+  the component from the tracing: take `features` as it comes and read it with `features?.[key]`. A word, a number,
+  `[]` or a call as a default is fine.
+- **A constant is read plainly.** `{COPY.banner.title}`, not `const { banner } = COPY` then `{banner.title}`: a
+  name taken out of an imported constant in the frontmatter hides which string it is.
+- **What belongs to an item is the item's own.** `entry.feature.title`, with `feature` written on the entry in the
+  data (`feature: FEATURES.tennis`), never a value looked up by the item's key in another list
+  (`features[entry.key]`).
+- **A slot is rendered with `slotContent`** (src/utils/slots.ts), which keeps the source markers a staging is built
+  with: a component that strips every comment of its slot hides from OP System which item of a list a text is in.
+Measured on two sites (op-system's docs/engine/DECISIONS.md, Dec 1): the texts followed to their own string went
+from 1,357 to 10,076 of 17,029 on one, with the built site the same file for file. Check a change of this kind with
+`npm run compare`: it must change nothing a person sees.
+
+## Rich titles (Dec 2; Sam: « le gras ou l'italique du texte riche, pas des spans »)
+A title in two weights, or with an accent on a few words, is a rich text: its words in the title's text style, the
+ones that stand out in `<strong>` (or `<em>`, for a second accent a design asks for). Never a span with a class, never
+asterisks or another sign read by code: OP System's Edit opens such a title with a bar of bold and italic, the client
+presses B on the words, and the engine writes it where the title is written (op-system's docs/engine/README.md).
+- **What bold looks like is the system's.** A text style says it: `"strong": { "font-weight": "var(--primary-bold)" }`
+  (or a colour, a family, `"em": { … }` for italic) in system/site.json, which `npm run system` writes as
+  `--h2-strong-font-weight` and a rule for `<strong>` and `<b>` in that style (system/README.md). The title's own
+  weight is the style's `font-weight`: the words a person did not make bold. Never a rule for `strong` in a
+  component; a project class (`project.css`) only when one kind of title differs from its style everywhere.
+- **The title is written on the page.** As the content of a `Heading` (`<Heading tag="h2">Depuis 1974, <strong>une
+  référence</strong></Heading>`), or, when a section takes it as a property, given as HTML
+  (`<SectionHead title="Depuis 1974, <strong>une référence</strong>" />`) and rendered with `set:html`
+  (`<Heading><Fragment set:html={title} /></Heading>`): the one way OP System writes marks into a property, as
+  Stacki's engine does (its `htmlPropsOf`). Never through a helper (`set:html={titleHtml(title)}`), and never from a
+  data file or a collection: marks in data are the source's to edit, so the engine writes none there.
+- **A title with no word in bold is the style alone**, and one all in bold has all its words in `<strong>`: what the
+  person sees is what the bar says.
+- Where the title is read as words (a page's `<title>`, an alt, a label, the search), its tags are taken off once, in
+  one helper of the site, never typed twice.
 
 ## A list's rule (Nov 19; the app's plan, lot 3; Sam, Nov 18: « une liste se règle sur la page »)
 

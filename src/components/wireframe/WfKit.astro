@@ -1,0 +1,244 @@
+---
+/**
+ * The kit, at /wf/kit (docs/wireframes.md): every part and every section type with plausible words, the two marks,
+ * the menu and the video view. The team's page, never the client's: each sample says its type in its small label. It
+ * is the kit's example and its test (npm run wf-flow plays its filters, menu and video view).
+ */
+import type { Section } from "@/wireframe/schema";
+import WfSections from "./WfSections.astro";
+import WfSection from "./WfSection.astro";
+import WfText from "./WfText.astro";
+import WfButton from "./WfButton.astro";
+import WfLink from "./WfLink.astro";
+import WfVisual from "./WfVisual.astro";
+import WfGrid from "./WfGrid.astro";
+import WfTile from "./WfTile.astro";
+import { TYPES } from "@/wireframe/schema";
+
+const intro: Section = {
+  id: "kit",
+  type: "text",
+  label: "The wireframe kit",
+  title: "Every part and every section type, as a page shows them.",
+  text: [
+    "One family, four text styles, grey and one orange. A wireframe places the content: what is on each page, in what order, what is still missing. Nothing here is the site's look.",
+    `The section types: ${TYPES.join(", ")}. The form sends nothing yet: a wireframe shows what is asked.`,
+  ],
+};
+
+const samples: Section[] = [
+  {
+    id: "opening",
+    type: "opening",
+    label: "opening",
+    title: "A studio of six, from the first sketch to the delivery.",
+    text: ["We draw, build and deliver furniture for homes and shops. Bring us a room, a plan or a photo."],
+    buttons: [{ text: "Start a project", to: "/wf/contact" }],
+    filters: [
+      { id: "all", text: "All" },
+      { id: "homes", text: "Homes", group: "homes" },
+      { id: "shops", text: "Shops", group: "shops" },
+    ],
+    visual: "Reel",
+    pending: { title: "proposed" },
+  },
+  {
+    id: "index",
+    type: "index",
+    label: "index",
+    title: "Services",
+    columns: 3,
+    items: [
+      { id: "made", label: "01", name: "Made to measure", quiet: "A piece drawn for your room.", button: { text: "Take me there", to: "#work", line: true } },
+      { id: "repair", label: "02", name: "Repair", quiet: "Lorem ipsum dolor sit amet, consectetur.", button: { text: "Take me there", to: "#people", line: true }, pending: { quiet: "write" } },
+      { id: "shops", label: "03", name: "Shop fittings", quiet: "Counters, shelves and displays.", button: { text: "Take me there", to: "#tiles", line: true }, pending: { name: "decide" } },
+    ],
+  },
+  {
+    id: "work",
+    type: "work",
+    label: "work",
+    title: "A table for twelve, in maple.",
+    text: ["We measure at your place, draw it with you, then build it at the shop."],
+    buttons: [{ text: "Tell us about yours", to: "/wf/kit?service=made#form", line: true }],
+    items: [
+      { id: "table", visual: "Visual", name: "Maple table", sub: "Dining room", text: "A table for twelve, in Quebec maple.", link: { text: "See the case study", to: "#work" }, groups: ["homes"] },
+      { id: "shelves", visual: "Visual", name: "Bookshelves", sub: "Living room", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit sed do.", link: { text: "See the case study", to: "#work" }, groups: ["homes"], pending: { text: "write" } },
+      { id: "counter", visual: "Visual", name: "Café counter", sub: "Film", text: "Opens the video view.", play: { title: "Café counter · The build", kind: "Film", by: "The studio", byTo: "/wf/kit" }, groups: ["shops"] },
+    ],
+  },
+  {
+    id: "people",
+    type: "people",
+    label: "people",
+    title: "The people of the studio",
+    items: [
+      { id: "lea", visual: "Portrait", shape: "tall", name: "Léa Tremblay", quiet: "Founder", to: "/wf/kit#people", groups: ["homes"] },
+      { id: "marc", visual: "Portrait", shape: "tall", name: "Marc Gagnon", quiet: "Workshop", to: "/wf/kit#people", groups: ["shops"] },
+      { id: "sophie", visual: "Portrait", shape: "tall", name: "Lorem Ipsum", quiet: "Design", to: "/wf/kit#people", groups: ["homes"], pending: { name: "write" } },
+      { id: "julie", visual: "Portrait", shape: "tall", name: "Julie Bouchard", quiet: "Summer intern", to: "/wf/kit#people", groups: ["shops"] },
+    ],
+  },
+  {
+    id: "tiles",
+    type: "tiles",
+    label: "tiles",
+    title: "Our clients",
+    logos: true,
+    columns: 6,
+    items: [
+      { id: "a", text: "Café Olimpico" },
+      { id: "b", text: "Hôtel Le Germain" },
+      { id: "c", text: "SAQ" },
+      { id: "d", text: "Simons" },
+      { id: "e", text: "Bota Bota" },
+      { id: "f", text: "Lorem", pending: { text: "write" } },
+    ],
+  },
+  {
+    id: "badges",
+    type: "tiles",
+    label: "tiles, as badges",
+    title: "Recognition",
+    columns: 4,
+    items: [
+      { id: "a", text: "Badge", label: "2025", name: "Grands Prix du Design", quiet: "Winner · Furniture" },
+      { id: "b", text: "Badge", label: "2024", name: "Interior Design Show", quiet: "Shortlist · Studio" },
+    ],
+  },
+  {
+    id: "quotes",
+    type: "quotes",
+    label: "quotes",
+    title: "What they said",
+    items: [
+      { id: "a", quote: "“They had the drawings before we had finished the coffee.”", name: "Owner", role: "Café Olimpico" },
+      { id: "b", quote: "“Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.”", name: "Lorem Ipsum", role: "Consectetur", pending: { quote: "write", name: "write", role: "write" } },
+    ],
+  },
+  {
+    id: "quote-alone",
+    type: "quotes",
+    label: "quotes, alone",
+    items: [{ id: "a", quote: "“The room changed the day the table came in.”", role: "Client, Outremont" }],
+  },
+  {
+    id: "stats",
+    type: "stats",
+    label: "stats",
+    items: [
+      { id: "a", value: "12", label: "seats at the table" },
+      { id: "b", value: "6 weeks", label: "from the drawing to the delivery", pending: { value: "proposed" } },
+      { id: "c", value: "1", label: "piece of maple" },
+    ],
+    rows: [
+      { id: "ask", label: "The ask", value: "A table for a family that eats together every night." },
+      { id: "did", label: "What we did", value: "Lorem ipsum dolor sit amet, consectetur adipiscing elit.", pending: { value: "write" } },
+    ],
+  },
+  {
+    id: "details",
+    type: "details",
+    label: "details",
+    title: "Credits",
+    rows: [
+      { id: "client", label: "Client", value: "The Roy family" },
+      { id: "design", label: "Design", value: "Léa Tremblay" },
+    ],
+  },
+  {
+    id: "tags",
+    type: "tags",
+    label: "tags",
+    title: "Made to last",
+    items: [
+      { id: "a", text: "Solid wood" },
+      { id: "b", text: "Made in Montreal" },
+      { id: "c", text: "Ten-year warranty", pending: { text: "proposed" } },
+    ],
+  },
+  {
+    id: "pager",
+    type: "pager",
+    label: "pager",
+    items: [
+      { id: "previous", label: "Previous", name: "Bookshelves", to: "/wf/kit#work" },
+      { id: "next", label: "Next", name: "Café counter", to: "/wf/kit#work" },
+    ],
+  },
+  {
+    id: "form",
+    type: "form",
+    label: "form",
+    title: "Tell us about your project.",
+    text: ["The form sends nothing yet: a wireframe shows what is asked. A service's button arrives with that service chosen (?service=made)."],
+    fields: [
+      {
+        id: "service",
+        label: "What is it for?",
+        kind: "choice",
+        options: [
+          { id: "made", text: "Made to measure" },
+          { id: "repair", text: "Repair" },
+          { id: "other", text: "Something else" },
+        ],
+      },
+      { id: "name", label: "Name", kind: "text", half: true },
+      { id: "email", label: "Email", kind: "email", half: true },
+      { id: "about", label: "Tell us about it", kind: "area" },
+    ],
+    submit: "Send",
+    rows: [
+      { id: "email", label: "Email", value: "@email" },
+      { id: "phone", label: "Phone", value: "@phone" },
+    ],
+  },
+  {
+    id: "contact",
+    type: "contact",
+    label: "contact",
+    title: "@email",
+    buttons: [
+      { text: "Copy email", copy: "@email" },
+      { text: "Open in mail app", to: "@email", line: true },
+    ],
+    rows: [
+      { id: "phone", label: "Phone", value: "@phone" },
+      { id: "address", label: "Address", value: "@address" },
+    ],
+  },
+];
+---
+
+<WfSections sections={[intro]} />
+<WfSection section={{ id: "parts", type: "text", label: "The parts", title: "Text, the two marks, buttons, links, pictures, logos" }}>
+  <div class="wf-stack">
+    <WfText as="p" class="wf-text-title" text="Title: a section's title, the only heading size" />
+    <WfText as="p" text="Body: the paragraphs, at one size everywhere." />
+    <WfText as="p" class="wf-text-strong" text="Strong: a name, a button" />
+    <WfText as="p" class="wf-text-small" text="Small: a label, a year, a caption" />
+  </div>
+  <div class="wf-stack">
+    <WfText as="p" text="Final: the client's words and the interface's, no mark." />
+    <WfText as="p" text="Proposed: words we wrote or reshaped." state="proposed" />
+    <WfText as="p" text="Decide: what the deck leaves open, in its words." state="decide" />
+    <WfText as="p" text="Lorem ipsum dolor sit amet: what the client still writes." state="write" />
+  </div>
+  <div class="wf-acts">
+    <WfButton button={{ text: "Full button", to: "/wf/kit" }} />
+    <WfButton button={{ text: "Outlined button", to: "/wf/kit", line: true }} />
+    <WfButton button={{ text: "Proposed words", to: "/wf/kit", pending: { text: "proposed" } }} />
+    <WfButton button={{ text: "Lorem ipsum", to: "/wf/kit", line: true, pending: { text: "write" } }} />
+    <WfLink link={{ text: "A link in words", to: "/wf/kit" }} />
+  </div>
+  <WfGrid columns={4}>
+    <WfVisual text="Wide" />
+    <WfVisual text="Tall" shape="tall" />
+    <WfVisual text="Square" shape="square" />
+    <div class="wf-acts">
+      <WfTile tile={{ id: "a", text: "Logo" }} />
+      <WfTile tile={{ id: "b", text: "Badge" }} />
+    </div>
+  </WfGrid>
+</WfSection>
+<WfSections sections={samples} />

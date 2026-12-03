@@ -1,0 +1,49 @@
+{
+  "lang": "fr-CA",
+  "logo": "Logo",
+  "facts": {
+    "email": "",
+    "phone": "",
+    "address": "",
+    "company": ""
+  },
+  "words": {
+    "menu": "Menu",
+    "close": "Fermer",
+    "copied": "Copié",
+    "send": "Envoyer",
+    "all": "Tout",
+    "video": "Vidéo"
+  },
+  "nav": {},
+  "pages": [],
+  "templates": [],
+  "cards": {},
+  "menu": {
+    "groups": [
+      {
+        "id": "pages",
+        "links": []
+      }
+    ],
+    "line": [
+      {
+        "id": "email",
+        "text": "@email",
+        "to": "@email"
+      },
+      {
+        "id": "phone",
+        "text": "@phone",
+        "to": "@phone"
+      }
+    ]
+  },
+  "footer": {
+    "brand": [
+      "@company"
+    ],
+    "columns": [],
+    "note": ""
+  }
+}

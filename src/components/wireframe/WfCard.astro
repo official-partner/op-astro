@@ -1,0 +1,110 @@
+---
+/**
+ * A card: a picture's place, a small label, a name and its small line, a quiet line, a line in the ink, a link or a
+ * button. `box` draws its own outline (a service, a point, with no picture). A card with `to` leads there whole (a
+ * director's page); one with `play` opens the video view (a film). Each text keeps its state.
+ */
+import type { Card } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import WfVisual from "./WfVisual.astro";
+import WfLink from "./WfLink.astro";
+import WfButton from "./WfButton.astro";
+import { href, stateOf } from "@/wireframe/fill";
+import { facts } from "@/wireframe/data";
+
+interface Props {
+  card: Card;
+  box?: boolean;
+  /** the name's heading level */
+  level?: 2 | 3 | 4;
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { card, box = false, level = 3, class: className, ...rest } = Astro.props;
+const at = (key: string) => stateOf(card, key);
+const Heading = `h${level}` as "h3";
+const leads = card.to && !card.play;
+---
+
+<article
+  class:list={["wf-card", box && "is-box", (leads || card.play) && "is-lead", className]}
+  data-wf-group={card.groups?.length ? card.groups.join(" ") : undefined}
+  {...rest}
+>
+  {card.visual && <WfVisual text={card.visual} media={card.media} shape={card.shape ?? "wide"} />}
+  <WfText text={card.label} state={at("label")} class="wf-text-small" />
+  {
+    (card.name || card.sub) && (
+      <div class="wf-card-meta">
+        {card.name &&
+          (leads ? (
+            <Heading class="wf-text-strong">
+              <a class="wf-card-to" href={href(card.to, facts)}>
+                <WfText text={card.name} state={at("name")} />
+              </a>
+            </Heading>
+          ) : card.play ? (
+            <Heading class="wf-text-strong">
+              <button type="button" class="wf-card-to" data-wf-play={JSON.stringify(card.play)} aria-haspopup="dialog">
+                <WfText text={card.name} state={at("name")} />
+              </button>
+            </Heading>
+          ) : (
+            <WfText as={Heading} class="wf-text-strong" text={card.name} state={at("name")} />
+          ))}
+        <WfText text={card.sub} state={at("sub")} class="wf-text-small" />
+      </div>
+    )
+  }
+  <WfText text={card.quiet} state={at("quiet")} as="p" class="wf-quiet" />
+  <WfText text={card.text} state={at("text")} as="p" />
+  {card.link && <WfLink link={card.link} />}
+  {
+    card.button && (
+      <div class="wf-acts">
+        <WfButton button={card.button} />
+      </div>
+    )
+  }
+</article>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--wf-space-2);
+      min-width: 0;
+    }
+    .wf-card.is-box {
+      padding: var(--wf-space-4);
+      border-radius: var(--wf-radius-box);
+      box-shadow: inset 0 0 0 var(--wf-line-width) var(--wf-line);
+    }
+    .wf-card.is-box > .wf-acts {
+      margin-top: auto;
+      padding-top: var(--wf-space-4);
+    }
+    .wf-card-meta {
+      display: flex;
+      flex-direction: column;
+    }
+    .wf-card-to {
+      text-align: start;
+    }
+    .wf-card-to::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    .wf-card.is-lead > .wf-visual {
+      transition: opacity var(--wf-fade) var(--wf-ease);
+    }
+    .wf-card.is-lead:hover > .wf-visual {
+      opacity: 0.8;
+    }
+  }
+</style>

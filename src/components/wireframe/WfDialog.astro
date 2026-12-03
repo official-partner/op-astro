@@ -1,0 +1,56 @@
+---
+/**
+ * A screen over the page (the menu, the video view): a full-screen <dialog>, written once in the layout. It fades in
+ * and out (--wf-fade, CSS only); the page stays under it, so closing it (Close, Escape) leaves you at the same place,
+ * the focus back on what opened it. The page behind does not scroll while it is open.
+ */
+interface Props {
+  id: string;
+  label: string;
+  [attribute: string]: unknown;
+}
+
+const { id, label, ...rest } = Astro.props;
+---
+
+<dialog class="wf-dialog" id={id} aria-label={label} {...rest}>
+  <slot />
+</dialog>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-dialog {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      overflow-y: auto;
+      background: var(--wf-ground);
+      color: var(--wf-ink);
+      opacity: 0;
+      transition:
+        opacity var(--wf-fade) var(--wf-ease),
+        overlay var(--wf-fade) allow-discrete,
+        display var(--wf-fade) allow-discrete;
+    }
+    .wf-dialog[open] {
+      opacity: 1;
+    }
+    @starting-style {
+      .wf-dialog[open] {
+        opacity: 0;
+      }
+    }
+    .wf-dialog::backdrop {
+      background: transparent;
+    }
+    html:has(.wf-dialog[open]) {
+      overflow: hidden;
+    }
+  }
+</style>

@@ -1,0 +1,78 @@
+---
+/** The foot of every page, written once in the map: the brand's lines, the columns of links, the small line. */
+import WfText from "./WfText.astro";
+import { site, facts } from "@/wireframe/data";
+import { href, stateOf } from "@/wireframe/fill";
+
+const { brand = [], columns, note } = site.footer;
+// on the site's grid (Dec 1, Sam): each group over its `span` of the columns on a computer, the brand over what is left
+const used = columns.reduce((n, c) => n + (c.span ?? 2), 0);
+const brandSpan = used < 12 ? 12 - used : 12;
+---
+
+<footer class="wf-footer" style={`--wf-brand-span: ${brandSpan}`}>
+  <div class="wf-stack wf-footer-brand">
+    <a class="wf-text-strong" href="/wf/">{site.logo}</a>
+    {brand.map((b) => <WfText class="wf-quiet" text={b} />)}
+  </div>
+  {
+    columns.map((c) => (
+      <div class="wf-stack wf-footer-group" data-op-item={c.id} style={`--wf-group-span: ${c.span ?? 2}`}>
+        <WfText text={c.label} state={stateOf(c, "label")} class="wf-text-small" />
+        <ul class="wf-stack">
+          {c.links.map((l) => (
+            <li>
+              {l.to ? (
+                <a href={href(l.to, facts)}>
+                  <WfText text={l.text} state={stateOf(l, "text")} />
+                </a>
+              ) : (
+                <WfText text={l.text} state={stateOf(l, "text")} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+  <WfText as="p" class="wf-text-small wf-footer-note" text={note} />
+</footer>
+
+<style is:global>
+  @layer wf-parts {
+    /* on the site's grid: the brand and the note across, two groups a row on a phone and a tablet, each group over its
+       span on a computer and the brand over what is left */
+    .wf-footer {
+      display: grid;
+      grid-template-columns: repeat(var(--wf-columns), minmax(0, 1fr));
+      gap: var(--wf-space-7) var(--wf-gutter);
+      align-items: start;
+      margin-inline: var(--wf-margin);
+      padding-block: var(--wf-section-space);
+      border-top: var(--wf-line-width) solid var(--wf-hair);
+    }
+    .wf-footer > * {
+      min-width: 0;
+    }
+    .wf-footer-brand,
+    .wf-footer-note {
+      grid-column: 1 / -1;
+    }
+    .wf-footer-group {
+      grid-column: span 2;
+    }
+    @media (width >= 48rem) {
+      .wf-footer-group {
+        grid-column: span 4;
+      }
+    }
+    @media (width >= 64rem) {
+      .wf-footer-brand {
+        grid-column: span var(--wf-brand-span);
+      }
+      .wf-footer-group {
+        grid-column: span var(--wf-group-span);
+      }
+    }
+  }
+</style>

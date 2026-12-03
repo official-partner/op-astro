@@ -1,0 +1,37 @@
+---
+/**
+ * A text of a wireframe with its state (docs/wireframes.md, Pending): final shows as it is; `proposed` and `decide`
+ * take the dotted underline, `write` (lorem) the orange ground, both in the ink. A fact named `@email` shows the
+ * map's words. Nothing renders when there is no text.
+ */
+import type { HTMLTag } from "astro/types";
+import type { State } from "@/wireframe/schema";
+import { fact } from "@/wireframe/fill";
+import { facts } from "@/wireframe/data";
+
+interface Props {
+  text?: string;
+  state?: State;
+  /** the element (span by default) */
+  as?: HTMLTag;
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { text, state, as: Tag = "span", class: className, ...rest } = Astro.props;
+const words = fact(text, facts);
+---
+
+{
+  words && (
+    <Tag class={className} {...rest}>
+      {state ? (
+        <span class={`wf-${state}`} data-wf-state={state}>
+          {words}
+        </span>
+      ) : (
+        words
+      )}
+    </Tag>
+  )
+}

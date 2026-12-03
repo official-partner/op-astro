@@ -1,0 +1,33 @@
+---
+/**
+ * Filters for the page's groups: All, then each group. A filter keeps only what carries its group
+ * (`data-wf-group`), under the filters; the address keeps it (?group=), so a reload or a link keeps it too
+ * (wf.ts). Without a script each filter is a link to the page with its group.
+ */
+import type { Filter } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  filters: Filter[];
+  [attribute: string]: unknown;
+}
+
+const { filters, ...rest } = Astro.props;
+---
+
+<div class="wf-acts" data-wf-filters {...rest}>
+  {
+    filters.map((f, i) => (
+      <a
+        class:list={["wf-button", "wf-text-strong", i > 0 && "is-line"]}
+        href={f.group ? `?group=${f.group}` : "?"}
+        data-wf-filter={f.group ?? ""}
+        aria-pressed={i === 0 ? "true" : "false"}
+        data-op-item={f.id}
+      >
+        <WfText text={f.text} state={stateOf(f, "text")} />
+      </a>
+    ))
+  }
+</div>

@@ -41,6 +41,10 @@ any scripts they need.
 - `lumos-import-webflow` — migrate a Webflow export and connect its CMS.
 - `lumos-upgrade-version` — upgrade Lumos without losing customizations.
 
+OP's own skills (`op-…`: wireframes, the web system, global classes, corrections, the direction, motion, the
+site's script, the critique) are written there by OP System when it makes a site from this starter, never kept in
+the starter itself, which is public (CLAUDE.md, Craft).
+
 `.agents/skills/` is the source of truth. Claude Code loads the same skills from
 relative symlinks in `.claude/skills/`. For each new skill, add
 `.claude/skills/<name>` pointing to `../../.agents/skills/<name>`.

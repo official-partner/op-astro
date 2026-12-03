@@ -1,0 +1,72 @@
+---
+/**
+ * The bar: the logo (to the home), the site's full button (Start a project) and Menu. A short stop (Contact) has Logo
+ * and Close, which goes back to the exact place you came from (the home when there is none: wf.ts). The menu and the
+ * video view carry the same bar with their own Close.
+ */
+import WfButton from "./WfButton.astro";
+import { site, words } from "@/wireframe/data";
+
+interface Props {
+  /** site: button and Menu; close: Close (back); menu: button and Close (the menu's); player: Close (the video's) */
+  bar?: "site" | "close" | "menu" | "player";
+}
+
+const { bar = "site" } = Astro.props;
+const button = site.nav?.button;
+const Tag = bar === "site" || bar === "close" ? "header" : "div";
+---
+
+<Tag class:list={["wf-nav", (bar === "site" || bar === "close") && "is-sticky"]}>
+  <div class="wf-nav-in">
+    <a class="wf-nav-logo wf-text-strong" href="/wf/">{site.logo}</a>
+    <div class="wf-acts">
+      {(bar === "site" || bar === "menu") && button && <WfButton button={button} />}
+      {
+        bar === "site" && (
+          <button type="button" class="wf-button wf-text-strong is-line" data-wf-menu-open aria-haspopup="dialog" aria-controls="wf-menu">
+            {words.menu}
+          </button>
+        )
+      }
+      {bar === "close" && <WfButton button={{ text: words.close, to: "back", line: true }} />}
+      {
+        bar === "menu" && (
+          <button type="button" class="wf-button wf-text-strong is-line" data-wf-menu-close autofocus>
+            {words.close}
+          </button>
+        )
+      }
+      {
+        bar === "player" && (
+          <button type="button" class="wf-button wf-text-strong is-line" data-wf-player-close autofocus>
+            {words.close}
+          </button>
+        )
+      }
+    </div>
+  </div>
+</Tag>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-nav {
+      padding-inline: var(--wf-margin);
+      background: var(--wf-ground);
+    }
+    .wf-nav.is-sticky {
+      position: sticky;
+      top: 0;
+      z-index: var(--wf-layer-nav);
+      view-transition-name: wf-nav;
+    }
+    .wf-nav-in {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--wf-space-4);
+      padding-block: var(--wf-space-3);
+      border-bottom: var(--wf-line-width) solid var(--wf-hair);
+    }
+  }
+</style>

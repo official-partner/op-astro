@@ -1,0 +1,29 @@
+---
+/** A link in words, underlined: « See the case study ». */
+import type { Link } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { href, stateOf } from "@/wireframe/fill";
+import { facts } from "@/wireframe/data";
+
+interface Props {
+  link: Link;
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { link, class: className, ...rest } = Astro.props;
+---
+
+<a class:list={["wf-link", className]} href={href(link.to, facts)} data-wf-back={link.to === "back" ? "" : undefined} {...rest}>
+  <WfText text={link.text} state={stateOf(link, "text")} />
+</a>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-link {
+      text-decoration-line: underline;
+      text-underline-offset: var(--wf-space-1);
+      text-decoration-thickness: var(--wf-line-width);
+    }
+  }
+</style>

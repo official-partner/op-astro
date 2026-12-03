@@ -3,9 +3,6 @@ import Layout from "@/layouts/BaseLayout.astro";
 import ComponentList from "@/components/system/ComponentList.astro";
 import Sections from "@/components/content/Sections.astro";
 import ComponentSample from "@/components/system/ComponentSample.astro";
-import Grid from "@/components/wrapper/Grid.astro";
-import CardTeam from "@/components/content/CardTeam.astro";
-import photo from "@/assets/content/team/lea-photo.webp";
 ---
 
 <Layout
@@ -17,31 +14,12 @@ import photo from "@/assets/content/team/lea-photo.webp";
       /* One sample per component made for this site, with sample props: <ComponentSample file="content/HeroBlog.astro"><HeroBlog … /></ComponentSample> (CLAUDE.md, The components page) */
     }
     <ComponentSample
-      file="content/CardTeam.astro"
-      note="Une personne de l’équipe : complète, puis avec son nom seulement."
-    >
-      <div class="container">
-        <Grid small={2} medium={3}>
-          <CardTeam
-            person={{
-              name: "Léa Tremblay",
-              role: "Direction",
-              bio: "Elle a fondé le studio en 2014 et suit chaque projet du premier appel jusqu’à la mise en ligne.",
-              photo,
-              specialties: ["Stratégie", "Identité", "Direction artistique"],
-            }}
-          />
-          <CardTeam person={{ name: "Sophie Roy" }} />
-        </Grid>
-      </div>
-    </ComponentSample>
-    <ComponentSample
       file="content/Sections.astro"
       note="Les sections d’un item, une sorte par composant : un texte, une citation."
     >
       <div class="container">
         <Sections
-          collection="notes"
+          collection="projects"
           item="exemple"
           sections={[
             { type: "text", id: "a", text: "On ouvre à huit heures. Le premier café se prend debout, devant les plans de la veille." },

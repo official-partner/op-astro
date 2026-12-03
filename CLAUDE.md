@@ -21,16 +21,19 @@ cover. How to build with Lumos: AGENTS.md, below.
 - The site's copy: plain, written like a person: no slogans, no rhythmic triplets, no exclamation marks, no em dashes.
   The client's copy is kept word for word unless it has an error; flag errors in PROJECT.md.
 - The site's words are typed in their own case, in the pages and the content: capitals are the text style's
-  (`text-transform`), never typed (Sam, Nov 22). `npm run rules` flags two words in capitals in a row (caps-typed); the
+  (`text-transform`), never typed (Sam, Nov 22). `npm run rules` flags two words in capitals in a row (caps-typed; two abbreviations of three letters at most, « APA UK », are names and stay); the
   layout's `CopyCase` makes a copy from the page give the words as written.
 - Log every decision in PROJECT.md with the date and who asked.
 - Grep a long file (PROJECT.md, README.md, base.css, a large component) before reading it whole; read the part the
   change touches.
-- Craft: OP's skills, read whole through the OP System connector (`get_skill`) before the step they cover:
+- Craft: OP's skills. Before acting on a request, find the skill that covers it in the list below and read it whole;
+  a question, or a fix of a word, needs none. They are in the site's own repository (`.agents/skills/op-…/SKILL.md`,
+  written by OP System when it made the site: Claude Code lists them and loads the one the work calls for) and in the
+  OP System connector (`get_skill`: the newest when the two differ, and the only place in a repository that has none):
   op-web-system (starting a site, building a page, changing the system), op-global-classes (the first component, a
   look seen a second time), op-corrections (any change asked on a built site), op-design-direction (a direction, a
   new page), op-motion (anything that moves), op-site-js (a script), op-critique (before the team sees work; a new
-  page gets its critique pass first).
+  page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected).
 
 ## Branches: review, then live
 - `main` is the live site. Cloudflare builds and deploys it on every push: never push work to `main` directly.
@@ -62,20 +65,28 @@ cover. How to build with Lumos: AGENTS.md, below.
 - Content lives in files. A collection only where a CMS is needed (items with a page of their own, or the same items
   on several pages); everything else is a block of its page, its list marked for OP System's Modifier
   (docs/content.md).
-- A block's list is data: its items in `src/data/<name>.json`, read with `listFrom` and marked with `listMarks`
-  (docs/content.md, Lists as data), so OP System writes a copy, a deletion or a move itself.
+- A block's list is data: its items in `src/data/<name>.json`, checked with `checkList` and read as they are written
+  (`data.items.map(…)` in the page, never through a helper), marked with `listMarks` (docs/content.md, Lists as
+  data), so OP System writes a copy, a deletion, a move or an item's words itself.
+- Words the team or the client may change are shown from what is written plainly (docs/content.md, Read as written):
+  no helper, filter or built list between the page and the data, no `?.map`, no `= {}` as a property's default, no name taken out of an
+  imported constant, no value looked up by an item's key in another list, a loop with a body gives back markup; OP System follows each text to its own string by that path.
 - An item's page built in sections is a field `sections`, a list of typed blocks (`z.discriminatedUnion("type", …)`),
   each kind a branch of `src/components/content/Sections.astro` (docs/content.md, Sections). A collection holds two
   lists of objects and no other: its sections, and rows of small cells (credits: a role, a name), `z.array(z.object({
   id: z.string(), … }))` with texts only (docs/content.md, Rows).
 - A list of a collection's items that shows some of them, sorted or counted, has a rule in `src/data/lists.json`, read
   with `listed` and marked with `ruleMarks` (docs/content.md, A list's rule): never a filter or a sort in the page.
+- A title in two weights, or with an accent, is a rich text written on the page: the words that stand out in
+  `<strong>` (`<em>` for a second accent), as a `Heading`'s content or a section's property given as HTML and
+  rendered with `set:html` (docs/content.md, Rich titles). What bold looks like is the text style's `strong` in
+  system/site.json, never a span with a class, never asterisks, never a rule in a component.
 - One place per fact: an address, a phone, an email, an outside link is written in one data file every page reads.
 - Never commit a key or put one in `src/`, `public/` or op.config.json (docs/security.md).
 
 ## Build, look, check
 - `npm ci` once, then `npm run dev` (http://localhost:4321), `npm run check` (types), `npm run build` (`dist/`, its
-  site.json, and the rules). Node 22.19 or newer.
+  site.json, and the rules). Node 22.23.4 or newer.
 - A page or a component changed: look at it. `npm run shot -- <page> <width> 390` (the comment's width, else 1440),
   then Read the PNGs before saying it is done, and say in the reply which pages, at which widths, were looked at. A
   shared component, a token or the layout: the home, two other pages that show it and `composantes`.
@@ -101,6 +112,7 @@ cover. How to build with Lumos: AGENTS.md, below.
 | A key, a header | docs/security.md |
 | The shots and the four checks, in detail | docs/checks.md |
 | The system file | system/README.md |
+| The wireframes (/wf/): a page, a template, the map, the kit, a correction on one | docs/wireframes.md, and OP's skill op-wireframes (`get_skill`) |
 | The design as data, the target, the accepted failures | review/README.md |
 
 ## Lumos

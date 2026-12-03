@@ -7,12 +7,14 @@
   "staging": "",
   "domain": "",
   "live": false,
+  "phase": "wireframes",
+  "starter": true,
   "loader": false,
   "transition": false,
   "smoothScroll": false,
   "brandColor": "#141413",
   "systemPages": [
-    "composantes",
-    "test-contenu"
-  ]
+    "composantes"
+  ],
+  "wireframes": "wf"
 }

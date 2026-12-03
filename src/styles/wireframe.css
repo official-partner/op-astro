@@ -1,0 +1,305 @@
+/* The wireframes' system, version 1.1.0: written from system/wireframe.json by npm run system, never by hand.
+   Loaded by src/layouts/WireframeLayout.astro only: a wireframe never wears the site's look (docs/wireframes.md). */
+
+@font-face {
+  font-family: "Geist";
+  src: url("/wf/geist-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/wf/geist-medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@layer wf-base, wf-parts;
+
+:root {
+  /* Colours */
+  --wf-ground: #ffffff;
+  --wf-ink: #121414;
+  --wf-quiet: #5d5e5e;
+  --wf-line: rgba(18, 20, 20, 0.14);
+  --wf-hair: rgba(18, 20, 20, 0.085);
+  --wf-fill: #f1f1f1;
+  --wf-pending: #feede1;
+  --wf-proposed: #ed893a;
+
+  /* Type: one family, four styles */
+  --wf-font: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --wf-title-size: clamp(1.25rem, 1.157rem + 0.381vw, 1.5rem);
+  --wf-title-line: clamp(1.5rem, 1.407rem + 0.381vw, 1.75rem);
+  --wf-title-weight: 400;
+  --wf-body-size: 0.875rem;
+  --wf-body-line: 1.25rem;
+  --wf-body-weight: 400;
+  --wf-strong-size: 0.875rem;
+  --wf-strong-line: 1.25rem;
+  --wf-strong-weight: 500;
+  --wf-small-size: 0.75rem;
+  --wf-small-line: 1rem;
+  --wf-small-weight: 400;
+
+  /* Space */
+  --wf-space-1: 0.25rem;
+  --wf-space-2: 0.5rem;
+  --wf-space-3: 0.75rem;
+  --wf-space-4: 1rem;
+  --wf-space-5: clamp(1.25rem, 1.157rem + 0.381vw, 1.5rem);
+  --wf-space-6: clamp(1.5rem, 1.314rem + 0.762vw, 2rem);
+  --wf-space-7: clamp(2rem, 1.814rem + 0.762vw, 2.5rem);
+  --wf-space-8: clamp(2.5rem, 2.314rem + 0.762vw, 3rem);
+  --wf-space-9: clamp(3rem, 2.629rem + 1.524vw, 4rem);
+
+  /* Sizes */
+  --wf-section-space: clamp(2.5rem, 1.943rem + 2.286vw, 4rem);
+  --wf-head-gap: clamp(1.5rem, 1.129rem + 1.524vw, 2.5rem);
+  --wf-row-gap: clamp(1.5rem, 1.314rem + 0.762vw, 2rem);
+  --wf-control: clamp(1.875rem, 2.389rem + -0.571vw, 2.25rem);
+  --wf-tile: 2.75rem;
+  --wf-tag: 1.5rem;
+  --wf-visual-full: clamp(15rem, 10.821rem + 17.143vw, 26.25rem);
+  --wf-line-width: 0.063rem;
+  --wf-mark-width: 0.125rem;
+  --wf-mark-offset: 0.25rem;
+
+  /* The grid: the site's columns, margin and gutter (system/site.json), the Grille's */
+  --wf-margin: clamp(1rem, 0.429rem + 2.857vw, 3rem);
+  --wf-gutter: clamp(1rem, 0.714rem + 1.429vw, 2rem);
+  --wf-columns: 4;
+  --wf-head-span: 4;
+  --wf-label-span: 2;
+  --wf-value-start: 3;
+  --wf-page-pad: var(--wf-margin);
+  --site-margin: var(--wf-margin);
+  --site-gutter: var(--wf-gutter);
+  --site-columns: var(--wf-columns);
+
+  /* Radius */
+  --wf-radius-box: 0.375rem;
+  --wf-radius-round: 62.438rem;
+  --wf-radius-tiny: 0.25rem;
+
+  /* Motion: fades only, on OP's curves */
+  --wf-fade: 250ms;
+  --wf-page-out: 240ms;
+  --wf-page-in: 420ms;
+  --wf-back-out: 360ms;
+  --wf-back-in: 640ms;
+  --wf-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --wf-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+
+  /* Layers */
+  --wf-layer-nav: 2;
+  --wf-layer-dialog: 3;
+
+  /* The bar's height: what a link to a section clears */
+  --wf-nav-height: calc(var(--wf-control) + var(--wf-space-3) * 2 + var(--wf-line-width));
+}
+
+/* Less motion asked: no fade anywhere */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --wf-fade: 0ms;
+  }
+}
+
+/* The grid's columns on a tablet and a computer (Lumos's Grid breakpoints, as base.css) */
+@media (width >= 48rem) {
+  :root {
+    --wf-columns: 8;
+    --wf-head-span: 6;
+    --wf-label-span: 2;
+    --wf-value-start: 3;
+  }
+}
+@media (width >= 64rem) {
+  :root {
+    --wf-columns: 12;
+    --wf-head-span: 6;
+    --wf-label-span: 2;
+    --wf-value-start: 3;
+  }
+}
+
+/* A change of page: the browser's own cross-document fade (no router, no script); the bar holds still */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+::view-transition-group(*) {
+  animation-duration: var(--wf-page-in);
+}
+::view-transition-old(root) {
+  animation: var(--wf-page-out) var(--wf-ease-in) both wf-page-out;
+}
+::view-transition-new(root) {
+  animation: var(--wf-page-in) var(--wf-ease) var(--wf-page-out) both wf-page-in;
+}
+html:active-view-transition-type(wf-back)::view-transition-old(root) {
+  animation-duration: var(--wf-back-out);
+}
+html:active-view-transition-type(wf-back)::view-transition-new(root) {
+  animation-duration: var(--wf-back-in);
+  animation-delay: var(--wf-back-out);
+}
+@keyframes wf-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes wf-page-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@layer wf-base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  /* a link to a section lands it under the bar (on the section, not the page: a focus in the sticky bar never
+     scrolls the page) */
+  .wf-main [id] {
+    scroll-margin-top: var(--wf-nav-height);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    margin: 0;
+    background: var(--wf-ground);
+    color: var(--wf-ink);
+    font-family: var(--wf-font);
+    font-size: var(--wf-body-size);
+    line-height: var(--wf-body-line);
+    font-weight: var(--wf-body-weight);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, h5, h6, p, ul, ol, li, figure, blockquote, dl, dd, fieldset {
+    margin: 0;
+    padding: 0;
+  }
+  ul, ol {
+    list-style: none;
+  }
+  fieldset {
+    border: 0;
+    min-width: 0;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button, input, textarea, select {
+    font: inherit;
+    color: inherit;
+    margin: 0;
+  }
+  button {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: var(--wf-mark-width) solid var(--wf-ink);
+    outline-offset: var(--wf-mark-width);
+  }
+
+  /* The four text styles: the only type a wireframe has */
+  .wf-text-title {
+    font-size: var(--wf-title-size);
+    line-height: var(--wf-title-line);
+    font-weight: var(--wf-title-weight);
+  }
+  .wf-text-body {
+    font-size: var(--wf-body-size);
+    line-height: var(--wf-body-line);
+    font-weight: var(--wf-body-weight);
+  }
+  .wf-text-strong {
+    font-size: var(--wf-strong-size);
+    line-height: var(--wf-strong-line);
+    font-weight: var(--wf-strong-weight);
+  }
+  .wf-text-small {
+    font-size: var(--wf-small-size);
+    line-height: var(--wf-small-line);
+    font-weight: var(--wf-small-weight);
+    color: var(--wf-quiet);
+  }
+  .wf-quiet {
+    color: var(--wf-quiet);
+  }
+
+  /* A column of parts, close together: a card's lines, a head, a group of links */
+  .wf-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--wf-space-2);
+  }
+
+  /* A row of buttons or words */
+  .wf-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--wf-space-2);
+  }
+
+  /* The two marks (Sam, Nov 30, Q1): what we suggest or the client decides, dotted; lorem, on orange, in ink */
+  .wf-proposed,
+  .wf-decide {
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--wf-proposed);
+    text-decoration-thickness: var(--wf-mark-width);
+    text-underline-offset: var(--wf-mark-offset);
+  }
+  .wf-write {
+    background: var(--wf-pending);
+    color: var(--wf-ink);
+    box-shadow: 0 0 0 var(--wf-mark-width) var(--wf-pending);
+    border-radius: var(--wf-radius-tiny);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* What a filter leaves out, a closed part: gone, whatever display its part gives it */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Read by a screen reader, not shown */
+  .wf-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

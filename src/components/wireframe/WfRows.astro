@@ -1,0 +1,58 @@
+---
+/** Pairs of a label and a value, row under row: the contact's, a case study's ask and credits. */
+import type { Row } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  rows: Row[];
+  [attribute: string]: unknown;
+}
+
+const { rows, class: className, ...rest } = Astro.props;
+---
+
+{
+  rows.length > 0 && (
+    <dl class:list={["wf-rows", className]} {...rest}>
+      {rows.map((row) => (
+        <div class="wf-row" data-op-item={row.id}>
+          <WfText as="dt" class="wf-quiet" text={row.label} state={stateOf(row, "label")} />
+          <WfText as="dd" text={row.value} state={stateOf(row, "value")} />
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+<style is:global>
+  @layer wf-parts {
+    .wf-rows {
+      display: flex;
+      flex-direction: column;
+      align-self: stretch;
+    }
+    /* the label over --wf-label-span of the site's columns, the value to the end (Dec 1: on the grid) */
+    .wf-row {
+      display: grid;
+      grid-template-columns: repeat(var(--wf-cols, var(--wf-columns)), minmax(0, 1fr));
+      column-gap: var(--wf-gutter);
+      padding-block: var(--wf-space-3);
+      border-bottom: var(--wf-line-width) solid var(--wf-hair);
+    }
+    .wf-row > :first-child {
+      grid-column: span var(--wf-label-span);
+      min-width: 0;
+    }
+    .wf-row > :not(:first-child) {
+      grid-column: var(--wf-value-start) / -1;
+      min-width: 0;
+    }
+    .wf-row:first-child {
+      border-top: var(--wf-line-width) solid var(--wf-hair);
+    }
+    .wf-row:last-child {
+      border-bottom: 0;
+    }
+  }
+</style>

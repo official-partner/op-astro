@@ -1,5 +1,7 @@
 // @ts-check
 import { defineConfig, envField } from "astro/config";
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import sitemap from "@astrojs/sitemap";
 import { SITE_NAME, SITE_URL, SITE_LOCALE } from "./src/consts.ts";
 import { isNoindexRoute } from "./src/utils/seo.ts";
@@ -11,6 +13,10 @@ import opMarkers, { markersOn } from "./integrations/op-markers.mjs";
 // main, and any build without it, stays static. OP_LIVE=1 or 0 decides; unset, Cloudflare's build of review is live.
 const LIVE = process.env.OP_LIVE ? process.env.OP_LIVE === "1" : process.env.WORKERS_CI_BRANCH === "review";
 const cloudflare = LIVE ? (await import("@astrojs/cloudflare")).default : null;
+// The wireframes (/wf/, docs/wireframes.md) are built everywhere but on the live site: main once op.config.json says
+// "live": true. Never in its sitemap, always noindex.
+const BRANCH = process.env.WORKERS_CI_BRANCH || (() => { try { return execSync("git branch --show-current", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return ""; } })();
+const WIREFRAMES = !(BRANCH === "main" && JSON.parse(readFileSync(new URL("./op.config.json", import.meta.url), "utf8")).live === true);
 // where OP keeps a picture added in Contenu until it is committed: the staging may show it (OP_STORAGE_ORIGINS, a
 // comma-separated list of origins; by default OP's Supabase Storage)
 const STORAGE = (process.env.OP_STORAGE_ORIGINS || "https://*.supabase.co").split(",").map((o) => {
@@ -42,7 +48,7 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      filter: (page) => !isNoindexRoute(new URL(page).pathname),
+      filter: (page) => !isNoindexRoute(new URL(page).pathname) && !/^\/wf(\/|$)/.test(new URL(page).pathname),
     }),
     // OP v2: the staging's source markers (integrations/op-markers.mjs): Cloudflare's build of any branch but main,
     // or OP_MARKERS=1 by hand; never the live site
@@ -53,7 +59,11 @@ export default defineConfig({
   ],
   vite: {
     // __OP_STAGING__: the staging's build and its inner static pass (the pages site.json lists): where a draft shows
-    define: { __OP_LIVE__: JSON.stringify(LIVE), __OP_STAGING__: JSON.stringify(LIVE || process.env.OP_LIVE_INNER === "1") },
+    define: {
+      __OP_LIVE__: JSON.stringify(LIVE),
+      __OP_STAGING__: JSON.stringify(LIVE || process.env.OP_LIVE_INNER === "1"),
+      __OP_WIREFRAMES__: JSON.stringify(WIREFRAMES),
+    },
     build: { cssTarget: "safari15.4" },
   },
 });

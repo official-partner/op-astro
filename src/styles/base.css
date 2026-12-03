@@ -95,6 +95,7 @@
   --display-font-family: var(--primary-family);
   --display-font-weight: var(--primary-regular);
   --display-text-wrap: balance;
+  --display-strong-font-weight: var(--primary-bold);
 
   --h1: clamp(var(--h1-min) / 16 * 1rem, ((var(--h1-min) - ((var(--h1-max) - var(--h1-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--h1-max) - var(--h1-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--h1-max) / 16 * 1rem);
   --h1-min: 48;
@@ -107,6 +108,7 @@
   --h1-font-family: var(--primary-family);
   --h1-font-weight: var(--primary-regular);
   --h1-text-wrap: balance;
+  --h1-strong-font-weight: var(--primary-bold);
 
   --h2: clamp(var(--h2-min) / 16 * 1rem, ((var(--h2-min) - ((var(--h2-max) - var(--h2-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--h2-max) - var(--h2-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--h2-max) / 16 * 1rem);
   --h2-min: 40;
@@ -119,6 +121,7 @@
   --h2-font-family: var(--primary-family);
   --h2-font-weight: var(--primary-regular);
   --h2-text-wrap: balance;
+  --h2-strong-font-weight: var(--primary-bold);
 
   --h3: clamp(var(--h3-min) / 16 * 1rem, ((var(--h3-min) - ((var(--h3-max) - var(--h3-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--h3-max) - var(--h3-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--h3-max) / 16 * 1rem);
   --h3-min: 36;
@@ -131,6 +134,7 @@
   --h3-font-family: var(--primary-family);
   --h3-font-weight: var(--primary-regular);
   --h3-text-wrap: balance;
+  --h3-strong-font-weight: var(--primary-bold);
 
   --h4: clamp(var(--h4-min) / 16 * 1rem, ((var(--h4-min) - ((var(--h4-max) - var(--h4-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--h4-max) - var(--h4-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--h4-max) / 16 * 1rem);
   --h4-min: 28;
@@ -143,6 +147,7 @@
   --h4-font-family: var(--primary-family);
   --h4-font-weight: var(--primary-regular);
   --h4-text-wrap: balance;
+  --h4-strong-font-weight: var(--primary-bold);
 
   --h5: clamp(var(--h5-min) / 16 * 1rem, ((var(--h5-min) - ((var(--h5-max) - var(--h5-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--h5-max) - var(--h5-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--h5-max) / 16 * 1rem);
   --h5-min: 22;
@@ -155,6 +160,7 @@
   --h5-font-family: var(--primary-family);
   --h5-font-weight: var(--primary-regular);
   --h5-text-wrap: balance;
+  --h5-strong-font-weight: var(--primary-bold);
 
   --h6: clamp(var(--h6-min) / 16 * 1rem, ((var(--h6-min) - ((var(--h6-max) - var(--h6-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--h6-max) - var(--h6-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--h6-max) / 16 * 1rem);
   --h6-min: 16;
@@ -167,6 +173,7 @@
   --h6-font-family: var(--primary-family);
   --h6-font-weight: var(--primary-regular);
   --h6-text-wrap: balance;
+  --h6-strong-font-weight: var(--primary-bold);
 
   --text-large: clamp(var(--text-large-min) / 16 * 1rem, ((var(--text-large-min) - ((var(--text-large-max) - var(--text-large-min)) / (var(--viewport-max) - var(--viewport-min)) * var(--viewport-min))) / 16 * 1rem + ((var(--text-large-max) - var(--text-large-min)) / (var(--viewport-max) - var(--viewport-min))) * 100vw), var(--text-large-max) / 16 * 1rem);
   --text-large-min: 18;
@@ -576,6 +583,10 @@ body,
   --_margin-bottom: var(--display-margin-bottom);
 }
 
+.text-style-display :is(strong, b) {
+  font-weight: var(--display-strong-font-weight);
+}
+
 h1,
 .text-style-h1 {
   font-family: var(--h1-font-family);
@@ -587,6 +598,11 @@ h1,
   text-wrap: var(--h1-text-wrap);
   --_margin-top: var(--h1-margin-top);
   --_margin-bottom: var(--h1-margin-bottom);
+}
+
+h1 :is(strong, b),
+.text-style-h1 :is(strong, b) {
+  font-weight: var(--h1-strong-font-weight);
 }
 
 h2,
@@ -602,6 +618,11 @@ h2,
   --_margin-bottom: var(--h2-margin-bottom);
 }
 
+h2 :is(strong, b),
+.text-style-h2 :is(strong, b) {
+  font-weight: var(--h2-strong-font-weight);
+}
+
 h3,
 .text-style-h3 {
   font-family: var(--h3-font-family);
@@ -613,6 +634,11 @@ h3,
   text-wrap: var(--h3-text-wrap);
   --_margin-top: var(--h3-margin-top);
   --_margin-bottom: var(--h3-margin-bottom);
+}
+
+h3 :is(strong, b),
+.text-style-h3 :is(strong, b) {
+  font-weight: var(--h3-strong-font-weight);
 }
 
 h4,
@@ -628,6 +654,11 @@ h4,
   --_margin-bottom: var(--h4-margin-bottom);
 }
 
+h4 :is(strong, b),
+.text-style-h4 :is(strong, b) {
+  font-weight: var(--h4-strong-font-weight);
+}
+
 h5,
 .text-style-h5 {
   font-family: var(--h5-font-family);
@@ -641,6 +672,11 @@ h5,
   --_margin-bottom: var(--h5-margin-bottom);
 }
 
+h5 :is(strong, b),
+.text-style-h5 :is(strong, b) {
+  font-weight: var(--h5-strong-font-weight);
+}
+
 h6,
 .text-style-h6 {
   font-family: var(--h6-font-family);
@@ -652,6 +688,11 @@ h6,
   text-wrap: var(--h6-text-wrap);
   --_margin-top: var(--h6-margin-top);
   --_margin-bottom: var(--h6-margin-bottom);
+}
+
+h6 :is(strong, b),
+.text-style-h6 :is(strong, b) {
+  font-weight: var(--h6-strong-font-weight);
 }
 
 /* Text trim */

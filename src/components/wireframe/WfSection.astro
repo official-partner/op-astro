@@ -1,0 +1,88 @@
+---
+/**
+ * A section: its head on top (a small label, the title, paragraphs, buttons, filters), its content under it across
+ * the page. The same for every section, on the same left edge: what matters more shows in the order of the sections,
+ * never in a size. `id` is its anchor (a link to #id lands it under the bar).
+ */
+import type { Section } from "@/wireframe/schema";
+import WfText from "./WfText.astro";
+import WfButton from "./WfButton.astro";
+import WfFilters from "./WfFilters.astro";
+import { stateOf } from "@/wireframe/fill";
+
+interface Props {
+  section: Section;
+  /** the title's heading level: the page's first section has the h1 */
+  level?: 1 | 2;
+  [attribute: string]: unknown;
+}
+
+const { section: s, level = 2, ...rest } = Astro.props;
+const at = (key: string) => stateOf(s, key);
+const hasHead = !!(s.label || s.title || s.text?.length || s.buttons?.length || s.filters?.length);
+const hasBody = Astro.slots.has("default");
+---
+
+<section class="wf-section" id={s.id} data-wf-group={s.group} {...rest}>
+  {
+    hasHead && (
+      <div class="wf-section-head wf-stack">
+        <WfText text={s.label} state={at("label")} class="wf-text-small" />
+        <WfText as={`h${level}` as "h2"} text={s.title} state={at("title")} class="wf-text-title" />
+        {s.text?.map((t, i) => <WfText as="p" text={t} state={at(`text.${i}`)} />)}
+        {s.buttons?.length ? (
+          <div class="wf-acts">
+            {s.buttons.map((b) => <WfButton button={b} />)}
+          </div>
+        ) : null}
+        {s.filters?.length ? <WfFilters filters={s.filters} /> : null}
+      </div>
+    )
+  }
+  {
+    hasBody && (
+      <div class="wf-section-body">
+        <slot />
+      </div>
+    )
+  }
+</section>
+
+<style is:global>
+  @layer wf-parts {
+    /* on the site's grid (Dec 1, Sam): its columns, the head over --wf-head-span of them, the content across */
+    .wf-section {
+      display: grid;
+      grid-template-columns: repeat(var(--wf-columns), minmax(0, 1fr));
+      column-gap: var(--wf-gutter);
+      row-gap: var(--wf-head-gap);
+      margin-inline: var(--wf-margin);
+      padding-block: var(--wf-section-space);
+      border-top: var(--wf-line-width) solid var(--wf-hair);
+    }
+    .wf-main > .wf-sections:first-child > .wf-section:first-child {
+      border-top: 0;
+    }
+    .wf-section-head {
+      grid-column: 1 / span var(--wf-head-span);
+      align-items: flex-start;
+      min-width: 0;
+    }
+    .wf-section-head > .wf-acts {
+      margin-top: var(--wf-space-2);
+    }
+    /* the content: the same columns, each part across them unless it says otherwise */
+    .wf-section-body {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(var(--wf-columns), minmax(0, 1fr));
+      column-gap: var(--wf-gutter);
+      row-gap: var(--wf-head-gap);
+      min-width: 0;
+    }
+    .wf-section-body > * {
+      grid-column: 1 / -1;
+      min-width: 0;
+    }
+  }
+</style>

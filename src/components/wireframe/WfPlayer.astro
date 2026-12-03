@@ -1,0 +1,42 @@
+---
+/**
+ * The video view (P2): a film opens over the page, in a fade, from a card that `play`s it. Under the video, the
+ * film's title, its kind and who directed it (a link to their page). Close or Escape bring you back to the same place.
+ * Written once in the layout; wf.ts fills it from the card.
+ */
+import WfDialog from "./WfDialog.astro";
+import WfNav from "./WfNav.astro";
+import WfVisual from "./WfVisual.astro";
+import { words } from "@/wireframe/data";
+---
+
+<WfDialog id="wf-player" label={words.video}>
+  <WfNav bar="player" />
+  <div class="wf-section wf-player">
+    <div class="wf-section-body">
+      <WfVisual text={words.video} shape="full" data-wf-play-visual />
+      <div class="wf-player-meta">
+        <div class="wf-card-meta">
+          <span class="wf-text-strong" data-wf-play-title></span>
+          <span class="wf-text-small" data-wf-play-kind></span>
+        </div>
+        <a class="wf-link" href="/wf/" data-wf-play-by></a>
+      </div>
+    </div>
+  </div>
+</WfDialog>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-player {
+      border-top: 0;
+    }
+    .wf-player-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--wf-space-4);
+    }
+  }
+</style>

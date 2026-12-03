@@ -35,7 +35,7 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   follow the screen's width; 1440 by default), `domain` (the client's domain, empty until the launch: `SITE_URL` reads
   it) and `live` (false until the launch: every build is kept out of search engines until then, `dist/_headers`; OP
   System's « Lancer le site » sets both), `loader`, `transition` and `smoothScroll` (the finishing touches, each
-  false or a preset; `loaderTheme`, the theme the logo loader's ground takes until the team turns it on: docs/finishes.md).
+  false or a preset; `loaderTheme`, the theme the logo loader's ground takes until the team turns it on: docs/finishes.md). `starter`: `true` while the site is still the starter's: OP System shows its empty states in place of the pages, the Web System and the components (Dec 1, 2026, Sam); `"pages"` once the site's system is made (op-web-system), removed once a first page is built. `phase`: `"wireframes"` while the wireframes are the work (OP System opens on them and lists them first), `"build"` once the pages are designed (Dec 1, 2026, Sam); the starter begins in `"wireframes"`.
 - The finishing touches, each ready to turn on with a preset and to restyle per client (Oct 17, 2026; Sam: « un loading
   screen par projet et un langage de transition entre les pages (comme Barba), intégré dans l'UX de l'app »; presets
   and the smooth scroll Oct 27, 2026, Sam): `src/components/system/Loader.astro` (from the first paint until the fonts
@@ -58,8 +58,8 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   shape on every build), `<When>` for a field that may be empty (`src/components/system/When.astro`, `data-op-when`),
   `data-op-field` on each field's text. The staging (`review`) is rendered on demand by the Worker and reads OP's
   working copy of the collections, so a save shows on the page in about one round trip to OP; `main` stays static.
-  How it works, the Worker's two secrets and the checks: docs/content.md. A sample: the `team` collection,
-  `src/components/content/CardTeam.astro` and the page `test-contenu` (under Système). A collection only for items
+  How it works, the Worker's two secrets and the checks: docs/content.md. The starter has no collection and no
+  sample (Dec 1, 2026, Sam: never used on a site, they stayed behind); docs/content.md shows each pattern. A collection only for items
   with a page of their own or the same items on several pages (Oct 28, 2026, Sam); every other list is a block of its
   page, marked for Modifier (docs/content.md).
 - `wrangler.jsonc`: an assets-only Worker on Cloudflare, its workers.dev address, and a preview address for every
@@ -134,7 +134,7 @@ By hand:
 | `npm run widths`  | A page at nine widths: overflow, the site grid, the image frames, proportion, line breaks |
 | `npm run compare` | The site before and after a change that must change nothing: HTML, pictures, what answers |
 
-Node 22.19 or newer is required (Cloudflare's build image runs Node 24 by default). `npm run build` runs `prebuild`
+Node 22.23.4 or newer is required (Cloudflare's build image runs Node 24 by default). `npm run build` runs `prebuild`
 first (`scripts/favicon.mjs --if-missing`: the icons from the repository's own files, no network and no secret; without
 `sharp` it skips the rasters and says so). There is no `deploy` script on purpose: Cloudflare deploys with
 `npx wrangler deploy`, and nobody deploys the live site by typing `npm run deploy`. Wrangler is 4.135 or newer, which

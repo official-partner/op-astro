@@ -2,6 +2,42 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-01, Sam (20:43: « les skills, je les mettrais aussi dans le starter… si on n'a pas le connecteur »; « est-ce
+  que Claude, la première étape, c'est de voir s'il peut lire un skill »): OP's eight skills are in each site's own
+  repository, `.agents/skills/op-…/SKILL.md` with its link in `.claude/skills/`, written by OP System when it makes
+  the site (op-system, worker/make.js skillFiles), not kept in the starter, which is public. Claude Code lists a skill
+  by its description and loads its text when the work calls for it, so the eight cost a line each until used; CLAUDE.md
+  asks for the skill before the action. The connector's `get_skill` gives the same text, the newest.
+
+- 2026-12-01, Sam (20:43: « pour les vérifications automatiques, il faudrait trouver une solution… à corriger en
+  premier »): the dependencies move together, as the Oct 27 line said they would. Astro 7.3.8 -> 7.4.14,
+  `@astrojs/cloudflare` 14.3.4 -> 14.4.10 (still pinned: the staging's adapter moves only when checked), wrangler,
+  sitemap, check, lenis, playwright-core, prettier to their latest; `ws` held at 8.22.3 or later by `overrides` (it
+  comes with Cloudflare's local tools, never in a site's files). GitHub's CI failed on every push since the audit
+  found 9 advisories (7 high: Astro, zod, ws through miniflare); it finds none now. Checked: `npm run compare` around
+  the change (7 of 7 pages of HTML, 14 of 14 pictures, 25 of 25 presses the same), the staging's build (`OP_LIVE=1`)
+  served by wrangler (/, /composantes, /wf/ 200, an unknown address 404), check, rules, wf-links, wf-flow.
+
+- 2026-12-01, Sam (Nov 30, the plan « Wireframes OP : système et plan de dev », phase 1, carte blanche for the night):
+  the wireframe kit is in the starter, for every site (docs/wireframes.md). Wireframes are real pages under /wf/,
+  built by one route (`src/pages/wf/[...page].astro`) from data (`src/data/wf/<page>.json`, the map
+  `src/data/wf/site.json`), styled only by `src/styles/wireframe.css`, written by `npm run system` from
+  `system/wireframe.json` (version 1.0.0, the canvas kit's values: Geist, four text styles, grey and one orange).
+  19 parts in `src/components/wireframe/`, 13 section types (`src/wireframe/schema.ts`), two marks (the dotted
+  `proposed`/`decide`, the orange ground of `write` alone: Q1), `pending` a map field -> state on the object that
+  holds it, options as pages grouped in the map, a collection's template filled from its item (`{field}`), the menu and
+  the video view as full-screen dialogs, fades only (cross-document view transitions, off with less motion), one
+  script (`wf.ts`, in onPage). Never live: noindex, out of the sitemap, no /wf/ page on main once it is live
+  (`__OP_WIREFRAMES__`), dist/wf removed there, `npm run rules` refuses a link from the site to /wf/ (wf-link) and a
+  value typed in a wireframe's file (wf-value). site.json marks each /wf/ page with `wireframe` (`kind` page, item or
+  kit; `template`, `collection`, `item` for a template's item; `pending` counts) and adds `wireframes` (base, version,
+  order, templates, shared pending). Four checks: wf-copy, wf-links, wf-flow, wf-pending.
+  Decided by Claude on the way (Sam asleep): the cards of a section are a list inside the page's file
+  (`<file>#<section id>.items`, the bridge's « list inside an item »), never a file per section; the kit page is
+  served by the same route (`/wf/kit`), so the live site never builds it; a fact (email, phone, address) is written
+  once in the map's `facts` and named `@email` elsewhere; the anchor offset is on the sections (`scroll-margin-top`),
+  not the page, since a scroll padding made a keyboard focus in the sticky bar scroll the page (found by wf-flow).
+
 - 2026-11-12, Sam (20:06, « GO! lance ca! », the rest of the starter's update he had approved in the review of the
   process): the system is one file. `system/site.json` holds every value and where it comes from, `npm run system`
   writes `src/styles/base.css` from it (system/README.md), and `npm run rules` fails on a base.css that is not what
@@ -134,3 +170,32 @@ One line per decision: the date, who asked, what was decided and why. The newest
 - Nov 19, 2026 (Sam, 17:49: « les lots c e et h »; the app's plan, lot 4, its first part): an item's page can be built in sections, a field `sections` of typed blocks (`z.discriminatedUnion("type", …)`), each kind a branch of src/components/content/Sections.astro. The rule « never a list of objects » keeps this one exception. The example is the collection `notes` (a text, a quote) on the test page, with its sample on the components page. Looked at: test-contenu at 1440. Checked: types 0 errors, the build (rules 0 failures). Not verified: the live staging's build (`OP_LIVE=1` stops in this sandbox on a network call, with or without this change), a kind with a picture.
 - Nov 20, 2026 (Sam, Nov 19, 17:49; the app's lot 4): a kind of section with a picture, « visual » (image, alternative text, caption), in the example collection `notes`; its stand-in picture is a copy of the team's blue one (src/assets/content/notes/). Looked at: test-contenu at 1440 (the picture and its caption show). Checked: types 0 errors, the build (rules 0 failures). Not verified: the live staging (`OP_LIVE=1` does not run in this sandbox).
 - Nov 24, 2026 (Sam, 17:36: « Lot 1 a 4: go »; the review of Edit and Contenu, op-system docs/review/2026-11-24): a formatted text has one reader, `src/utils/rich.ts` (richHtml, inlineRich, richMarks), which reads exactly what the app writes; `content-loader.ts` gives OP's last good answer for ten minutes when a read fails, then the files, and takes a 404 as the files' at once; `content.ts` reads visible, draft and order under the app's own lists of names. On main since Nov 24, 22:05 (Sam: « oui, fusionne »); Atelier Nord has the three on its review.
+- Dec 1, 2026 (Sam, 10:07: « on veut vraiment que tout soit aligné avec la grille dans les wireframes »): the wireframes sit on the site's own grid, read from system/site.json (columns, margin, gutter, the Grille's); every part places itself on its columns (docs/wireframes.md, The system). wireframe.json 1.1.0.
+- Dec 1, 2026 (Sam, 10:07): a page change fades out then in, more visibly; Close goes back to the last page at the place it was left, with no scroll seen, in a slower fade (docs/wireframes.md, Motion and paths).
+- Dec 1, 2026 (Sam, 10:07: « des items qu'on n'a pas besoin sur le site, qui restent en place »): the starter has no sample content any more: the `team` and `notes` collections, CardTeam, the page `test-contenu`, src/data/reperes.json and the rule `equipe-test` are gone; the wireframes' example lists its people in its page.
+- Dec 1, 2026 (Sam, 10:53: « pendant la phase wireframe… c'est les wireframes qu'on voit en premier »): op.config.json `phase` ("wireframes", then "build"), written in site.json's project; the starter begins in "wireframes".
+- Dec 1, 2026 (Sam, 11:38: « vider les pages plutôt que les cacher, oui »; « T4 remplace l'accueil du starter par un état de l'app, oui »): op.config.json `starter` (true, then "pages", then removed), written in site.json's project: while it is there OP System shows its own empty states (« No page yet », « No Web System yet », « No components yet ») in place of the starter's home, its Web System and its components page, which stay in the pages' menu. The starter's home no longer offers « Ouvrir OP System » (it opened the app inside the app).
+- Dec 1, 2026 (Sam, 11:38: « l'option B pour les visuels »): Media, the wireframes' real pictures and films, shown only when OP System's « Media » switch is on (or `?media=1`): `src/data/wf-media.json` (a key, a picture or a film), `media` beside a `visual`, drawn by wf.ts; a place with none says « Missing » (docs/wireframes.md, Media). The starter's file is empty.
+- Dec 1, 2026 (Sam, 12:59: « les testimonials stackent un par-dessus l'autre »): several quotes sit on the grid's columns (WfGrid, `columns`); only a quote alone in its section keeps the head's width. Media: a file of the site (« /wf/media/… ») is read from where the wireframes really are (wf.ts, rooted).
+- Dec 1, 2026 (Sam, 13:38: « c'est des abréviations, c'est normal qu'ils soient en all caps »): caps-typed lets two abbreviations side by side stand (two words of three letters at most: « FIL LA », « APA UK »).
+- Dec 1, 2026 (Sam: « remanier nos projets starter puis la façon qu'on construit nos sites en Astro pour que la
+  méthode de Stacki fonctionne »; 22:22: « porter ce remaniement dans le starter »): words are shown from what is
+  written plainly, so OP System's engine follows each text to its own string by its path (docs/content.md, Read as
+  written). `checkList` replaces `listFrom` (a check beside the data, the page reading the file's own items);
+  `slotContent` keeps the source markers' comments; the rules are in docs/content.md and CLAUDE.md. Tried first on two
+  sites, their built pages the same. The starter's own build before and after: 0 of 33 files differ; `npm run check`
+  and `npm run rules` clean. Left as they are, to do with a marked build of the starter to measure them: the
+  wireframe kit's texts (`WfSection.astro` reads `s.text?.map`), `Section.astro`'s `containerAttrs = {}` (Lumos's
+  own file), and a rule of `npm run rules` for these patterns.
+
+- Dec 2, 2026 (Sam, 12:20: « le gras ou l'italique du texte riche… pas des spans »; 12:21: « inclure ça dans le projet
+  starter »): a title in two weights is a rich text written on the page, its other words in `<strong>`; what bold and
+  italic look like is a text style's `strong` and `em` in system/site.json (`npm run system` writes
+  `--h2-strong-font-weight` and the rule for `<strong>` in the style). The starter's headings say bold is the bold
+  weight (docs/content.md, Rich titles; system/README.md).
+- Dec 2, 2026 (Sam, 19:08: « retirer l'exemple du starter »): **the starter has no example wireframes**. Moja, made from
+  the starter, came with Atelier Nord's example (Accueil, its option B, Contact, a copy deck). Gone: src/data/wf/example.json,
+  example-b.json, contact.json, review/copy/example.md; the map (src/data/wf/site.json) is empty (no page, no fact, no link,
+  no button); the kit (/wf/kit) is built once the map has a page or a template (src/wireframe/data.ts, `hasPages`), so a new
+  site shows no wireframe and OP System offers to make them. Checked: check 0 errors, build (and OP_LIVE=1), rules 0
+  failures, wf-links, wf-copy, wf-pending.
