@@ -21,7 +21,8 @@
 //                  a MedicalClinic, a Restaurant…) or the person a portfolio is for
 //
 // Notes, said but never stopping a build: a title over 60 characters, a description under 120, an alt over 125
-// characters, the same alt on several pictures of a page, the same link words going to two places.
+// characters, the same alt on several pictures of a page, the same link words going to two places, placeholder text
+// (lorem ipsum, « [Placeholder] », « [to be confirmed] ») still on a page.
 //
 // A failure the team accepts lives in review/data/seo-baseline.json with its reason: it is listed as known and never
 // stops a build. The list only shrinks.
@@ -92,7 +93,10 @@ export function readPage(html) {
     }
     if (!VOID.has(tag) && !self) stack.push({ tag, hidden });
   }
-  return { head, data, h1: h1.length, imgs, links: links.filter((a) => !a.hidden).map((a) => ({ href: a.href, name: words(a.label || a.text) })) };
+  // text still to come: lorem ipsum, a bracketed placeholder (« [Placeholder] », « [Date to be confirmed] »)
+  const plain = body.replace(/<[^>]*>/g, " ");
+  const placeholder = (/\blorem ipsum\b|\[(?:placeholder|to be confirmed|date to be confirmed|tbc)[^\]]*\]/i.exec(plain) || [""])[0];
+  return { head, data, h1: h1.length, imgs, placeholder, links: links.filter((a) => !a.hidden).map((a) => ({ href: a.href, name: words(a.label || a.text) })) };
 }
 
 const htmlFiles = (dir, base = dir) => readdirSync(dir).flatMap((f) => {
@@ -154,6 +158,7 @@ export function checkSeo(root, { dir = path.join(root, "dist"), siteName = "", s
     const same = [...byWords].filter(([, h]) => h.size > 1).map(([w]) => w);
     if (same.length) note("link", at, `the same words go to two places: ${same.slice(0, 3).map((w) => `« ${w} »`).join(", ")}`);
     if (page.data.some((d) => d === null)) fail("structured", at, "structured data that does not parse");
+    if (page.placeholder) note("content", at, `placeholder text on the page (${page.placeholder}): to replace before the launch`);
     if (route === "") {
       // the business or the person the site is for: an Organization or any of its kinds (a MedicalClinic, a
       // Restaurant, a LocalBusiness…), or a Person for a portfolio; anything but the page's own kinds
