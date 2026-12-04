@@ -56,8 +56,9 @@ Read once before the first change, then when a check's result is not clear.
   search engines see (not the 404, the wireframes, the components page, the team's own pages, a page marked noindex):
   a title, not another page's, the site's name spelled as SITE_NAME spells it; a description of 160 characters at
   most, not another page's; a share image; one visible h1; an alt on every visible picture (`alt=""` for one that
-  decorates); no link to `#` or to nothing, no outside address without `https://`; structured data that parses, an
-  Organization on the home. Its notes never stop a build: a title over 60 characters, a description under 120, an alt
+  decorates); no link to `#` or to nothing, no outside address without `https://`; structured data that parses, the
+  business on the home (an Organization or one of its kinds, a MedicalClinic, a Restaurant, or the Person a portfolio
+  is for). Its notes never stop a build: a title over 60 characters, a description under 120, an alt
   over 125, one alt on several pictures, the same link words going to two places.
 - Same modes as the rules: on a machine the build stops on a new failure, on Cloudflare it warns and site.json carries
   the count (`system.seo`); `OP_SEO=warn npm run build` builds anyway while fixing. A failure the team accepts goes in

@@ -17,7 +17,8 @@
 //   h1             one visible h1 (not inside a hidden element, a template or an aria-hidden layer)
 //   alt            every visible <img> has an alt (alt="" says it decorates)
 //   link           no link to "#" or to nothing, no outside address without https:// (read as a page of the site)
-//   structured     structured data that parses; the home has an Organization
+//   structured     structured data that parses; the home names the business (an Organization or one of its kinds,
+//                  a MedicalClinic, a Restaurant…) or the person a portfolio is for
 //
 // Notes, said but never stopping a build: a title over 60 characters, a description under 120, an alt over 125
 // characters, the same alt on several pictures of a page, the same link words going to two places.
@@ -154,9 +155,12 @@ export function checkSeo(root, { dir = path.join(root, "dist"), siteName = "", s
     if (same.length) note("link", at, `the same words go to two places: ${same.slice(0, 3).map((w) => `« ${w} »`).join(", ")}`);
     if (page.data.some((d) => d === null)) fail("structured", at, "structured data that does not parse");
     if (route === "") {
-      const types = page.data.flatMap((d) => (d ? [d, ...(d["@graph"] || [])] : [])).map((d) => d["@type"]).flat();
-      if (!types.includes("Organization") && !types.some((t) => /Organization|LocalBusiness|Corporation/.test(String(t))))
-        fail("structured", at, "the home has no Organization");
+      // the business or the person the site is for: an Organization or any of its kinds (a MedicalClinic, a
+      // Restaurant, a LocalBusiness…), or a Person for a portfolio; anything but the page's own kinds
+      const PAGE_KINDS = /^(WebSite|WebPage|BreadcrumbList|ItemList|ListItem|FAQPage|Question|Answer|Article|BlogPosting|VideoObject|ImageObject|SearchAction)$/;
+      const things = page.data.flatMap((d) => (d ? [d, ...(d["@graph"] || [])] : []));
+      if (!things.some((d) => [d["@type"]].flat().some((t) => t && !PAGE_KINDS.test(String(t))) && d.name))
+        fail("structured", at, "the home names no business or person (an Organization, one of its kinds, or a Person)");
     }
   }
   for (const [what, seen] of [["title", titles], ["description", descriptions]])
