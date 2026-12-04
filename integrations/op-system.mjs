@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { finishes, LOADER_PRESETS, TRANSITION_PRESETS, SCROLL_INTENSITIES } from "../src/utils/finishes.ts";
 import { checkRules } from "../scripts/rules.mjs";
+import { checkSeo } from "../scripts/seo.mjs";
 
 const FR = {
   home: "Accueil",
@@ -695,6 +696,17 @@ export default function opSystem(site) {
           Object.assign(system, { rules: { failures: broken.length, known: knownRules, checked: today,
             list: broken.slice(0, 60).map(({ rule, file, where, detail }) => ({ rule, file, where, detail })) } });
         }
+        // what each page gives search engines (scripts/seo.mjs, npm run seo; Dec 4, OP's skill op-seo): checked at every
+        // build so the SEO stays true at each change, not only at the launch. Same modes as the rules: on a machine the
+        // build stops on a failure the team has not accepted, on Cloudflare it warns; site.json carries the count.
+        // OP_SEO=warn builds anyway, OP_SEO=off skips the check.
+        const seoMode = ["off", "warn", "fail"].includes(process.env.OP_SEO) ? process.env.OP_SEO : process.env.WORKERS_CI_BRANCH ? "warn" : "fail";
+        let seo = null;
+        if (seoMode !== "off") {
+          seo = checkSeo(root, { dir: htmlDir, siteName, system: conf.systemPages || [] });
+          Object.assign(system, { seo: { pages: seo.pages, failures: seo.fresh.length, known: seo.known.length, notes: seo.notes.length, checked: today,
+            list: seo.fresh.slice(0, 60).map(({ rule, page, detail }) => ({ rule, page, detail })) } });
+        }
         await writeFile(path.join(out, "site.json"), JSON.stringify(manifest, null, 1) + "\n");
         // out of search engines until the site is live, and always on a branch other than main; the secure headers on
         // every build, but those the site's own _headers names (public/_headers, copied into dist/ by the build)
@@ -750,6 +762,20 @@ export default function opSystem(site) {
             throw error;
           }
           if (broken.length) logger.warn(`${said} (npm run rules)\n${shownRules}`);
+          else logger.info(said);
+        }
+        if (seo) {
+          const said = `seo: ${seo.pages} pages, ${seo.fresh.length} failure${seo.fresh.length === 1 ? "" : "s"}${seo.known.length ? `, ${seo.known.length} known` : ""}${seo.notes.length ? `, ${seo.notes.length} note${seo.notes.length === 1 ? "" : "s"}` : ""}`;
+          const shown = seo.fresh.slice(0, 12).map((f) => `  ${f.rule}  ${f.page}: ${f.detail}`).join("\n");
+          if (seo.fresh.length && seoMode === "fail") {
+            const error = new Error(`${said}. The build stops here on a machine (never on Cloudflare).\n${shown}${seo.fresh.length > 12 ? `\n  and ${seo.fresh.length - 12} more: npm run seo` : ""}`);
+            error.hint = "Give each page what OP's skill op-seo says (get_skill): its title, its description, its share image, one h1, an alt on each picture, "
+              + "links that go somewhere, the structured data. npm run seo lists them, with its notes. One the team accepts goes in "
+              + "review/data/seo-baseline.json with its reason (npm run seo -- --accept). To build anyway while fixing: OP_SEO=warn npm run build.";
+            error.stack = "";
+            throw error;
+          }
+          if (seo.fresh.length) logger.warn(`${said} (npm run seo)\n${shown}`);
           else logger.info(said);
         }
         logger.info(`site.json: ${pages.length} pages, ${collections.reduce((n, c) => n + c.variables.length, 0)} variables, ${themeList.length} themes (branch ${branch}${indexed ? "" : ", noindex"})`);

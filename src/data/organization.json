@@ -1,0 +1,8 @@
+{
+  "note": "The business behind the site, for search engines (structured data on the home: src/utils/structured.ts). The social profiles, the email and the phone the site shows live here once: the footer and the contact page read them here too. Leave a value empty when the site does not show it.",
+  "name": "",
+  "logo": "",
+  "sameAs": [],
+  "email": "",
+  "telephone": ""
+}

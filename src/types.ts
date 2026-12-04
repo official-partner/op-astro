@@ -12,4 +12,7 @@ export interface SeoProps {
   type?: "website" | "article";
   /** Override `NOINDEX_ROUTES` for this page's robots tag. */
   noindex?: boolean;
+  /** The page's own structured data (src/utils/structured.ts: breadcrumb, itemList, faqPage, article, video), after the
+   *  site's own on the home. */
+  structuredData?: Record<string, unknown> | (Record<string, unknown> | null)[] | null;
 }

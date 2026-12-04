@@ -21,5 +21,6 @@ Read when the site replaces a current one: its titles, descriptions, addresses a
 - The verification metas (Google Search Console and the like) go in op.config.json `verification`
   (`{ "google-site-verification": "…" }`): BaseHead writes them on every page.
 - Done without asking, and listed: one h1 per page, the language declared, the sitemap and robots.txt (the starter's),
-  the canonical address (BaseHead), the share tags from the fields, basic structured data (the person or the company,
-  the site), the site out of search engines until its launch (`live: false`).
+  the canonical address (BaseHead), the share tags from the fields, basic structured data (BaseHead on the home, from
+  src/data/organization.json; the page's own with src/utils/structured.ts), the site out of search engines until its
+  launch (`live: false`), and every build's SEO check (`npm run seo`, docs/checks.md).

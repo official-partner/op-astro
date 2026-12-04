@@ -33,7 +33,9 @@ cover. How to build with Lumos: AGENTS.md, below.
   op-web-system (starting a site, building a page, changing the system), op-global-classes (the first component, a
   look seen a second time), op-corrections (any change asked on a built site), op-design-direction (a direction, a
   new page), op-motion (anything that moves), op-site-js (a script), op-critique (before the team sees work; a new
-  page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected).
+  page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected), op-seo (a new page, a
+  new collection with pages or a new item, pictures added, a page whose words or sections change what it is about,
+  the launch: its title, description, share image, h1, alts and structured data in the same commit).
 
 ## Branches: review, then live
 - `main` is the live site. Cloudflare builds and deploys it on every push: never push work to `main` directly.
@@ -90,6 +92,9 @@ cover. How to build with Lumos: AGENTS.md, below.
 - A page or a component changed: look at it. `npm run shot -- <page> <width> 390` (the comment's width, else 1440),
   then Read the PNGs before saying it is done, and say in the reply which pages, at which widths, were looked at. A
   shared component, a token or the layout: the home, two other pages that show it and `composantes`.
+- Every build checks the SEO of the built pages (`npm run seo`, docs/checks.md): it stops on a machine on a page
+  without its title, description, share image, h1 or alts, a dead link or broken structured data. Fix it in the same
+  commit, never by turning the check off; one the team accepts goes in `review/data/seo-baseline.json` with its reason.
 - Four checks close a step, each exits 1 on a failure:
   `npm run rules` (the rules of one system, on the sources; every build runs it and stops on a machine),
   `npm run measure -- <page>` (each `data-figma` element against the design corrected by the system),

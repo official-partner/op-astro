@@ -1,4 +1,4 @@
-# Looking at a change, and the four checks
+# Looking at a change, the four checks and the SEO
 
 Read once before the first change, then when a check's result is not clear.
 
@@ -49,6 +49,23 @@ Read once before the first change, then when a check's result is not clear.
 - A failure the team accepts lives in `review/data/rules-baseline.json` with its reason and its date (`npm run rules --
   --accept` writes today's failures there, on a site that has debt; then each gets its `why`). The list only shrinks:
   never accept a failure a change just made, fix it in the system.
+
+## The SEO, at every build (Dec 4)
+- Every build also runs `npm run seo` (scripts/seo.mjs) on the pages it just wrote, so what search engines read stays
+  true at each change, not only at the launch (OP's skill op-seo says what each page gets and why). On every page
+  search engines see (not the 404, the wireframes, the components page, the team's own pages, a page marked noindex):
+  a title, not another page's, the site's name spelled as SITE_NAME spells it; a description of 160 characters at
+  most, not another page's; a share image; one visible h1; an alt on every visible picture (`alt=""` for one that
+  decorates); no link to `#` or to nothing, no outside address without `https://`; structured data that parses, an
+  Organization on the home. Its notes never stop a build: a title over 60 characters, a description under 120, an alt
+  over 125, one alt on several pictures, the same link words going to two places.
+- Same modes as the rules: on a machine the build stops on a new failure, on Cloudflare it warns and site.json carries
+  the count (`system.seo`); `OP_SEO=warn npm run build` builds anyway while fixing. A failure the team accepts goes in
+  `review/data/seo-baseline.json` with its reason (`npm run seo -- --accept`); the list only shrinks.
+- Structured data: BaseHead writes the site's own on the home (Organization and WebSite, from SITE_NAME, SITE_URL and
+  src/data/organization.json, where the social profiles, the email and the phone the site shows live once); a page adds
+  its own with the layout's `structuredData` prop, built with src/utils/structured.ts (`breadcrumb`, `itemList`,
+  `faqPage`, `article`, `video`, which writes nothing without a date).
 - `OP_SITE=<folder> npm run widths -- accueil` looks at another site with this copy of the scripts (a site not brought
   up to date yet). In op-astro only: after a change to a library component, `npm run rules -- --library`
   (scripts/lib/library.json holds a fingerprint of every version of the library's files, which is how a site knows

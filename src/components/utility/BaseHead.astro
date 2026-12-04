@@ -1,6 +1,7 @@
 ---
 import { SITE_NAME, SITE_DESCRIPTION } from "@/consts.ts";
 import { isNoindexRoute } from "@/utils/seo.ts";
+import { graph, siteData } from "@/utils/structured.ts";
 import type { SeoProps } from "@/types.ts";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -15,6 +16,7 @@ const {
   image = "/og-image.jpg",
   type = "website",
   noindex,
+  structuredData,
 } = Astro.props;
 
 const isNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
@@ -30,6 +32,10 @@ const verification = Object.entries(((config as { verification?: Record<string, 
 const hasSvgIcon = existsSync(path.join(process.cwd(), "public", "favicon.svg"));
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(image, Astro.site);
+// structured data (src/utils/structured.ts): the site's own on the home, then the page's (the layout's structuredData),
+// on the pages search engines see
+const own = Array.isArray(structuredData) ? structuredData : structuredData ? [structuredData] : [];
+const things = isNoindex ? [] : [...(Astro.url.pathname === "/" ? siteData() : []), ...own];
 ---
 
 <meta charset="utf-8" />
@@ -58,4 +64,5 @@ const socialImage = new URL(image, Astro.site);
 {hasSvgIcon && <link rel="icon" type="image/svg+xml" href="/favicon.svg" />}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 {verification.map(([name, content]) => <meta name={name} content={content} />)}
+{things.length > 0 && <script type="application/ld+json" is:inline set:html={graph(things)} />}
 <meta name="generator" content={Astro.generator} />
