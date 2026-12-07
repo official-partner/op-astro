@@ -13,6 +13,8 @@ One line per decision: the date, who asked, what was decided and why. The newest
   there (`prefers-color-scheme`, scoped to the mark's group so the loader's inlined copy styles nothing else), or
   `faviconLight` / `faviconDark`. A site with no logo: its initial in strokes in `brandColor`, transparent (the
   starter's « N » in ink, white on a dark tab). First on Muze (the logo's M in lime). docs/look.md, README.md.
+  The staging linked no SVG icon (BaseHead looked for public/favicon.svg when the Worker renders the page, where there
+  is none): the build now says whether there is one (`__OP_SVG_ICON__`, astro.config.mjs).
   Checked: the icons drawn at 16 and 32 px on Chrome's light and dark tab bars, Muze's and the starter's.
 
 - 2026-12-01, Sam (20:43: « les skills, je les mettrais aussi dans le starter… si on n'a pas le connecteur »; « est-ce

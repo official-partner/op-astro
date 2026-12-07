@@ -1,7 +1,7 @@
 // @ts-check
 import { defineConfig, envField } from "astro/config";
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import sitemap from "@astrojs/sitemap";
 import { SITE_NAME, SITE_URL, SITE_LOCALE } from "./src/consts.ts";
 import { isNoindexRoute } from "./src/utils/seo.ts";
@@ -59,6 +59,9 @@ export default defineConfig({
       __OP_LIVE__: JSON.stringify(LIVE),
       __OP_STAGING__: JSON.stringify(LIVE || process.env.OP_LIVE_INNER === "1"),
       __OP_WIREFRAMES__: JSON.stringify(WIREFRAMES),
+      // the site has an SVG favicon (prebuild writes it before this config is read): BaseHead links it. Known here,
+      // at the build, since the staging's Worker has no public/ folder to look in
+      __OP_SVG_ICON__: JSON.stringify(existsSync(new URL("./public/favicon.svg", import.meta.url))),
     },
     build: { cssTarget: "safari15.4" },
   },
