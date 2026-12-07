@@ -31,7 +31,7 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   key (Security, below; Oct 17, 2026, Sam).
 - `op.config.json`: the project's id, name, client, studio and description, its staging link if it has one,
   `brandColor` (the colour of the favicon's initial until the site has its logo's mark; OP's ink by default),
-  `iconGround`, `faviconLight` and `faviconDark` when the icons need them (docs/look.md), `systemPages`
+  `iconGround`, `shareGround`, `faviconLight` and `faviconDark` when the icons need them (docs/look.md), `systemPages`
   (the team's pages, shown under Système in OP System), `designWidth` (the width the design is drawn at, when values
   follow the screen's width; 1440 by default), `domain` (the client's domain, empty until the launch: `SITE_URL` reads
   it) and `live` (false until the launch: every build is kept out of search engines until then, `dist/_headers`; OP
@@ -83,7 +83,8 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
 - `scripts/favicon.mjs` (`npm run favicon`, and `prebuild` for what is missing): `public/favicon.svg`, `favicon.ico`,
   `apple-touch-icon.png` and `og-image.jpg` from the logo's mark (`src/assets/logo/mark.svg`: an element of the logo,
   its first letter by default, on no ground), or from the site's initial in `brandColor` until there is one; the tab's
-  icons are transparent, the iPhone's and the share image put the mark on a ground (docs/look.md, Dec 7, 2026, Sam).
+  icons are transparent, the iPhone's puts the mark on a ground, the share image the whole logo on the brand's colour
+  (docs/look.md, Dec 7, 2026, Sam).
 
 ## Start a site
 

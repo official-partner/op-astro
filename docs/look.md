@@ -18,9 +18,13 @@ Read before replacing the starter's look with a client's, or touching the logo, 
     a 479 square).
   - Set `brandColor` in op.config.json to the brand's colour, run `npm run favicon`: it writes `public/favicon.svg`
     (the mark, transparent), `favicon.ico` (the same at 32 px, transparent), `apple-touch-icon.png` (180 px: the mark
-    in the middle 60 % of a ground, since iOS fills transparency with black) and, unless one was made by hand,
-    `og-image.jpg` (the mark on that ground). The ground is ink or white, whichever the mark stands out on more, or
-    `iconGround` in op.config.json.
+    in the middle 60 % of a ground, since iOS fills transparency with black; the ground ink or white, whichever the
+    mark stands out on more, or `iconGround` in op.config.json) and, unless one was made by hand, `og-image.jpg`.
+  - The share image (Sam, Dec 7: « ça peut être le full logo, sur les couleurs principales du brand »): the whole
+    logo (`src/assets/logo/logo.svg`), centred, at most half the width and a third of the height, on the brand's
+    colour (`brandColor`, or `shareGround` in op.config.json). A logo drawn in `currentColor` takes ink or white,
+    whichever stands out more on that ground; a logo whose own colour hardly shows on it (contrast under 3) goes on ink
+    or white instead. No logo yet: the mark, else the initial, the same way. A share image made by hand is kept.
   - The tab bar is light or dark, as the browser and the system choose. Where the mark almost vanishes on one (OKLab
     distance under 0.12: ink on a dark tab, a pale tint on a light one), favicon.svg gives it ink on a light tab and
     white on a dark one (`prefers-color-scheme`, scoped to the mark) and the script says so; `faviconLight` or

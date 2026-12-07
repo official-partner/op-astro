@@ -3,15 +3,18 @@
 //   public/favicon.ico           the same as a 32 px PNG, transparent, for what cannot read an SVG
 //   public/apple-touch-icon.png  180 px: the mark on the icon's ground (iOS fills a transparent icon with black and
 //                                rounds the corners itself, so this one has a ground)
-//   public/og-image.jpg          1200 × 630: the mark on the icon's ground, until the site has its own
+//   public/og-image.jpg          1200 × 630: the whole logo (src/assets/logo/logo.svg) on the brand's colour, until the
+//                                site has its own (Sam, Dec 7: « ça peut être le full logo, sur les couleurs du brand »)
 //
 // The mark is src/assets/logo/mark.svg when the site has one (docs/look.md): an element of the logo (its first letter
 // by default, that letter's own path cut out of the logo's SVG, never a letter set in a font), or a graphic element of
 // the site the team chooses; in its colour, on no ground, in a square viewBox fitted to it. Until then it is the
 // site's initial (SITE_NAME, src/consts.ts) in op.config.json's brandColor (OP's ink by default), the letter drawn in
 // strokes as OP System draws its own mark (a ring, a stem and a bowl), so no font is needed to draw it.
-// The ground (touch icon, shared image): op.config.json "iconGround", else ink or white, whichever stands out more
-// against the mark. A tab bar is light or dark: where the mark almost vanishes on one (OKLab), the SVG gives it ink on
+// The touch icon's ground: op.config.json "iconGround", else ink or white, whichever stands out more against the
+// mark. The share image: the logo (no logo yet: the mark, else the initial) on op.config.json "shareGround", else
+// brandColor; a logo drawn in currentColor takes ink or white, whichever stands out more on that ground, and a logo
+// whose colour hardly shows on it (contrast under 3) goes on ink or white instead. A tab bar is light or dark: where the mark almost vanishes on one (OKLab), the SVG gives it ink on
 // a light tab, white on a dark one (prefers-color-scheme), and says so; "faviconLight" or "faviconDark" in
 // op.config.json choose that colour instead (the mark's own colour there keeps it as it is).
 //
@@ -28,6 +31,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...p) => path.join(ROOT, ...p);
 const PUBLIC = at("public");
 const MARK = at("src", "assets", "logo", "mark.svg");
+const LOGO = at("src", "assets", "logo", "logo.svg");
 const INK = "#141413";
 const WHITE = "#ffffff";
 const VERSION = "2";
@@ -163,12 +167,20 @@ function fileArt(svg, fallback) {
   const viewBox = vb ? vb[1] : w && h ? `0 0 ${w[1]} ${h[1]}` : "0 0 32 32";
   const inner = svg.slice(open.index + open[0].length, close).trim();
   const paint = /(?:fill|stroke)="(#[0-9a-f]{3,6})"/i.exec(inner);
-  return { viewBox, inner, colour: paint ? paint[1].toLowerCase() : fallback };
+  return {
+    viewBox,
+    inner,
+    colour: paint ? paint[1].toLowerCase() : fallback,
+    own: Boolean(paint),
+  };
 }
 
 /* the mark as an SVG on no ground; on a light or a dark tab another colour when op.config.json asks for one; `size`
    gives it pixels, to be drawn */
-function svgOf(art, { stamp = "", light = "", dark = "", size = 0 } = {}) {
+function svgOf(
+  art,
+  { stamp = "", light = "", dark = "", size = 0, width = 0, height = 0 } = {},
+) {
   // the rules hold inside the mark's own group only: a copy of this SVG set in a page (the loader's mark) styles
   // nothing else there
   const scheme = (name, c) =>
@@ -179,7 +191,8 @@ function svgOf(art, { stamp = "", light = "", dark = "", size = 0 } = {}) {
   const style = toned
     ? `<style>${scheme("light", light)}${scheme("dark", dark)}</style>`
     : "";
-  const box = size ? ` width="${size}" height="${size}"` : "";
+  const [w, h] = size ? [size, size] : [width, height];
+  const box = w && h ? ` width="${w}" height="${h}"` : "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art.viewBox}"${box}>${stamp ? `<!-- favicon.mjs:${stamp} -->` : ""}${style}` +
     (toned ? `<g class="favicon-tone">${art.inner}</g>` : art.inner) +
@@ -202,6 +215,21 @@ function ico(png) {
   head.writeUInt32LE(png.length, 14);
   head.writeUInt32LE(22, 18);
   return Buffer.concat([head, png]);
+}
+
+/* the art of the share image on its ground: the art in its own colour, or, drawn in currentColor or in no colour, in
+   ink or white, whichever stands out on the ground; a colour of its own that hardly shows on the ground (contrast under
+   3) moves it to ink or white, unless the team chose the ground */
+function onShare(art, ground, chosen) {
+  if (!art.own) {
+    const paint = groundFor(ground);
+    const inner = `<g fill="${paint}" color="${paint}">${art.inner.replace(/currentColor/gi, paint)}</g>`;
+    return { art: { ...art, inner, colour: paint }, ground };
+  }
+  return {
+    art,
+    ground: !chosen && contrast(art.colour, ground) < 3 ? groundFor(art.colour) : ground,
+  };
 }
 
 /* ------------------------------------------------------------------ the inputs */
@@ -227,15 +255,33 @@ async function inputs() {
         : "";
   const light = tone(conf.faviconLight, TAB_LIGHT, INK);
   const dark = tone(conf.faviconDark, TAB_DARK, WHITE);
+  // the share image: the whole logo on the brand's colour (or the team's shareGround)
+  const logoFile = (await exists(LOGO)) ? await read(LOGO) : "";
+  const chosen = isHex(conf.shareGround);
+  const shareBase = chosen ? conf.shareGround.toLowerCase() : colour;
+  const share = logoFile
+    ? onShare(fileArt(logoFile, ""), shareBase, chosen)
+    : markFile
+      ? onShare(art, shareBase, chosen)
+      : { art: initialArt(initialOf(name), groundFor(shareBase)), ground: shareBase };
   const auto = [
     !isHex(conf.faviconLight) && light ? `ink on light tabs` : "",
     !isHex(conf.faviconDark) && dark ? `white on dark tabs` : "",
   ].filter(Boolean);
   const key = createHash("sha1")
     .update(
-      [VERSION, art.colour, ground, light, dark, art.viewBox, art.inner].join(
-        "\n",
-      ),
+      [
+        VERSION,
+        art.colour,
+        ground,
+        light,
+        dark,
+        art.viewBox,
+        art.inner,
+        share.ground,
+        share.art.viewBox,
+        share.art.inner,
+      ].join("\n"),
     )
     .digest("hex")
     .slice(0, 12);
@@ -247,6 +293,8 @@ async function inputs() {
     key,
     site: conf.favicon === "site",
     auto,
+    share,
+    shareFrom: logoFile ? "the logo" : markFile ? "the mark" : "the initial",
     from: markFile
       ? "src/assets/logo/mark.svg"
       : `« ${initialOf(name) || "·"} » in ${colour}`,
@@ -254,7 +302,8 @@ async function inputs() {
 }
 
 async function main() {
-  const { art, ground, light, dark, key, from, site, auto } = await inputs();
+  const { art, ground, light, dark, key, from, site, auto, share, shareFrom } =
+    await inputs();
   let sharp = null;
   try {
     sharp = (await import("sharp")).default;
@@ -332,12 +381,27 @@ async function main() {
       ogKey = found ? found[1] : "";
     }
     if (!(await exists(og)) || (ogOwn && (ogKey !== key || !ifMissing))) {
-      const card = await (await onGround(1200, 630, 0.32)).png().toBuffer();
+      // the logo in the middle, at most half the width and a third of the height (a square mark: 202 px)
+      const [, , vw, vh] = share.art.viewBox.split(/[\s,]+/).map(Number);
+      const scale = Math.min(600 / vw, 202 / vh);
+      const [lw, lh] = [Math.round(vw * scale), Math.round(vh * scale)];
+      const logo = await sharp(
+        Buffer.from(svgOf(share.art, { width: lw, height: lh })),
+      )
+        .resize(lw, lh, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer();
+      const card = await sharp({
+        create: { width: 1200, height: 630, channels: 3, background: share.ground },
+      })
+        .composite([{ input: logo, gravity: "centre" }])
+        .png()
+        .toBuffer();
       await sharp(card)
         .jpeg({ quality: 90, mozjpeg: true })
         .withExif({ IFD0: { ImageDescription: `favicon.mjs:${key}` } })
         .toFile(og);
-      writes.push("og-image.jpg");
+      writes.push(`og-image.jpg (${shareFrom} on ${share.ground})`);
     }
   }
   if (writes.length || !ifMissing)

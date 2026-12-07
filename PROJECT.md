@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« image de partage : ça peut être le full logo, sur les couleurs principales du brand/site »): the
+  share image (public/og-image.jpg) is the whole logo (src/assets/logo/logo.svg), centred, at most half the width and
+  a third of the height, on `brandColor` (or `shareGround`); a logo in currentColor takes ink or white by contrast, a
+  logo whose colour hardly shows on the ground goes on ink or white. No logo yet: the mark, else the initial (the
+  starter's white « N » on ink). First on Muze (black logo on lime). docs/look.md, README.md.
+
 - 2026-12-07, Sam (« prioriser des icônes sur fond transparent et non pas fond de couleur avec une lettre… changer
   cette règle-là dans le starter… prioriser la première lettre du logo, analyser le logo en SVG… ou un élément
   graphique du site »): **the favicon is the mark on no ground**. `src/assets/logo/mark.svg` is an element of the logo
