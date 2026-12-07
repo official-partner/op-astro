@@ -11,10 +11,11 @@
 // the site the team chooses; in its colour, on no ground, in a square viewBox fitted to it. Until then it is the
 // site's initial (SITE_NAME, src/consts.ts) in op.config.json's brandColor (OP's ink by default), the letter drawn in
 // strokes as OP System draws its own mark (a ring, a stem and a bowl), so no font is needed to draw it.
-// The touch icon's ground: op.config.json "iconGround", else ink or white, whichever stands out more against the
-// mark. The share image: the logo (no logo yet: the mark, else the initial) on op.config.json "shareGround", else
-// brandColor; a logo drawn in currentColor takes ink or white, whichever stands out more on that ground, and a logo
-// whose colour hardly shows on it (contrast under 3) goes on ink or white instead. A tab bar is light or dark: where the mark almost vanishes on one (OKLab), the SVG gives it ink on
+// The iPhone icon and the share image sit on the brand's colour (brandColor, or op.config.json "iconGround" and
+// "shareGround"): the mark on the one, the whole logo on the other (no logo yet: the mark, else the initial). Drawn in
+// currentColor, or in one colour that hardly shows on that ground (contrast under 3), it takes the colour the brand
+// writes on that ground (the text of the loader's theme, else the mark's colour), else ink or white; a logo of several
+// colours that hardly shows goes on ink or white instead. A tab bar is light or dark: where the mark almost vanishes on one (OKLab), the SVG gives it ink on
 // a light tab, white on a dark one (prefers-color-scheme), and says so; "faviconLight" or "faviconDark" in
 // op.config.json choose that colour instead (the mark's own colour there keeps it as it is).
 //
@@ -155,7 +156,7 @@ export function initialArt(letter, colour) {
   const glyph = GLYPHS[letter]
     ? `<clipPath id="favicon-cap"><rect y="9.25" width="32" height="13.5"/></clipPath><path d="${GLYPHS[letter]}" fill="none" stroke="${colour}" stroke-width="3" clip-path="url(#favicon-cap)"/>`
     : `<circle cx="16" cy="16" r="4" fill="${colour}"/>`;
-  return { viewBox: "8.75 8.75 14.5 14.5", inner: glyph, colour };
+  return { viewBox: "8.75 8.75 14.5 14.5", inner: glyph, colour, own: true };
 }
 
 /* a mark.svg drawn for the site: its viewBox, what is inside its root, and its colour (its first fill or stroke) */
@@ -221,19 +222,64 @@ function ico(png) {
   return Buffer.concat([head, png]);
 }
 
-/* the art of the share image on its ground: the art in its own colour, or, drawn in currentColor or in no colour, in
-   ink or white, whichever stands out on the ground; a colour of its own that hardly shows on the ground (contrast under
-   3) moves it to ink or white, unless the team chose the ground */
-function onShare(art, ground, chosen) {
-  if (!art.own) {
-    const paint = groundFor(ground);
-    const inner = `<g fill="${paint}" color="${paint}">${art.inner.replace(/currentColor/gi, paint)}</g>`;
-    return { art: { ...art, inner, colour: paint }, ground };
-  }
+/* a mark or a logo on the brand's ground (the iPhone icon, the share image): in its own colour when it stands out
+   there (contrast 3 or more); drawn in currentColor or in one colour that hardly shows, in ink or white, whichever
+   stands out more; of several colours that hardly show, on ink or white instead, unless the team chose the ground */
+/* the art drawn all in one colour */
+function painted(art, paint) {
   return {
-    art,
-    ground: !chosen && contrast(art.colour, ground) < 3 ? groundFor(art.colour) : ground,
+    ...art,
+    inner: `<g fill="${paint}" color="${paint}">${art.inner
+      .replace(/currentColor/gi, paint)
+      .replace(/(fill|stroke)="#[0-9a-f]{3,6}"/gi, `$1="${paint}"`)}</g>`,
+    colour: paint,
+    own: true,
   };
+}
+
+function onBrand(art, ground, chosen, inks = []) {
+  const paintAs = (paint) => painted(art, paint);
+  // the colour it takes there: the brand's own on that ground (its theme's text, then the mark's colour), else ink or
+  // white
+  const ink =
+    inks.find((c) => isHex(c) && contrast(c, ground) >= 3) || groundFor(ground);
+  if (!art.own) return { art: paintAs(ink), ground };
+  if (contrast(art.colour, ground) >= 3) return { art, ground };
+  const colours = new Set(
+    [...art.inner.matchAll(/(?:fill|stroke)="(#[0-9a-f]{3,6})"/gi)].map((m) =>
+      m[1].toLowerCase(),
+    ),
+  );
+  if (colours.size <= 1) return { art: paintAs(ink), ground };
+  return { art, ground: chosen ? ground : groundFor(art.colour) };
+}
+
+/* the colour the brand writes on its own colour: the text of the theme whose background is that colour (op.config.json
+   "loaderTheme" first when several are), else the loader's theme, else .theme-brand */
+function brandInk(css, conf, brand) {
+  if (!css) return "";
+  const swatch = {};
+  for (const m of css.matchAll(/--([\w-]+):\s*(#[0-9a-f]{3,6})\s*;/gi))
+    if (!(m[1] in swatch)) swatch[m[1]] = m[2].toLowerCase();
+  const value = (v) => {
+    const named = /^var\(--([\w-]+)\)$/.exec(v.trim());
+    return named ? swatch[named[1]] || "" : isHex(v.trim()) ? v.trim().toLowerCase() : "";
+  };
+  const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selectors: m[1].split(",").map((x) => x.trim()),
+    body: m[2],
+  }));
+  const role = (b, name) =>
+    value((new RegExp(`(?:^|[;\\s])--${name}:\\s*([^;]+);`).exec(b.body) || [])[1] || "");
+  const themed = (b) => b.selectors.some((x) => /^\.theme-[\w-]+$/.test(x)) && role(b, "text");
+  const named = (b, name) => name && b.selectors.includes(`.theme-${name}`);
+  const onBrand = blocks.filter((b) => themed(b) && role(b, "background") === brand);
+  const found =
+    onBrand.find((b) => named(b, conf.loaderTheme)) ||
+    onBrand[0] ||
+    blocks.find((b) => themed(b) && named(b, conf.loaderTheme)) ||
+    blocks.find((b) => themed(b) && named(b, "brand"));
+  return found ? role(found, "text") : "";
 }
 
 /* ------------------------------------------------------------------ the inputs */
@@ -247,15 +293,21 @@ async function inputs() {
   const art = markFile
     ? fileArt(markFile, colour)
     : initialArt(initialOf(name), colour);
-  const ground = isHex(conf.iconGround)
-    ? conf.iconGround.toLowerCase()
-    : groundFor(art.colour);
-  // its colour on a light or a dark tab: the team's, else ink or white where its own almost vanishes
+  // what the brand writes on its own colour, then the mark's colour: what a mark or a logo takes on the brand's ground
+  const inks = [brandInk(await read(at("src", "styles", "base.css")), conf, colour), art.colour];
+  // the iPhone icon: the mark on the brand's colour (or the team's iconGround)
+  const touch = isHex(conf.iconGround)
+    ? onBrand(art, conf.iconGround.toLowerCase(), true, inks)
+    : onBrand(art, colour, false, inks);
+  // its colour on a light or a dark tab: the team's, else, where its own almost vanishes, the brand's colour when it
+  // shows well there, then ink or white
   const tone = (asked, tab, fallback) =>
     isHex(asked)
       ? asked.toLowerCase()
       : apart(art.colour, tab) < FAINT
-        ? fallback
+        ? apart(colour, tab) >= 2 * FAINT && colour !== art.colour
+          ? colour
+          : fallback
         : "";
   const light = tone(conf.faviconLight, TAB_LIGHT, INK);
   const dark = tone(conf.faviconDark, TAB_DARK, WHITE);
@@ -263,21 +315,23 @@ async function inputs() {
   const logoFile = (await exists(LOGO)) ? await read(LOGO) : "";
   const chosen = isHex(conf.shareGround);
   const shareBase = chosen ? conf.shareGround.toLowerCase() : colour;
-  const share = logoFile
-    ? onShare(fileArt(logoFile, ""), shareBase, chosen)
-    : markFile
-      ? onShare(art, shareBase, chosen)
-      : { art: initialArt(initialOf(name), groundFor(shareBase)), ground: shareBase };
+  const share = onBrand(
+    logoFile ? fileArt(logoFile, "") : art,
+    shareBase,
+    chosen,
+    inks,
+  );
   const auto = [
-    !isHex(conf.faviconLight) && light ? `ink on light tabs` : "",
-    !isHex(conf.faviconDark) && dark ? `white on dark tabs` : "",
+    !isHex(conf.faviconLight) && light ? `${light} on light tabs` : "",
+    !isHex(conf.faviconDark) && dark ? `${dark} on dark tabs` : "",
   ].filter(Boolean);
   const key = createHash("sha1")
     .update(
       [
         VERSION,
         art.colour,
-        ground,
+        touch.ground,
+        touch.art.inner,
         light,
         dark,
         art.viewBox,
@@ -291,7 +345,7 @@ async function inputs() {
     .slice(0, 12);
   return {
     art,
-    ground,
+    touch,
     light,
     dark,
     key,
@@ -310,7 +364,7 @@ async function inputs() {
 async function main() {
   const {
     art,
-    ground,
+    touch,
     light,
     dark,
     key,
@@ -352,13 +406,15 @@ async function main() {
       fit: "contain",
       background: { r: 0, g: 0, b: 0, alpha: 0 },
     });
-  // the mark on the ground, `share` of the shorter side
+  // the iPhone icon's mark on its ground, `share` of the side
   const onGround = async (w, h, share) => {
-    const mark = await raster(Math.round(Math.min(w, h) * share))
+    const side = Math.round(Math.min(w, h) * share);
+    const mark = await sharp(Buffer.from(svgOf(touch.art, { size: side })))
+      .resize(side, side, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png()
       .toBuffer();
     return sharp({
-      create: { width: w, height: h, channels: 3, background: ground },
+      create: { width: w, height: h, channels: 3, background: touch.ground },
     }).composite([{ input: mark, gravity: "centre" }]);
   };
   if (!sharp) {
@@ -372,7 +428,10 @@ async function main() {
             .resize(32, 32, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
             .png()
             .toBuffer()
-        : await raster(32).png().toBuffer();
+        : // in its colour on a light tab, where most browsers show it
+          await raster(32, svgOf(light ? painted(art, light) : art, { size: 32 }))
+            .png()
+            .toBuffer();
       await writeFile(file("favicon.ico"), ico(png));
       writes.push("favicon.ico");
     }
@@ -427,7 +486,7 @@ async function main() {
     );
   if (writes.length || !ifMissing)
     console.log(
-      `favicon: ${writes.join(", ") || "nothing to write"} (${site ? 'the current site\'s icons kept: op.config.json favicon "site"' : `from ${from}, its ground ${ground}${keep ? "; favicon.svg made by hand, kept" : ""}`})` +
+      `favicon: ${writes.join(", ") || "nothing to write"} (${site ? 'the current site\'s icons kept: op.config.json favicon "site"' : `from ${from}, the iPhone icon on ${touch.ground}${keep ? "; favicon.svg made by hand, kept" : ""}`})` +
         (auto.length && !site
           ? `\nfavicon: the mark (${art.colour}) almost vanishes on a tab bar, so it is ${auto.join(" and ")} (op.config.json faviconLight, faviconDark choose another colour)`
           : ""),

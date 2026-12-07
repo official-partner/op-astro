@@ -2,6 +2,14 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« faire une passe sur nos sites existants pour revoir le favicon et l'image de partage »): the
+  iPhone icon sits on the brand's colour too, like the share image (`iconGround` for another). On that ground the mark
+  and the logo keep their colour when it shows (contrast 3 or more); in currentColor, or in one colour that hardly
+  shows, they take the colour the brand writes on its own colour (the text of the theme whose background is
+  `brandColor`, `loaderTheme` first), else the mark's colour, else ink or white. A mark that almost vanishes on a tab
+  takes the brand's colour there when it shows well, else ink or white; favicon.ico is drawn in the light tab's colour.
+  Brought to Muze, Curveball, Dr Tranter, Sani, Soma, Amélie Haeck, The Deli, Moja and Atelier Nord the same day.
+
 - 2026-12-07, Sam (« le smooth scroll et la transition de page, c'est toujours inclus… pas besoin d'avoir un feature
   dans l'app pour contrôler ça »): every site has the fade between pages and the medium smooth scroll from its start
   (op.config.json `"transition": "fade"`, `"smoothScroll": "medium"`; a missing key is that default, `false` only when
