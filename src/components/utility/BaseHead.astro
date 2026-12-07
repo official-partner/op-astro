@@ -3,8 +3,6 @@ import { SITE_NAME, SITE_DESCRIPTION } from "@/consts.ts";
 import { isNoindexRoute } from "@/utils/seo.ts";
 import { graph, siteData } from "@/utils/structured.ts";
 import type { SeoProps } from "@/types.ts";
-import { existsSync } from "node:fs";
-import path from "node:path";
 import config from "../../../op.config.json";
 
 type Props = SeoProps;
@@ -28,8 +26,10 @@ const pageTitle = seoTitle || (title ? `${title} | ${SITE_NAME}` : SITE_NAME);
 const verification = Object.entries(((config as { verification?: Record<string, string> }).verification) || {}).filter(
   ([name, content]) => /^[\w.:-]{1,60}$/.test(name) && typeof content === "string" && content.length < 300,
 );
-// the SVG icon is linked only when the site has one (a site whose icons came from its current site may have none)
-const hasSvgIcon = existsSync(path.join(process.cwd(), "public", "favicon.svg"));
+// the SVG icon is linked only when the site has one (a site whose icons came from its current site may have none);
+// known at the build (astro.config.mjs), since the staging's Worker renders the page with no public/ folder
+declare const __OP_SVG_ICON__: boolean;
+const hasSvgIcon = typeof __OP_SVG_ICON__ === "undefined" ? true : __OP_SVG_ICON__;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const socialImage = new URL(image, Astro.site);
 // structured data (src/utils/structured.ts): the site's own on the home, then the page's (the layout's structuredData),
