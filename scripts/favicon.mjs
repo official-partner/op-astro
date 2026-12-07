@@ -22,6 +22,10 @@
 //                                          was made here, never one made by hand
 //   node scripts/favicon.mjs --if-missing  (prebuild) only what is missing, or what this script made from other
 //                                          inputs (the name, the colour or the mark changed); never a file made by hand
+//
+// The initial is a placeholder, never the site's favicon (Sam, Dec 7: « pas prendre pour acquis que le favicon est
+// final »): once the site has its logo or its design (src/assets/logo/logo.svg, or op.config.json "phase": "build"),
+// every run says so until mark.svg is drawn and the icons are made again (docs/look.md).
 import { readFile, writeFile, access } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -295,6 +299,8 @@ async function inputs() {
     auto,
     share,
     shareFrom: logoFile ? "the logo" : markFile ? "the mark" : "the initial",
+    // the icons are still the initial while the site has its logo or its design: a new round is due
+    placeholder: !markFile && (Boolean(logoFile) || conf.phase === "build"),
     from: markFile
       ? "src/assets/logo/mark.svg"
       : `« ${initialOf(name) || "·"} » in ${colour}`,
@@ -302,8 +308,19 @@ async function inputs() {
 }
 
 async function main() {
-  const { art, ground, light, dark, key, from, site, auto, share, shareFrom } =
-    await inputs();
+  const {
+    art,
+    ground,
+    light,
+    dark,
+    key,
+    from,
+    site,
+    auto,
+    share,
+    shareFrom,
+    placeholder,
+  } = await inputs();
   let sharp = null;
   try {
     sharp = (await import("sharp")).default;
@@ -404,6 +421,10 @@ async function main() {
       writes.push(`og-image.jpg (${shareFrom} on ${share.ground})`);
     }
   }
+  if (placeholder && !site && !handMade)
+    console.warn(
+      "favicon: the icons are still the site's initial, a placeholder, while the site has its logo or its design: draw src/assets/logo/mark.svg from the logo and run npm run favicon (docs/look.md)",
+    );
   if (writes.length || !ifMissing)
     console.log(
       `favicon: ${writes.join(", ") || "nothing to write"} (${site ? 'the current site\'s icons kept: op.config.json favicon "site"' : `from ${from}, its ground ${ground}${keep ? "; favicon.svg made by hand, kept" : ""}`})` +

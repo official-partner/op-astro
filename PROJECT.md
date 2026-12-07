@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« il faudrait updater ça quand on a un design… pas prendre pour acquis que le favicon est final,
+  donc juste faire une nouvelle round à ce moment-là »): the initial is a placeholder for a project's first days. When
+  the build starts (a design, the logo, `phase` "build"), the favicon gets a new round: mark.svg from the logo, the
+  icons and the share image made again (docs/look.md, README.md). favicon.mjs says so at every build while the site
+  has its logo or is in phase "build" and the icons are still the initial.
+
 - 2026-12-07, Sam (« image de partage : ça peut être le full logo, sur les couleurs principales du brand/site »): the
   share image (public/og-image.jpg) is the whole logo (src/assets/logo/logo.svg), centred, at most half the width and
   a third of the height, on `brandColor` (or `shareGround`); a logo in currentColor takes ink or white by contrast, a

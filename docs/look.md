@@ -33,6 +33,11 @@ Read before replacing the starter's look with a client's, or touching the logo, 
   - A site with no logo yet: its initial (SITE_NAME), drawn in strokes in `brandColor` (OP's ink by default) on no
     ground, which `prebuild` keeps up to date when the name or `brandColor` changes. A favicon or a social image made
     by hand is never replaced by the build.
+  - The initial is a placeholder for the project's first days, never the site's favicon (Sam, Dec 7: « pas prendre
+    pour acquis que le favicon est final »). When the build starts (a web design, the logo and the brand's colours
+    received, `phase` turned to `"build"`), do a new round: draw `mark.svg` from the logo, set `brandColor`, run
+    `npm run favicon`, look at the icons on both tabs and the share image, commit them. Until then every build says
+    so (favicon.mjs, at prebuild).
 - A site redone keeps the current site's icons (Oct 27, Sam): at a « same » or « redo » project's setup OP System
   copies them from the export into `public/` on `review` (favicon.ico, apple-touch-icon.png, favicon.svg when the site
   has one, else the starter's favicon.svg goes) and writes `"favicon": "site"` in op.config.json; `scripts/favicon.mjs`
