@@ -28,7 +28,11 @@ Read before replacing the starter's look with a client's, or touching the logo, 
     hardly shows there, they take the colour the brand writes on its own colour (the text of the loader's theme:
     `loaderTheme`, else `.theme-brand`, else the theme whose background is `brandColor`), else the mark's colour, else
     ink or white; a logo of several colours that hardly shows goes on ink or white. No logo yet: the mark, else the
-    initial, the same way. A share image made by hand is kept (a photo the team chose stays).
+    initial, the same way. A logo kept elsewhere than `src/assets/logo/logo.svg`: `logoFile` in op.config.json names
+    it. A share image made by hand is kept (a photo the team chose stays).
+  - A share image never shows the site's interface (Sam, Dec 7: « pas de UI du site web dans l'image de partage »,
+    Soma's had its nav): never a capture of a page with its nav, a button, a banner or a cursor; a photo of the page's
+    own subject (its hero's photo alone, a film's still, a portrait), or the logo on the brand's colour.
   - The tab bar is light or dark, as the browser and the system choose. Where the mark almost vanishes on one (OKLab
     distance under 0.12: ink on a dark tab, a pale tint on a light one), favicon.svg gives it the brand's colour on
     that tab when it shows well there, else ink on a light tab and white on a dark one (`prefers-color-scheme`, scoped

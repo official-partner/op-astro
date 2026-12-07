@@ -312,7 +312,12 @@ async function inputs() {
   const light = tone(conf.faviconLight, TAB_LIGHT, INK);
   const dark = tone(conf.faviconDark, TAB_DARK, WHITE);
   // the share image: the whole logo on the brand's colour (or the team's shareGround)
-  const logoFile = (await exists(LOGO)) ? await read(LOGO) : "";
+  // the logo: src/assets/logo/logo.svg, or the file op.config.json "logoFile" names when the site keeps it elsewhere
+  const logoPath =
+    typeof conf.logoFile === "string" && /\.svg$/i.test(conf.logoFile)
+      ? at(...conf.logoFile.split("/"))
+      : LOGO;
+  const logoFile = (await exists(logoPath)) ? await read(logoPath) : "";
   const chosen = isHex(conf.shareGround);
   const shareBase = chosen ? conf.shareGround.toLowerCase() : colour;
   const share = onBrand(
