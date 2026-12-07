@@ -1,13 +1,19 @@
-// The site's icons (Official Partner, Oct 17, 2026), all drawn from one mark:
-//   public/favicon.svg           the tab's icon, a rounded square (7 of 32, as OP System's own)
-//   public/favicon.ico           the same as a 32 px PNG, for what cannot read an SVG
-//   public/apple-touch-icon.png  180 px, square on the brand colour (iOS rounds it itself)
-//   public/og-image.jpg          1200 × 630, the mark on OP System's canvas, until the site has its own
+// The site's icons (Official Partner, Oct 17, 2026; Dec 7, Sam: the mark on no ground), all drawn from one mark:
+//   public/favicon.svg           the tab's icon: the mark alone, on no ground, filling its square
+//   public/favicon.ico           the same as a 32 px PNG, transparent, for what cannot read an SVG
+//   public/apple-touch-icon.png  180 px: the mark on the icon's ground (iOS fills a transparent icon with black and
+//                                rounds the corners itself, so this one has a ground)
+//   public/og-image.jpg          1200 × 630: the mark on the icon's ground, until the site has its own
 //
-// The mark is src/assets/logo/mark.svg when the site has one: a square of the brand's main colour with the logo's
-// first letter on it, its own path cut out of the logo (docs/look.md). Until then it is the site's
-// initial (SITE_NAME, src/consts.ts) on op.config.json's brandColor (OP's ink by default), the letter drawn in strokes
-// as OP System draws its own mark (a ring, a stem and a bowl, 3 of 32 thick), so no font is needed to draw it.
+// The mark is src/assets/logo/mark.svg when the site has one (docs/look.md): an element of the logo (its first letter
+// by default, that letter's own path cut out of the logo's SVG, never a letter set in a font), or a graphic element of
+// the site the team chooses; in its colour, on no ground, in a square viewBox fitted to it. Until then it is the
+// site's initial (SITE_NAME, src/consts.ts) in op.config.json's brandColor (OP's ink by default), the letter drawn in
+// strokes as OP System draws its own mark (a ring, a stem and a bowl), so no font is needed to draw it.
+// The ground (touch icon, shared image): op.config.json "iconGround", else ink or white, whichever stands out more
+// against the mark. A tab bar is light or dark: where the mark almost vanishes on one (OKLab), the SVG gives it ink on
+// a light tab, white on a dark one (prefers-color-scheme), and says so; "faviconLight" or "faviconDark" in
+// op.config.json choose that colour instead (the mark's own colour there keeps it as it is).
 //
 //   node scripts/favicon.mjs               (npm run favicon) writes the icons; og-image.jpg only if it is missing or
 //                                          was made here, never one made by hand
@@ -24,8 +30,12 @@ const PUBLIC = at("public");
 const MARK = at("src", "assets", "logo", "mark.svg");
 const INK = "#141413";
 const WHITE = "#ffffff";
-const CANVAS = "#efefec";
-const VERSION = "1";
+const VERSION = "2";
+// the tab bars a favicon sits on (Chrome's light and dark), to say when a mark almost vanishes on one
+const TAB_LIGHT = "#f1f3f4";
+const TAB_DARK = "#202124";
+// under this distance (OKLab) a mark almost vanishes on its tab: ink on a dark tab, a pale grey on a light one
+const FAINT = 0.12;
 
 const ifMissing = process.argv.includes("--if-missing");
 const exists = (p) =>
@@ -101,28 +111,47 @@ const lum = (hex) => {
     .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const contrast = (a, b) => {
+export const contrast = (a, b) => {
   const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
   return (x + 0.05) / (y + 0.05);
 };
-/* the letter in white on a dark colour, in ink on a light one */
-export const letterColour = (bg) =>
-  contrast(bg, WHITE) >= contrast(bg, INK) ? WHITE : INK;
+/* how far apart two colours look (OKLab: lightness and colour together, so a bright yellow shows on a light grey
+   though their contrast of lightness is near 1) */
+const oklab = (hex) => {
+  const n = hex.replace("#", "");
+  const full = n.length === 3 ? n.split("").map((c) => c + c).join("") : n;
+  const [r, g, b] = [0, 2, 4]
+    .map((i) => parseInt(full.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+};
+export const apart = (a, b) => {
+  const [x, y] = [oklab(a), oklab(b)];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+};
+/* the ground a colour stands out most on: OP's ink or white */
+export const groundFor = (colour) =>
+  contrast(colour, WHITE) >= contrast(colour, INK) ? WHITE : INK;
+const isHex = (c) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c || "");
 
-/* the mark of a site with no logo yet: its initial on the brand colour, a square edge to edge */
+/* the mark of a site with no logo yet: its initial in strokes, in the brand colour, on no ground; the square fitted to
+   the letter's cap height (9.25 to 22.75 of OP's 32), so it fills the tab's icon */
 export function initialArt(letter, colour) {
-  const fg = letterColour(colour);
   const glyph = GLYPHS[letter]
-    ? `<clipPath id="favicon-cap"><rect y="9.25" width="32" height="13.5"/></clipPath><path d="${GLYPHS[letter]}" fill="none" stroke="${fg}" stroke-width="3" clip-path="url(#favicon-cap)"/>`
-    : `<circle cx="16" cy="16" r="3" fill="${fg}"/>`;
-  return {
-    viewBox: "0 0 32 32",
-    inner: `<rect width="32" height="32" fill="${colour}"/>${glyph}`,
-  };
+    ? `<clipPath id="favicon-cap"><rect y="9.25" width="32" height="13.5"/></clipPath><path d="${GLYPHS[letter]}" fill="none" stroke="${colour}" stroke-width="3" clip-path="url(#favicon-cap)"/>`
+    : `<circle cx="16" cy="16" r="4" fill="${colour}"/>`;
+  return { viewBox: "8.75 8.75 14.5 14.5", inner: glyph, colour };
 }
 
-/* a mark.svg drawn for the site: its viewBox and what is inside its root */
-function fileArt(svg) {
+/* a mark.svg drawn for the site: its viewBox, what is inside its root, and its colour (its first fill or stroke) */
+function fileArt(svg, fallback) {
   const open = /<svg\b[^>]*>/i.exec(svg);
   const close = svg.toLowerCase().lastIndexOf("</svg>");
   if (!open || close < 0)
@@ -132,24 +161,28 @@ function fileArt(svg) {
   const w = /\swidth="([\d.]+)/i.exec(attrs),
     h = /\sheight="([\d.]+)/i.exec(attrs);
   const viewBox = vb ? vb[1] : w && h ? `0 0 ${w[1]} ${h[1]}` : "0 0 32 32";
-  return {
-    viewBox,
-    inner: svg.slice(open.index + open[0].length, close).trim(),
-  };
+  const inner = svg.slice(open.index + open[0].length, close).trim();
+  const paint = /(?:fill|stroke)="(#[0-9a-f]{3,6})"/i.exec(inner);
+  return { viewBox, inner, colour: paint ? paint[1].toLowerCase() : fallback };
 }
 
-/* the art as a square SVG of `size`, rounded like OP System's tab icon (7 of 32) or square */
-function svgOf(art, { colour, rounded, stamp = "" }) {
-  const clip = rounded
-    ? `<clipPath id="favicon-round"><rect width="32" height="32" rx="7"/></clipPath>`
+/* the mark as an SVG on no ground; on a light or a dark tab another colour when op.config.json asks for one; `size`
+   gives it pixels, to be drawn */
+function svgOf(art, { stamp = "", light = "", dark = "", size = 0 } = {}) {
+  // the rules hold inside the mark's own group only: a copy of this SVG set in a page (the loader's mark) styles
+  // nothing else there
+  const scheme = (name, c) =>
+    c
+      ? `@media (prefers-color-scheme: ${name}) { .favicon-tone [fill]:not([fill="none"]) { fill: ${c} } .favicon-tone [stroke]:not([stroke="none"]) { stroke: ${c} } }`
+      : "";
+  const toned = light || dark;
+  const style = toned
+    ? `<style>${scheme("light", light)}${scheme("dark", dark)}</style>`
     : "";
-  const body =
-    art.viewBox === "0 0 32 32"
-      ? art.inner
-      : `<rect width="32" height="32" fill="${colour}"/><svg width="32" height="32" viewBox="${art.viewBox}">${art.inner}</svg>`;
+  const box = size ? ` width="${size}" height="${size}"` : "";
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${stamp ? `<!-- favicon.mjs:${stamp} -->` : ""}${clip}` +
-    (rounded ? `<g clip-path="url(#favicon-round)">${body}</g>` : body) +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${art.viewBox}"${box}>${stamp ? `<!-- favicon.mjs:${stamp} -->` : ""}${style}` +
+    (toned ? `<g class="favicon-tone">${art.inner}</g>` : art.inner) +
     "</svg>\n"
   );
 }
@@ -177,31 +210,51 @@ async function inputs() {
   const consts = await read(at("src", "consts.ts"));
   const name =
     (/SITE_NAME\s*=\s*(["'`])(.*?)\1/.exec(consts) || [])[2] || conf.name || "";
-  const colour = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(conf.brandColor || "")
-    ? conf.brandColor.toLowerCase()
-    : INK;
+  const colour = isHex(conf.brandColor) ? conf.brandColor.toLowerCase() : INK;
   const markFile = (await exists(MARK)) ? await read(MARK) : "";
   const art = markFile
-    ? fileArt(markFile)
+    ? fileArt(markFile, colour)
     : initialArt(initialOf(name), colour);
+  const ground = isHex(conf.iconGround)
+    ? conf.iconGround.toLowerCase()
+    : groundFor(art.colour);
+  // its colour on a light or a dark tab: the team's, else ink or white where its own almost vanishes
+  const tone = (asked, tab, fallback) =>
+    isHex(asked)
+      ? asked.toLowerCase()
+      : apart(art.colour, tab) < FAINT
+        ? fallback
+        : "";
+  const light = tone(conf.faviconLight, TAB_LIGHT, INK);
+  const dark = tone(conf.faviconDark, TAB_DARK, WHITE);
+  const auto = [
+    !isHex(conf.faviconLight) && light ? `ink on light tabs` : "",
+    !isHex(conf.faviconDark) && dark ? `white on dark tabs` : "",
+  ].filter(Boolean);
   const key = createHash("sha1")
-    .update([VERSION, colour, art.viewBox, art.inner].join("\n"))
+    .update(
+      [VERSION, art.colour, ground, light, dark, art.viewBox, art.inner].join(
+        "\n",
+      ),
+    )
     .digest("hex")
     .slice(0, 12);
   return {
-    name,
-    colour,
     art,
+    ground,
+    light,
+    dark,
     key,
     site: conf.favicon === "site",
+    auto,
     from: markFile
       ? "src/assets/logo/mark.svg"
-      : `« ${initialOf(name) || "·"} » on ${colour}`,
+      : `« ${initialOf(name) || "·"} » in ${colour}`,
   };
 }
 
 async function main() {
-  const { colour, art, key, from, site } = await inputs();
+  const { art, ground, light, dark, key, from, site, auto } = await inputs();
   let sharp = null;
   try {
     sharp = (await import("sharp")).default;
@@ -220,33 +273,48 @@ async function main() {
   const writes = [];
 
   // the tab's icon and its rasters: together, from the mark; a favicon.svg made by hand stays, its rasters drawn from it
-  const ownSvg = svgOf(art, { colour, rounded: true, stamp: key });
   const keep = (ifMissing || site) && handMade;
-  const roundSvg = keep ? current : ownSvg;
-  const squareSvg = keep ? current : svgOf(art, { colour, rounded: false });
   const all = !site && (!ifMissing || (stale && !handMade));
   if (all) {
-    await writeFile(file("favicon.svg"), ownSvg);
+    await writeFile(file("favicon.svg"), svgOf(art, { stamp: key, light, dark }));
     writes.push("favicon.svg");
   }
 
-  const raster = (svg, size) =>
-    sharp(Buffer.from(svg), { density: (72 * size) / 32 }).resize(size, size);
+  // the mark drawn `size` px square, on no ground (a favicon.svg made by hand: that one)
+  const raster = (size, svg = svgOf(art, { size })) =>
+    sharp(Buffer.from(svg)).resize(size, size, {
+      fit: "contain",
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    });
+  // the mark on the ground, `share` of the shorter side
+  const onGround = async (w, h, share) => {
+    const mark = await raster(Math.round(Math.min(w, h) * share))
+      .png()
+      .toBuffer();
+    return sharp({
+      create: { width: w, height: h, channels: 3, background: ground },
+    }).composite([{ input: mark, gravity: "centre" }]);
+  };
   if (!sharp) {
     console.warn(
       "favicon: sharp is not installed, so favicon.ico, apple-touch-icon.png and og-image.jpg were not written",
     );
   } else {
     if (all || (!site && !(await exists(file("favicon.ico"))))) {
-      await writeFile(
-        file("favicon.ico"),
-        ico(await raster(roundSvg, 32).png().toBuffer()),
-      );
+      const png = keep
+        ? await sharp(Buffer.from(current), { density: 300 })
+            .resize(32, 32, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+            .png()
+            .toBuffer()
+        : await raster(32).png().toBuffer();
+      await writeFile(file("favicon.ico"), ico(png));
       writes.push("favicon.ico");
     }
     if (all || (!site && !(await exists(file("apple-touch-icon.png"))))) {
-      await raster(squareSvg, 180)
-        .flatten({ background: colour })
+      // iOS rounds the corners itself and fills what is transparent with black: the mark on its ground, in the
+      // middle 60 % of the square
+      await (await onGround(180, 180, 0.6))
+        .removeAlpha()
         .png()
         .toFile(file("apple-touch-icon.png"));
       writes.push("apple-touch-icon.png");
@@ -264,13 +332,8 @@ async function main() {
       ogKey = found ? found[1] : "";
     }
     if (!(await exists(og)) || (ogOwn && (ogKey !== key || !ifMissing))) {
-      const mark = await raster(svgOf(art, { colour, rounded: true }), 144)
-        .png()
-        .toBuffer();
-      await sharp({
-        create: { width: 1200, height: 630, channels: 3, background: CANVAS },
-      })
-        .composite([{ input: mark, gravity: "centre" }])
+      const card = await (await onGround(1200, 630, 0.32)).png().toBuffer();
+      await sharp(card)
         .jpeg({ quality: 90, mozjpeg: true })
         .withExif({ IFD0: { ImageDescription: `favicon.mjs:${key}` } })
         .toFile(og);
@@ -279,7 +342,10 @@ async function main() {
   }
   if (writes.length || !ifMissing)
     console.log(
-      `favicon: ${writes.join(", ") || "nothing to write"} (${site ? "the current site's icons kept: op.config.json favicon \"site\"" : `from ${from}${keep ? "; favicon.svg made by hand, kept" : ""}`})`,
+      `favicon: ${writes.join(", ") || "nothing to write"} (${site ? 'the current site\'s icons kept: op.config.json favicon "site"' : `from ${from}, its ground ${ground}${keep ? "; favicon.svg made by hand, kept" : ""}`})` +
+        (auto.length && !site
+          ? `\nfavicon: the mark (${art.colour}) almost vanishes on a tab bar, so it is ${auto.join(" and ")} (op.config.json faviconLight, faviconDark choose another colour)`
+          : ""),
     );
 }
 

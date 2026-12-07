@@ -6,8 +6,8 @@ Read before turning one on, changing one, making a custom one, or writing a comp
 - All three are off in the starter, each turned on per project. Each is one key of op.config.json, `false` or a
   preset, read by `src/utils/finishes.ts`:
   - `"loader"`: `"logo"` (the default: the site's logo revealed on the brand's ground, below), `"mark"` (the site's
-    square mark on the page's ground), `"counter"` (a count to 100 at the foot of the screen, a line filling under
-    it), `"curtain"` (the brand's ground lifting away whole), `"custom"`; `true` is `"logo"`
+    mark, src/assets/logo/mark.svg, on the page's ground), `"counter"` (a count to 100 at the foot of the screen, a
+    line filling under it), `"curtain"` (the brand's ground lifting away whole), `"custom"`; `true` is `"logo"`
     (src/components/system/Loader.astro);
   - `"transition"`: `"fade"` (the page fades out, the next fades in), `"slide"` (the page lifts away a little, the
     next rises into place), `"curtain"` (the brand's ground rises over the page while the next one loads, then lifts
@@ -19,7 +19,7 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   The next build carries them and site.json announces them (`motion`: each one's preset, and the presets the site
   has). OP System's « Expérience » (Web, under Système) shows them, replays them and asks Claude for a change. Turn
   one on only when the team asks for it, and log it in PROJECT.md.
-- The logo loader (Sam, Oct 27: « prends le logo du site en SVG et anime-le », never the favicon's square mark):
+- The logo loader (Sam, Oct 27: « prends le logo du site en SVG et anime-le », never the favicon's mark):
   - the logo is `src/assets/logo/logo.svg`, inlined by Loader.astro, never `mark.svg` nor the favicon. Draw it in
     `fill="currentColor"` (or `stroke`) wherever it has the one colour, so it takes the ground's text colour; a logo of
     several colours keeps them, and its ground is then one they read on. No logo yet: the site's name rises instead.

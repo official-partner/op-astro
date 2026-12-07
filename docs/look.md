@@ -8,14 +8,27 @@ Read before replacing the starter's look with a client's, or touching the logo, 
   page (then `src/components/system/StarterHome.astro` goes). Nothing of Lumos's own look comes back: no Lumos logo,
   colour or showcase page; its credit stays in README.md and LICENSE only.
 - The client's logo goes in `src/assets/logo/logo.svg`: the nav and the footer show it in place of the site's name.
-- Logo and favicon: when a client's logo is added, draw `src/assets/logo/mark.svg` from the logo's first letter: that
-  letter's own path cut out of the logo's SVG (never a letter set in a font), centred on a square of the brand's main
-  colour (a `viewBox` square, the colour edge to edge, the letter about 42 % of the square's height, as OP System's own
-  mark: 13.5 of 32), in the colour the logo uses on that ground. Set `brandColor` in op.config.json to the same colour,
-  run `npm run favicon` (it writes `public/favicon.svg`, `favicon.ico`, `apple-touch-icon.png` and, unless one was
-  made by hand, `og-image.jpg`), look at the result, commit them with the mark. A site with no logo yet: its initial
-  (SITE_NAME) on OP's ink, which `prebuild` keeps up to date when the name or `brandColor` changes. A favicon or a
-  social image made by hand is never replaced by the build.
+- The mark and the favicon (Sam, Dec 7: the mark on no ground, never a letter on a square of colour). When a client's
+  logo is added, draw `src/assets/logo/mark.svg`, the one element the site's icons are made of:
+  - What it is, in this order: the logo's first letter when it reads alone at 16 px (that letter's own path cut out of
+    the logo's SVG, never a letter set in a font); else a graphic element of the logo (a symbol, a monogram, a
+    distinctive shape); else a graphic element of the site the team chooses. A wordmark is never squeezed in whole.
+  - How: its path alone, in the logo's own colour or the brand's, filled, on no ground (no rect, no square of colour);
+    a square `viewBox` fitted to it, the element's longer side 92 to 96 % of the square, centred (Muze's M: 463 wide in
+    a 479 square).
+  - Set `brandColor` in op.config.json to the brand's colour, run `npm run favicon`: it writes `public/favicon.svg`
+    (the mark, transparent), `favicon.ico` (the same at 32 px, transparent), `apple-touch-icon.png` (180 px: the mark
+    in the middle 60 % of a ground, since iOS fills transparency with black) and, unless one was made by hand,
+    `og-image.jpg` (the mark on that ground). The ground is ink or white, whichever the mark stands out on more, or
+    `iconGround` in op.config.json.
+  - The tab bar is light or dark, as the browser and the system choose. Where the mark almost vanishes on one (OKLab
+    distance under 0.12: ink on a dark tab, a pale tint on a light one), favicon.svg gives it ink on a light tab and
+    white on a dark one (`prefers-color-scheme`, scoped to the mark) and the script says so; `faviconLight` or
+    `faviconDark` in op.config.json choose that colour instead. Look at the result on both tabs (16 and 32 px), commit
+    the icons with the mark.
+  - A site with no logo yet: its initial (SITE_NAME), drawn in strokes in `brandColor` (OP's ink by default) on no
+    ground, which `prebuild` keeps up to date when the name or `brandColor` changes. A favicon or a social image made
+    by hand is never replaced by the build.
 - A site redone keeps the current site's icons (Oct 27, Sam): at a « same » or « redo » project's setup OP System
   copies them from the export into `public/` on `review` (favicon.ico, apple-touch-icon.png, favicon.svg when the site
   has one, else the starter's favicon.svg goes) and writes `"favicon": "site"` in op.config.json; `scripts/favicon.mjs`
