@@ -2,6 +2,11 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« pas de UI du site web dans l'image de partage, genre la nav dans Soma »): a share image never
+  shows the site's interface: never a capture of a page with its nav, a button or a banner; a photo of the page's own
+  subject, or the logo on the brand's colour (docs/look.md). A logo kept elsewhere than src/assets/logo/logo.svg is
+  named in op.config.json `logoFile` (Soma's wordmark, public/masks/wordmark.svg).
+
 - 2026-12-07, Sam (« faire une passe sur nos sites existants pour revoir le favicon et l'image de partage »): the
   iPhone icon sits on the brand's colour too, like the share image (`iconGround` for another). On that ground the mark
   and the logo keep their colour when it shows (contrast 3 or more); in currentColor, or in one colour that hardly
