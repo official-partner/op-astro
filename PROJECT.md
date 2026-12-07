@@ -2,6 +2,19 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« prioriser des icônes sur fond transparent et non pas fond de couleur avec une lettre… changer
+  cette règle-là dans le starter… prioriser la première lettre du logo, analyser le logo en SVG… ou un élément
+  graphique du site »): **the favicon is the mark on no ground**. `src/assets/logo/mark.svg` is an element of the logo
+  (its first letter's own path by default, else a symbol or a shape of the logo, else a graphic element of the site),
+  filled in its colour, in a square viewBox fitted to it (its longer side 92 to 96 %), never a letter on a square of
+  colour. scripts/favicon.mjs version 2: favicon.svg and favicon.ico are transparent; apple-touch-icon.png (iOS fills
+  transparency with black) and og-image.jpg put the mark on a ground, ink or white by contrast or `iconGround`; where
+  the mark almost vanishes on a light or a dark tab (OKLab distance under 0.12), favicon.svg gives it ink or white
+  there (`prefers-color-scheme`, scoped to the mark's group so the loader's inlined copy styles nothing else), or
+  `faviconLight` / `faviconDark`. A site with no logo: its initial in strokes in `brandColor`, transparent (the
+  starter's « N » in ink, white on a dark tab). First on Muze (the logo's M in lime). docs/look.md, README.md.
+  Checked: the icons drawn at 16 and 32 px on Chrome's light and dark tab bars, Muze's and the starter's.
+
 - 2026-12-01, Sam (20:43: « les skills, je les mettrais aussi dans le starter… si on n'a pas le connecteur »; « est-ce
   que Claude, la première étape, c'est de voir s'il peut lire un skill »): OP's eight skills are in each site's own
   repository, `.agents/skills/op-…/SKILL.md` with its link in `.claude/skills/`, written by OP System when it makes

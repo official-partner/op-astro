@@ -9,7 +9,7 @@ interface Props {
   render?: boolean;
   /** `head`: its styles and the script that decides, before the first paint, whether it plays. `cover`: the screen itself, first in the body. */
   part: "head" | "cover";
-  /** The screen: the site's logo revealed on the brand's ground (`logo`, the default), the site's square mark (`mark`), a count to 100 (`counter`), a curtain in the brand's colour that lifts away (`curtain`), or the site's own (`custom`: src/components/system/LoaderCustom.astro). */
+  /** The screen: the site's logo revealed on the brand's ground (`logo`, the default), the site's mark (`mark`), a count to 100 (`counter`), a curtain in the brand's colour that lifts away (`curtain`), or the site's own (`custom`: src/components/system/LoaderCustom.astro). */
   preset?: LoaderPreset;
 }
 
@@ -69,7 +69,7 @@ const ground = (() => {
 
 /* The logo preset: the site's logo (src/assets/logo/logo.svg), inline so it takes the ground's text colour
    (`currentColor`), each of its shapes a part that rises into place, from left to right. Never the favicon nor the
-   square mark. Without a logo yet, the site's name rises in its place. */
+   mark. Without a logo yet, the site's name rises in its place. */
 const [logoFile] = Object.values(
   import.meta.glob<string>("/src/assets/logo/logo.svg", {
     eager: true,
@@ -119,7 +119,7 @@ const logo = (() => {
   return { svg, parts: shapes.length };
 })();
 
-/* The mark preset: the site's square mark (src/assets/logo/mark.svg), else its favicon (scripts/favicon.mjs) */
+/* The mark preset: the site's mark (src/assets/logo/mark.svg), else its favicon (scripts/favicon.mjs) */
 const [mark] = Object.values(
   import.meta.glob<string>("/src/assets/logo/mark.svg", {
     eager: true,

@@ -30,7 +30,8 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   SEO and addresses) and `dist/_headers` and stops a build that holds a secret
   key (Security, below; Oct 17, 2026, Sam).
 - `op.config.json`: the project's id, name, client, studio and description, its staging link if it has one,
-  `brandColor` (the ground of the favicon until the site has its logo's mark; OP's ink by default), `systemPages`
+  `brandColor` (the colour of the favicon's initial until the site has its logo's mark; OP's ink by default),
+  `iconGround`, `faviconLight` and `faviconDark` when the icons need them (docs/look.md), `systemPages`
   (the team's pages, shown under Système in OP System), `designWidth` (the width the design is drawn at, when values
   follow the screen's width; 1440 by default), `domain` (the client's domain, empty until the launch: `SITE_URL` reads
   it) and `live` (false until the launch: every build is kept out of search engines until then, `dist/_headers`; OP
@@ -41,7 +42,7 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   and the smooth scroll Oct 27, 2026, Sam): `src/components/system/Loader.astro` (from the first paint until the fonts
   and the first image in view are ready, 600 ms to 2.5 s, once per tab session, `?op-loader` to replay it: the site's
   logo rising on the brand's ground, then the ground lifting away (the default since Oct 27, 2026, Sam: « prends le
-  logo du site en SVG et anime-le », not the favicon's square mark), the site's square mark, a count to 100, or a
+  logo du site en SVG et anime-le », not the favicon's mark), the site's mark, a count to 100, or a
   curtain in the brand's colour), `src/components/system/PageTransitions.astro` (Astro's
   `<ClientRouter />`, never Barba: a fade, a short slide, or a curtain that covers the page while the next one loads;
   a crossfade or a cut with reduced motion) and `src/components/system/SmoothScroll.astro` (Lenis 1.3, MIT, loaded
@@ -80,8 +81,9 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   swatches, the themes and the first page with the client's; Lumos's code (components, utilities, conventions, skills)
   stays as it is.
 - `scripts/favicon.mjs` (`npm run favicon`, and `prebuild` for what is missing): `public/favicon.svg`, `favicon.ico`,
-  `apple-touch-icon.png` and `og-image.jpg` from the logo's mark (`src/assets/logo/mark.svg`), or from the site's
-  initial on `brandColor` until there is one (docs/look.md).
+  `apple-touch-icon.png` and `og-image.jpg` from the logo's mark (`src/assets/logo/mark.svg`: an element of the logo,
+  its first letter by default, on no ground), or from the site's initial in `brandColor` until there is one; the tab's
+  icons are transparent, the iPhone's and the share image put the mark on a ground (docs/look.md, Dec 7, 2026, Sam).
 
 ## Start a site
 
