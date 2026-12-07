@@ -13,21 +13,26 @@ Read before replacing the starter's look with a client's, or touching the logo, 
   - What it is, in this order: the logo's first letter when it reads alone at 16 px (that letter's own path cut out of
     the logo's SVG, never a letter set in a font); else a graphic element of the logo (a symbol, a monogram, a
     distinctive shape); else a graphic element of the site the team chooses. A wordmark is never squeezed in whole.
-  - How: its path alone, in the logo's own colour or the brand's, filled, on no ground (no rect, no square of colour);
+  - How: its path alone, filled, on no ground (no rect, no square of colour), in the colour the logo takes on the
+    brand's colour (Sani's white S, Tranter's cream D; Muze's lime M, the logo's colour where it has no ground);
     a square `viewBox` fitted to it, the element's longer side 92 to 96 % of the square, centred (Muze's M: 463 wide in
     a 479 square).
   - Set `brandColor` in op.config.json to the brand's colour, run `npm run favicon`: it writes `public/favicon.svg`
-    (the mark, transparent), `favicon.ico` (the same at 32 px, transparent), `apple-touch-icon.png` (180 px: the mark
-    in the middle 60 % of a ground, since iOS fills transparency with black; the ground ink or white, whichever the
-    mark stands out on more, or `iconGround` in op.config.json) and, unless one was made by hand, `og-image.jpg`.
+    (the mark, transparent), `favicon.ico` (the same at 32 px, transparent, in its light tab's colour),
+    `apple-touch-icon.png` (180 px: the mark in the middle 60 % of the brand's colour, since iOS fills transparency
+    with black; `iconGround` in op.config.json for another ground) and, unless one was made by hand, `og-image.jpg`.
   - The share image (Sam, Dec 7: « ça peut être le full logo, sur les couleurs principales du brand »): the whole
     logo (`src/assets/logo/logo.svg`), centred, at most half the width and a third of the height, on the brand's
-    colour (`brandColor`, or `shareGround` in op.config.json). A logo drawn in `currentColor` takes ink or white,
-    whichever stands out more on that ground; a logo whose own colour hardly shows on it (contrast under 3) goes on ink
-    or white instead. No logo yet: the mark, else the initial, the same way. A share image made by hand is kept.
+    colour (`brandColor`, or `shareGround` in op.config.json). On that ground, the iPhone icon's mark and the share
+    image's logo keep their colour when it shows (contrast 3 or more); drawn in `currentColor`, or in one colour that
+    hardly shows there, they take the colour the brand writes on its own colour (the text of the loader's theme:
+    `loaderTheme`, else `.theme-brand`, else the theme whose background is `brandColor`), else the mark's colour, else
+    ink or white; a logo of several colours that hardly shows goes on ink or white. No logo yet: the mark, else the
+    initial, the same way. A share image made by hand is kept (a photo the team chose stays).
   - The tab bar is light or dark, as the browser and the system choose. Where the mark almost vanishes on one (OKLab
-    distance under 0.12: ink on a dark tab, a pale tint on a light one), favicon.svg gives it ink on a light tab and
-    white on a dark one (`prefers-color-scheme`, scoped to the mark) and the script says so; `faviconLight` or
+    distance under 0.12: ink on a dark tab, a pale tint on a light one), favicon.svg gives it the brand's colour on
+    that tab when it shows well there, else ink on a light tab and white on a dark one (`prefers-color-scheme`, scoped
+    to the mark) and the script says so; `faviconLight` or
     `faviconDark` in op.config.json choose that colour instead. Look at the result on both tabs (16 and 32 px), commit
     the icons with the mark.
   - A site with no logo yet: its initial (SITE_NAME), drawn in strokes in `brandColor` (OP's ink by default) on no
