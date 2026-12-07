@@ -9,7 +9,8 @@ cover. How to build with Lumos: AGENTS.md, below.
 - The starter has nothing of its own. A site writes here, in a few lines, what only it has: its client and its
   language; the design it is built from (the Figma's file, its frames, the width it is drawn at); its system (the
   scale of system/site.json, the rails of its grid, its role tokens); the pages that have a target (review/data/);
-  what is turned on (the loading screen, the transitions, the smooth scroll); what its checks must hold
+  its finishing touches where they differ from the start (the fade and the smooth scroll are in every site; a
+  loading screen, another transition, docs/finishes.md); what its checks must hold
   (« l'accueil : 92 sur 92 dans la cible »). The system in prose is DESIGN.md, the decisions PROJECT.md.
 
 ## Working here

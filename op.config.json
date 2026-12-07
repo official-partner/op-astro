@@ -10,8 +10,8 @@
   "phase": "wireframes",
   "starter": true,
   "loader": false,
-  "transition": false,
-  "smoothScroll": false,
+  "transition": "fade",
+  "smoothScroll": "medium",
   "brandColor": "#141413",
   "systemPages": [
     "composantes"

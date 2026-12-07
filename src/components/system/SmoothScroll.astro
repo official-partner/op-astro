@@ -27,21 +27,40 @@ const { render = true, intensity = "medium", touch = false } = Astro.props;
 <script>
   import { syncLenis } from "@/utils/smooth-scroll.ts";
 
-  /* The smooth scroll (op.config.json "smoothScroll"; Lenis, MIT): the wheel's scroll glides at the site's intensity
-     (Lenis's lerp, in the meta above) while the browser's own scroll stays underneath (find in page, anchors, the
-     keyboard). Never with reduced motion (it stops when the setting changes) and, unless the site asks for it, never
-     on a touch screen, where Lenis is not even loaded. Once per visit: with Astro's router it lives across pages,
-     stopped while a page changes and measured again after. */
+  /* The smooth scroll (op.config.json "smoothScroll", on in every site since Dec 7; Lenis, MIT): the wheel's scroll
+     glides at the site's intensity (Lenis's lerp, in the meta above) while the browser's own scroll stays underneath
+     (find in page, anchors, the keyboard). Once per visit: with Astro's router it lives across pages, stopped while a
+     page changes and measured again after. It stands aside, page by page, where it would get in the way:
+     - reduced motion: never (it stops when the setting changes);
+     - a touch screen: the phone's own scroll, Lenis not even loaded, unless the site asks for it ("smoothScrollTouch");
+     - a page with an iframe (a map, a form, a booking widget: they take the wheel and scroll inside): the browser's
+       own scroll on that page, also when the iframe comes later. A video player (YouTube, Vimeo, Cloudflare Stream,
+       Wistia, Loom) does not scroll inside, and keeps it; so does an iframe the team checked, in a
+       `data-lenis-keep` element;
+     - a block that scrolls on its own (overflow auto or scroll in CSS: a menu, a modal's body, a row of cards): it
+       scrolls natively while it can, in the direction it can (Lenis's allowNestedScroll), then the page goes on
+       gliding. A window (<dialog>) and anything in a `data-lenis-prevent` element never move the page. */
   const meta = () =>
     document.querySelector<HTMLMetaElement>('meta[name="op-smooth-scroll"]');
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const touchOnly = matchMedia("(hover: none) and (pointer: coarse)");
+  const PLAYER =
+    /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|cloudflarestream\.com|videodelivery\.net|wistia\.(com|net)|loom\.com)\//i;
   let stop: (() => void) | null = null;
   let starting = false;
 
+  /* an iframe that takes the wheel, shown on the page (not a video player, not one the team checked) */
+  const iframeHere = () =>
+    [...document.querySelectorAll("iframe")].some(
+      (frame) =>
+        !frame.closest("[data-lenis-keep]") &&
+        !PLAYER.test(frame.src) &&
+        frame.getClientRects().length > 0,
+    );
+
   const wanted = () => {
     const m = meta();
-    if (!m || reduce.matches) return false;
+    if (!m || reduce.matches || iframeHere()) return false;
     return !touchOnly.matches || m.dataset.touch === "true";
   };
 
@@ -57,6 +76,8 @@ const { render = true, intensity = "medium", touch = false } = Astro.props;
       syncTouch: meta()?.dataset.touch === "true",
       autoRaf: false,
       stopInertiaOnNavigate: true,
+      allowNestedScroll: true,
+      prevent: (node) => node.nodeName === "DIALOG",
     });
     stop = syncLenis(lenis);
   };
@@ -68,6 +89,24 @@ const { render = true, intensity = "medium", touch = false } = Astro.props;
       stop = null;
     }
   };
+
+  /* an iframe added or taken away after the page opened (a widget's script, an embed that waits for a click): the
+     page checked again at the next frame */
+  const holdsFrame = (node: Node) =>
+    node.nodeName === "IFRAME" ||
+    (node instanceof Element && node.querySelector("iframe") !== null);
+  let pending = 0;
+  new MutationObserver((changes) => {
+    if (pending) return;
+    const moved = changes.some((c) =>
+      [...c.addedNodes, ...c.removedNodes].some(holdsFrame),
+    );
+    if (!moved) return;
+    pending = requestAnimationFrame(() => {
+      pending = 0;
+      check();
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
 
   reduce.addEventListener("change", check);
   touchOnly.addEventListener("change", check);

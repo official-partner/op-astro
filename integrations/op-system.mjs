@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { finishes, LOADER_PRESETS, TRANSITION_PRESETS, SCROLL_INTENSITIES } from "../src/utils/finishes.ts";
+import { finishes } from "../src/utils/finishes.ts";
 import { checkRules } from "../scripts/rules.mjs";
 import { checkSeo } from "../scripts/seo.mjs";
 
@@ -602,23 +602,6 @@ export default function opSystem(site) {
         const routed = routedPages;
         if (routed) lib("view-transitions");
         const libraries = [...libs.values()];
-        // the finishing touches (Oct 27; op.config.json loader, transition, smoothScroll): OP System's « Expérience »
-        // shows each, its preset, the presets the site has (its own, "custom", when it has the file), and replays them:
-        // the loading screen with ?op-loader, the transition by following a link, the smooth scroll with op:glide
-        const en = lang === "en";
-        const motionOf = {
-          loader: finish.loader ? { name: en ? "Loading screen" : "Écran de chargement", preset: finish.loader } : null,
-          transition: finish.transition || routed ? { name: en ? "Page transition" : "Transition entre les pages", kind: "view-transitions",
-            preset: finish.transition || "custom" } : null,
-          smoothScroll: finish.smoothScroll ? { name: en ? "Smooth scroll" : "Défilement fluide", library: "lenis",
-            intensity: finish.smoothScroll.intensity, touch: finish.smoothScroll.touch } : null,
-          presets: {
-            loader: [...LOADER_PRESETS, ...(ownFile("LoaderCustom") ? ["custom"] : [])],
-            transition: [...TRANSITION_PRESETS, ...(ownFile("TransitionCustom") ? ["custom"] : [])],
-            smoothScroll: [...SCROLL_INTENSITIES],
-          },
-        };
-
         let domain = "";
         try { domain = siteUrl ? new URL(siteUrl).host : ""; } catch { domain = ""; }
         const manifest = {
@@ -643,7 +626,6 @@ export default function opSystem(site) {
           themes: themeList,
           eases,
           libraries,
-          motion: motionOf,
           components: [],
           changes: [],
         };

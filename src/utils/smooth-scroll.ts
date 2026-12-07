@@ -1,5 +1,6 @@
 /**
- * The page's smooth scroll (op.config.json "smoothScroll": src/components/system/SmoothScroll.astro starts Lenis). A
+ * The page's smooth scroll (op.config.json "smoothScroll", on by default: src/components/system/SmoothScroll.astro
+ * starts Lenis, and stands it aside on a page with an iframe, under reduced motion and on a touch screen). A
  * script that needs it waits for it here, never on a global:
  *
  *   onLenis((lenis) => lenis.on("scroll", () => …));
@@ -50,8 +51,7 @@ export function scrollTriggerWithLenis(
   if (handTo) handTo(gsapPair);
 }
 
-/** Drives `lenis` (SmoothScroll.astro): its frames, Astro's page changes, OP System's « Voir » (`op:glide`). Returns
- * the function that stops it. */
+/** Drives `lenis` (SmoothScroll.astro): its frames and Astro's page changes. Returns the function that stops it. */
 export function syncLenis(lenis: Lenis): () => void {
   current = lenis;
   let frame = 0;
@@ -88,24 +88,13 @@ export function syncLenis(lenis: Lenis): () => void {
     lenis.start();
   };
 
-  /* OP System's « Voir » (the review's bridge, op:glide): the page glides most of a screen down at the site's
-     intensity, or back to the top from the foot */
-  const glide = (event: Event) => {
-    event.preventDefault();
-    const end = document.documentElement.scrollHeight - innerHeight;
-    const y = window.scrollY;
-    lenis.scrollTo(y < end - 4 ? Math.min(end, y + innerHeight * 0.8) : 0);
-  };
-
   document.addEventListener("astro:before-preparation", leaving);
   document.addEventListener("astro:after-swap", arrived);
-  document.addEventListener("op:glide", glide);
   waiting.forEach((use) => use(lenis));
 
   return () => {
     document.removeEventListener("astro:before-preparation", leaving);
     document.removeEventListener("astro:after-swap", arrived);
-    document.removeEventListener("op:glide", glide);
     cancelAnimationFrame(frame);
     if (gsap && ticker) gsap.ticker.remove(ticker);
     handTo = null;

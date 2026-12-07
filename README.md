@@ -10,13 +10,7 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   op-system's README, site.json). The pages come from the built HTML; the Web System from `src/styles/base.css` (each
   fluid token as its value at 320 px and at 1440 px, each colour, each theme's roles); the project from
   `op.config.json`. Nothing of it runs in the browser: OP System adds its own bridge to the pages through its proxy.
-  Its `motion` says what OP System can show of the site's finishing touches (Oct 27, 2026): `{ loader: { name,
-  preset } | null, transition: { name, kind: "view-transitions", preset } | null, smoothScroll: { name, library:
-  "lenis", intensity, touch } | null, presets: { loader, transition, smoothScroll } }`, each `null` unless
-  op.config.json turns it on (`loader`, `transition`, `smoothScroll`; the transition also when the built pages carry
-  Astro's router), `presets` what the site has (the starter's three of each, and `custom` when the site has its own
-  file). OP System's « Expérience » shows them and replays them: the loading screen by loading the home page with
-  `?op-loader`, the transition by following a link of the page, the smooth scroll with `op:glide`. Beside it: the tints the themes use (each
+  Beside it: the tints the themes use (each
   colour's `derived`, with the CSS it is written with), the layout grid (`grid`: `--site-margin`, `--site-gutter`, and
   `--site-columns` per screen, the grid's only name: the starter declares 4, 8 and 12 beside the margin and the gutter;
   a site without it has `columns: null` and OP System says it declares no grid, and the build warns when a
@@ -35,19 +29,22 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
   (the team's pages, shown under Système in OP System), `designWidth` (the width the design is drawn at, when values
   follow the screen's width; 1440 by default), `domain` (the client's domain, empty until the launch: `SITE_URL` reads
   it) and `live` (false until the launch: every build is kept out of search engines until then, `dist/_headers`; OP
-  System's « Lancer le site » sets both), `loader`, `transition` and `smoothScroll` (the finishing touches, each
-  false or a preset; `loaderTheme`, the theme the logo loader's ground takes until the team turns it on: docs/finishes.md). `starter`: `true` while the site is still the starter's: OP System shows its empty states in place of the pages, the Web System and the components (Dec 1, 2026, Sam); `"pages"` once the site's system is made (op-web-system), removed once a first page is built. `phase`: `"wireframes"` while the wireframes are the work (OP System opens on them and lists them first), `"build"` once the pages are designed (Dec 1, 2026, Sam); the starter begins in `"wireframes"`. The turn to `"build"` is also the favicon's new round: its mark drawn from the logo, the icons and the share image made again (docs/look.md, Dec 7, 2026, Sam).
-- The finishing touches, each ready to turn on with a preset and to restyle per client (Oct 17, 2026; Sam: « un loading
-  screen par projet et un langage de transition entre les pages (comme Barba), intégré dans l'UX de l'app »; presets
-  and the smooth scroll Oct 27, 2026, Sam): `src/components/system/Loader.astro` (from the first paint until the fonts
+  System's « Lancer le site » sets both), `loader`, `transition` and `smoothScroll` (the finishing touches: the fade
+  and the medium smooth scroll in every site, the loader off until the team asks for it; each a preset, or `false`
+  only when the team asks; `loaderTheme`, the theme the logo loader's ground takes: docs/finishes.md). `starter`: `true` while the site is still the starter's: OP System shows its empty states in place of the pages, the Web System and the components (Dec 1, 2026, Sam); `"pages"` once the site's system is made (op-web-system), removed once a first page is built. `phase`: `"wireframes"` while the wireframes are the work (OP System opens on them and lists them first), `"build"` once the pages are designed (Dec 1, 2026, Sam); the starter begins in `"wireframes"`. The turn to `"build"` is also the favicon's new round: its mark drawn from the logo, the icons and the share image made again (docs/look.md, Dec 7, 2026, Sam).
+- The finishing touches, each a preset to restyle per client (Oct 17, 2026; Sam: « un loading screen par projet et un
+  langage de transition entre les pages (comme Barba) »; presets and the smooth scroll Oct 27, 2026, Sam; the
+  transition and the smooth scroll in every site since Dec 7, 2026, Sam: « le smooth scroll et la transition de page,
+  c'est toujours inclus »): `src/components/system/Loader.astro` (from the first paint until the fonts
   and the first image in view are ready, 600 ms to 2.5 s, once per tab session, `?op-loader` to replay it: the site's
   logo rising on the brand's ground, then the ground lifting away (the default since Oct 27, 2026, Sam: « prends le
   logo du site en SVG et anime-le », not the favicon's mark), the site's mark, a count to 100, or a
   curtain in the brand's colour), `src/components/system/PageTransitions.astro` (Astro's
   `<ClientRouter />`, never Barba: a fade, a short slide, or a curtain that covers the page while the next one loads;
-  a crossfade or a cut with reduced motion) and `src/components/system/SmoothScroll.astro` (Lenis 1.3, MIT, loaded
-  only where it runs: never with reduced motion, not on a touch screen unless asked; `src/utils/smooth-scroll.ts` for
-  a script that needs it and for GSAP's ScrollTrigger). A custom loader or transition is the site's own file
+  a crossfade or a cut with reduced motion; the fade by default) and `src/components/system/SmoothScroll.astro` (Lenis
+  1.3, MIT, loaded only where it runs: never with reduced motion, not on a touch screen unless asked, not on a page
+  with an iframe that takes the wheel; a block that scrolls on its own scrolls natively; `src/utils/smooth-scroll.ts`
+  for a script that needs it and for GSAP's ScrollTrigger). A custom loader or transition is the site's own file
   (`LoaderCustom.astro`, `TransitionCustom.astro`) that Claude makes from the team's words. Every script of the
   components runs again after a page change through `src/utils/page.ts` (`onPage`).
 - Tokens per screen: Lumos's fluid tokens (`--x-min`, `--x-max`) show as their two ends; a site whose values change by
@@ -174,8 +171,8 @@ skill. What OP changed in Lumos's own files, so an upgrade keeps it:
 - `src/consts.ts`: French placeholders, `SITE_LOCALE` fr-CA, the components page (`/composantes`) out of search
   engines.
 - `src/layouts/BaseLayout.astro`: `lang` from `SITE_LOCALE`; the finishing touches (`Loader`, its head part and its
-  cover; `PageTransitions`, its head part and its curtain; `SmoothScroll`), each rendered only when op.config.json
-  turns it on, and `data-page-transition` on `<html>` for the transition's preset.
+  cover, when op.config.json turns it on; `PageTransitions`, its head part and its curtain; `SmoothScroll`: both on
+  unless op.config.json says `false`), and `data-page-transition` on `<html>` for the transition's preset.
 - `Slider`: it answers OP System's `op:reveal` (`src/utils/op-reveal.ts`): the review points at an element in a slide,
   the row goes to that slide (Oct 27, 2026).
 - The scripts of `Nav`, `Footer`, `Form`, `Range`, `Accordion`, `Dropdown`, `Marquee`, `Modal`, `Slider` and `Tabs`:

@@ -2,6 +2,15 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« le smooth scroll et la transition de page, c'est toujours inclus… pas besoin d'avoir un feature
+  dans l'app pour contrôler ça »): every site has the fade between pages and the medium smooth scroll from its start
+  (op.config.json `"transition": "fade"`, `"smoothScroll": "medium"`; a missing key is that default, `false` only when
+  the team asks); the loading screen stays off until asked. OP System's « Expérience » went: the team asks Claude in a
+  conversation, and site.json no longer carries `motion`, nor the smooth scroll `op:glide`. Lenis stands aside where it
+  would get in the way: a page with an iframe that takes the wheel runs the browser's own scroll (a video player keeps
+  it, `data-lenis-keep` for another embed checked), a block with `overflow: auto` or `scroll` scrolls natively while it
+  can (`allowNestedScroll`), a `<dialog>` never moves the page (docs/finishes.md).
+
 - 2026-12-07, Sam (« il faudrait updater ça quand on a un design… pas prendre pour acquis que le favicon est final,
   donc juste faire une nouvelle round à ce moment-là »): the initial is a placeholder for a project's first days. When
   the build starts (a design, the logo, `phase` "build"), the favicon gets a new round: mark.svg from the logo, the

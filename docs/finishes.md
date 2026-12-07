@@ -3,22 +3,26 @@
 Read before turning one on, changing one, making a custom one, or writing a component's script (the transitions change when a script runs).
 
 ## The finishing touches: loading screen, page transitions, smooth scroll
-- All three are off in the starter, each turned on per project. Each is one key of op.config.json, `false` or a
-  preset, read by `src/utils/finishes.ts`:
-  - `"loader"`: `"logo"` (the default: the site's logo revealed on the brand's ground, below), `"mark"` (the site's
-    mark, src/assets/logo/mark.svg, on the page's ground), `"counter"` (a count to 100 at the foot of the screen, a
-    line filling under it), `"curtain"` (the brand's ground lifting away whole), `"custom"`; `true` is `"logo"`
-    (src/components/system/Loader.astro);
-  - `"transition"`: `"fade"` (the page fades out, the next fades in), `"slide"` (the page lifts away a little, the
-    next rises into place), `"curtain"` (the brand's ground rises over the page while the next one loads, then lifts
-    away), `"custom"`; the older `"transitions": true` is `"slide"` (src/components/system/PageTransitions.astro, on
-    Astro's `<ClientRouter />`: a page change no longer reloads the page; never Barba, which would fight Astro's router);
-  - `"smoothScroll"`: `"light"`, `"medium"` or `"strong"` (how long the page glides after the wheel: Lenis's lerp,
-    0.16, 0.1 and 0.065), `true` is `"medium"`; `"smoothScrollTouch": true` smooths a touch screen too, off by default
-    (src/components/system/SmoothScroll.astro, Lenis, MIT).
-  The next build carries them and site.json announces them (`motion`: each one's preset, and the presets the site
-  has). OP System's « Expérience » (Web, under Système) shows them, replays them and asks Claude for a change. Turn
-  one on only when the team asks for it, and log it in PROJECT.md.
+- The page transition and the smooth scroll are in every site from its start (Sam, Dec 7, 2026: « le smooth scroll et
+  la transition de page, c'est toujours inclus »): the fade between pages and the medium smooth scroll, nothing to
+  turn on. The loading screen stays off until the team asks for it. There is no switch for them in OP System any more
+  (its « Expérience » went, Dec 7): the team asks Claude in a conversation, Claude sets op.config.json and logs it in
+  PROJECT.md. Each is one key, read by `src/utils/finishes.ts`; a missing key is the default:
+  - `"transition"`: `"fade"` (the default: the page fades out, the next fades in), `"slide"` (the page lifts away a
+    little, the next rises into place), `"curtain"` (the brand's ground rises over the page while the next one loads,
+    then lifts away), `"custom"`; `false` only when the team asks for none; the older `"transitions": true` is
+    `"slide"` (src/components/system/PageTransitions.astro, on Astro's `<ClientRouter />`: a page change no longer
+    reloads the page; never Barba, which would fight Astro's router). The fade is the start; a transition of the
+    brand's own (`"custom"`, or the curtain in its colours) comes when the team has the idea, or when Claude proposes
+    one that fits the site.
+  - `"smoothScroll"`: `"medium"` (the default), `"light"` or `"strong"` (how long the page glides after the wheel:
+    Lenis's lerp, 0.16, 0.1 and 0.065), `true` is `"medium"`; `false` only when the team asks for none;
+    `"smoothScrollTouch": true` smooths a touch screen too, off by default (src/components/system/SmoothScroll.astro,
+    Lenis, MIT).
+  - `"loader"`: `false` (the default), `"logo"` (the site's logo revealed on the brand's ground, below), `"mark"` (the
+    site's mark, src/assets/logo/mark.svg, on the page's ground), `"counter"` (a count to 100 at the foot of the
+    screen, a line filling under it), `"curtain"` (the brand's ground lifting away whole), `"custom"`; `true` is
+    `"logo"` (src/components/system/Loader.astro).
 - The logo loader (Sam, Oct 27: « prends le logo du site en SVG et anime-le », never the favicon's mark):
   - the logo is `src/assets/logo/logo.svg`, inlined by Loader.astro, never `mark.svg` nor the favicon. Draw it in
     `fill="currentColor"` (or `stroke`) wherever it has the one colour, so it takes the ground's text colour; a logo of
@@ -40,21 +44,33 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   the stylesheets), holds until the fonts are loaded and the first image in view and shown is decoded (an image in a
   closed menu is not waited for; 600 ms at least, 2.5 s at most: `MIN` and `MAX` in its script; the logo's reveal ends
   first; the counter reaches 100 then), then leaves. Once per tab session; `?op-loader`
-  in the address plays it every time (OP System's replay). With reduced motion it does not play, unless asked with
+  in the address plays it every time (to look at it again, and for `npm run shot -- … --loader`). With reduced motion it does not play, unless asked with
   `?op-loader` (then it cuts). Without JS it never shows; if its script fails, its CSS takes it away after 3.5 s. While
   it covers the page, `<html>` has `data-loader="play"`, then `"leave"` as it goes: a page's opening waits for
   `op:loader-leave` on `document` when that attribute says `play`.
 - The transitions: the nav holds still (`view-transition-name: site-nav`); with reduced motion fade and slide become a
   short crossfade and the curtain a cut; back and forward cut with the curtain (op-motion: they can be instant). The
   curtain keeps its element across pages (`transition:persist`) and swaps the page under it, at its top.
-- The smooth scroll: never with reduced motion (it stops when the setting changes), and on a touch screen Lenis is not
-  even loaded unless `smoothScrollTouch` says so; the browser's own scroll stays underneath (find in page, anchors,
-  the keyboard). It starts once per visit and lives across pages with the transitions. A script that needs it waits
-  for it with `onLenis((lenis) => …)` (`src/utils/smooth-scroll.ts`), never a global; a site that adds GSAP's
-  ScrollTrigger calls `scrollTriggerWithLenis(gsap, ScrollTrigger)` once where it registers the plugin (GSAP from a CDN,
-  `window.gsap` and `window.ScrollTrigger`, is found on its own). OP System's « Voir » sends `op:glide` on `document`:
-  the page glides most of a screen down at the site's intensity.
-- A custom one, made from the team's words (a request from « Expérience », « Demander à Claude »), follows OP's motion
+- The smooth scroll stands aside, page by page, where it would get in the way (Sam, Dec 7: « juste être sûr que
+  tout est bien fait à ce niveau-là »):
+  - reduced motion: never (it stops when the setting changes);
+  - a touch screen: Lenis is not even loaded unless `smoothScrollTouch` says so;
+  - a page with an iframe that takes the wheel (a map, a form, a booking widget, any embed that scrolls inside): the
+    browser's own scroll on that page, also when the iframe comes later (a widget's script, an embed after a click).
+    A video player (YouTube, Vimeo, Cloudflare Stream, Wistia, Loom) does not scroll inside: it keeps the smooth
+    scroll, Lenis's own rule taking the pointer off the iframe while the page glides. Another embed checked to work
+    with it goes in an element with `data-lenis-keep`;
+  - a block that scrolls on its own (`overflow: auto` or `scroll` in CSS: the phone menu, a modal's body, a row of
+    cards, a table): it scrolls natively while it can, in the direction it can (Lenis's `allowNestedScroll`), then the
+    page glides on; a vertical wheel over a row that only scrolls sideways still moves the page. A window
+    (`<dialog>`) never moves the page; `data-lenis-prevent` on a block that must never pass the wheel on.
+  The browser's own scroll stays underneath (find in page, anchors, the keyboard). It starts once per visit and lives
+  across pages with the transitions. A script that needs it waits for it with `onLenis((lenis) => …)`
+  (`src/utils/smooth-scroll.ts`), never a global; a site that adds GSAP's ScrollTrigger calls
+  `scrollTriggerWithLenis(gsap, ScrollTrigger)` once where it registers the plugin (GSAP from a CDN, `window.gsap`
+  and `window.ScrollTrigger`, is found on its own). A component that adds an iframe or a scrolling block checks it
+  with the wheel, the smooth scroll on: the page, the block, the page again.
+- A custom one, made from the team's words (asked in a conversation with Claude), follows OP's motion
   skill (`get_skill("op-motion")`: one job, transform and opacity, the named durations and eases of base.css, reduced
   motion, no layout shift) and lives in its own file, never in place of the presets:
   - `"loader": "custom"`: `src/components/system/LoaderCustom.astro`, the cover's content (inside `.loader_wrap.custom`,
@@ -69,7 +85,7 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   Without its file a custom one falls back to the first preset (logo, slide). The timing of all of them is in
   `src/styles/base.css` (`--loader-duration`, `--loader-ease`, `--page-leave-duration`, `--page-leave-ease`,
   `--page-arrive-duration`, `--page-arrive-ease`): they show in OP System's Variables, under Mouvement.
-- Check one: `npm run build` (its site.json `motion`), `npm run shot` on the home and another page (reduced motion: the
+- Check one: `npm run build`, `npm run shot` on the home and another page (reduced motion: the
   page as it ends), and the motion itself frame by frame without reduced motion. The loader: `npm run shot -- / <a
   page> 1440 390 --loader` (every painted frame in `shots/loader/<page>-<width>/`, a contact sheet
   `shots/loader-<page>-<width>.png`, and its timeline: when it covers, on which ground, when it leaves and is gone, the

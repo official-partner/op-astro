@@ -26,8 +26,9 @@ type Props = SeoProps & {
 
 const { theme = "inherit", overlap = false, ...seo } = Astro.props;
 
-/* The finishing touches, each off until op.config.json turns it on (src/utils/finishes.ts): the loading screen, the
-   transition between pages, the smooth scroll. A "custom" one without its file stands in as its first preset. */
+/* The finishing touches (src/utils/finishes.ts): the transition between pages and the smooth scroll, on in every site
+   (the fade, the medium scroll) unless op.config.json says false; the loading screen, off until it turns it on. A
+   "custom" one without its file stands in as its first preset. */
 const own = Object.keys(
   import.meta.glob(
     "/src/components/system/{LoaderCustom,TransitionCustom}.astro",

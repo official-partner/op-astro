@@ -1,9 +1,11 @@
 /**
- * The site's finishing touches, as op.config.json turns them on (Oct 27, 2026): the loading screen (`loader`), the
- * transition between pages (`transition`) and the smooth scroll (`smoothScroll`). Each is off (`false`, the default)
- * or one of its presets; `"custom"` is the site's own, made by Claude from the team's words
- * (src/components/system/LoaderCustom.astro, TransitionCustom.astro). Read by the layout and by OP System's
- * integration (integrations/op-system.mjs), which announces them in site.json `motion`.
+ * The site's finishing touches, as op.config.json sets them: the transition between pages (`transition`) and the
+ * smooth scroll (`smoothScroll`), on in every site (Sam, Dec 7, 2026: « le smooth scroll et la transition de page,
+ * c'est toujours inclus »), and the loading screen (`loader`), off until the team asks for it. A missing key is the
+ * default: the fade, the medium scroll, no loader. `false` turns one off, only when the team asks for it in so many
+ * words; `"custom"` is the site's own, made by Claude from the team's words (src/components/system/LoaderCustom.astro,
+ * TransitionCustom.astro). Read by the layout and by OP System's integration (integrations/op-system.mjs). They are
+ * changed in a conversation with Claude, no longer from the app (its « Expérience » went, Dec 7).
  *
  * Older keys still read: `"loader": true` is the logo (Oct 27, Sam: the site's logo revealed on the brand's ground; the
  * square mark of the favicon is never the default), `"transitions": true` the short slide.
@@ -40,14 +42,20 @@ const pick = <T extends string>(
   return list.includes(value) || value === "custom" ? (value as T) : null;
 };
 
+/** What a site has when op.config.json does not say: the fade between pages and the medium smooth scroll. */
+export const DEFAULT_TRANSITION: TransitionPreset = "fade";
+export const DEFAULT_INTENSITY: ScrollIntensity = "medium";
+
 export function finishes(config: Record<string, unknown>): Finishes {
   const loader = pick<LoaderPreset>(config.loader, LOADER_PRESETS, "logo");
   const transition =
-    pick<TransitionPreset>(config.transition, TRANSITION_PRESETS, "slide") ??
-    (config.transitions === true ? "slide" : null);
+    config.transition === undefined && config.transitions === undefined
+      ? DEFAULT_TRANSITION
+      : (pick<TransitionPreset>(config.transition, TRANSITION_PRESETS, "slide") ??
+        (config.transitions === true ? "slide" : null));
   const intensity =
-    config.smoothScroll === true
-      ? "medium"
+    config.smoothScroll === undefined || config.smoothScroll === true
+      ? DEFAULT_INTENSITY
       : SCROLL_INTENSITIES.find((i) => i === config.smoothScroll);
   return {
     loader,
