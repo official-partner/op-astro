@@ -107,6 +107,13 @@ cover. How to build with Lumos: AGENTS.md, below.
   the system; one the team accepts goes in `review/data/rules-baseline.json` with its reason, never one a change just
   made.
 
+## The site's own skill
+- `.agents/skills/this-site/SKILL.md` says what this site is made of and how to change it: its pages and where each text
+  lives, its content, its system, its languages, how it is written, who changes what, how a change is checked. Read it
+  before any work here (OP's connector gives it to every Claude with get_project). The starter's is a frame: Claude
+  fills it at the end of the build and keeps it true at every change of structure, in the same commit. One or two
+  pages at most.
+
 ## Read before the work touches it
 | The work | Read |
 | --- | --- |

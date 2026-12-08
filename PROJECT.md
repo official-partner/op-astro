@@ -2,6 +2,11 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-08, Sam (the plan « OP bêta », step 5, « Le skill de chaque projet »): every site has its own skill,
+  `.agents/skills/this-site/SKILL.md`, beside OP's method: its pages, content, system, languages, writing, who changes
+  what and how a change is checked, in one or two pages. The starter's is a frame Claude fills at the end of the build;
+  OP's connector gives it to every Claude before any work (get_project).
+
 - 2026-12-07, Sam (« allons-y avec ton plan de match », the plan « OP bêta », step 3: the site's side): a page has a
   short name for OP System (the layout's `name`, else its title without the site's name, whatever separates them:
   docs/versions.md); a version of a page lives in `src/pages/versions/`, says `versionOf`, stays out of search and the

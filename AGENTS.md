@@ -40,6 +40,7 @@ any scripts they need.
 - `lumos-scaling-graphic` — build an editable graphic that scales as one piece.
 - `lumos-import-webflow` — migrate a Webflow export and connect its CMS.
 - `lumos-upgrade-version` — upgrade Lumos without losing customizations.
+- `this-site` — what this site is made of and how to change it: read before any work here.
 
 OP's own skills (`op-…`: wireframes, the web system, global classes, corrections, the direction, motion, the
 site's script, the critique) are written there by OP System when it makes a site from this starter, never kept in
