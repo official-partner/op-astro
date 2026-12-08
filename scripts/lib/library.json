@@ -34,12 +34,16 @@
    "cde5f7dac814e49e",
    "a140373b1b947de9"
   ],
+  "src/components/global/LanguageLinks.astro": [
+   "40753b201822a28f"
+  ],
   "src/components/global/Nav.astro": [
    "e4718a7d4c802336",
    "4260d1d52a809b4e",
    "60e84ad93b62b4dd",
    "6bef692e5b2340e2",
-   "cb68a0898dfa7f62"
+   "cb68a0898dfa7f62",
+   "d22dc8248599f14a"
   ],
   "src/components/global/NavLink.astro": [
    "15ca36931898a7c7"
@@ -93,7 +97,8 @@
    "78605c63756dab46"
   ],
   "src/components/media/Video.astro": [
-   "acb47d6a4f3eaa71"
+   "acb47d6a4f3eaa71",
+   "6de847cd44a73ed3"
   ],
   "src/components/system/ComponentList.astro": [
    "23388f123c43de8d"
@@ -108,14 +113,19 @@
   "src/components/system/Loader.astro": [
    "80d8f869998fa1ec",
    "39d820b888f10a2a",
-   "e769d538935fa834"
+   "e769d538935fa834",
+   "e4232a5f251530ca"
+  ],
+  "src/components/system/MediaLoad.astro": [
+   "c949cbac603d80fe"
   ],
   "src/components/system/PageTransitions.astro": [
    "7bbe6d1fc9350b21",
    "4ca976934d5de9e6"
   ],
   "src/components/system/SmoothScroll.astro": [
-   "243e8622ba40b0c2"
+   "243e8622ba40b0c2",
+   "cf42fc72d2e23d51"
   ],
   "src/components/system/StarterHome.astro": [
    "90bc99301b944164",
@@ -139,7 +149,8 @@
   "src/components/utility/BaseHead.astro": [
    "609b290d73fe5340",
    "dea258deb44189a0",
-   "d1d3b0cd2137a3ba"
+   "d1d3b0cd2137a3ba",
+   "b413a5b2040e0b0e"
   ],
   "src/components/utility/FormattedDate.astro": [
    "c13f372ec708d30c"
@@ -233,7 +244,8 @@
    "11e4ce0d76902216",
    "7646d2834a60be63",
    "e124f7dcafe5fa62",
-   "8c157ec4f569fde3"
+   "8c157ec4f569fde3",
+   "90c1751e87f0335f"
   ],
   "src/layouts/WireframeLayout.astro": [
    "59184914fa318820"

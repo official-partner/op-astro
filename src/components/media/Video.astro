@@ -24,6 +24,9 @@ type Tail = {
   muted?: boolean;
   /** Fit without cropping and remove the skeleton tint. */
   transparent?: boolean;
+  /** When its file loads. `lazy`: its still picture at once, its file as it comes near, played while seen, let go
+   * when far (src/utils/media-load.ts). `eager`: its file at once, for the first screen's video. */
+  loading?: "lazy" | "eager";
 };
 
 type Props = Head &
@@ -61,9 +64,11 @@ const {
   autoplay = true,
   muted = true,
   transparent = false,
+  loading = "lazy",
   class: className,
   ...rest
 } = Astro.props as AllProps;
+const lazy = loading === "lazy";
 
 if (import.meta.env.DEV && render) {
   if (!src) {
@@ -89,7 +94,11 @@ const isCustom = variant === "custom";
 {
   render && src && (
     <video
-      src={src}
+      src={lazy ? undefined : src}
+      data-src={lazy ? src : undefined}
+      data-op-video
+      data-op-autoplay={autoplay || undefined}
+      preload={lazy ? "none" : undefined}
       poster={poster}
       class:list={[
         "video",
@@ -99,7 +108,7 @@ const isCustom = variant === "custom";
       ]}
       style={isCustom && ratio ? `aspect-ratio: ${ratio};` : undefined}
       loop={loop}
-      autoplay={autoplay}
+      autoplay={!lazy && autoplay}
       muted={muted}
       playsinline
       {...rest}

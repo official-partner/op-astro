@@ -4,9 +4,13 @@ const normalize = (path: string) => `/${path.replace(/^\/+|\/+$/g, "")}`;
 
 const excluded = new Set(NOINDEX_ROUTES.map(normalize));
 
-/** Checks whether a route should be hidden from search. Used by BaseHead. */
+/** Where a page's versions live (`src/pages/versions/`): out of search, the sitemap and the menu (docs/versions.md). */
+export const VERSIONS_DIR = "versions";
+
+/** Checks whether a route should be hidden from search. Used by BaseHead and the sitemap. */
 export function isNoindexRoute(pathname: string): boolean {
-  return excluded.has(normalize(pathname));
+  const route = normalize(pathname);
+  return excluded.has(route) || route === `/${VERSIONS_DIR}` || route.startsWith(`/${VERSIONS_DIR}/`);
 }
 
 /** What an item's page gives Google and a shared link when its « For Google » fields are left empty (Sam, Nov 24: the

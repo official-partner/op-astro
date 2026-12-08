@@ -1,6 +1,7 @@
 ---
-import { SITE_NAME, SITE_DESCRIPTION } from "@/consts.ts";
+import { SITE_NAME, SITE_DESCRIPTION, SITE_LOCALE } from "@/consts.ts";
 import { isNoindexRoute } from "@/utils/seo.ts";
+import { alternatesOf } from "@/utils/i18n.ts";
 import { graph, siteData } from "@/utils/structured.ts";
 import type { SeoProps } from "@/types.ts";
 import config from "../../../op.config.json";
@@ -15,6 +16,8 @@ const {
   type = "website",
   noindex,
   structuredData,
+  versionOf,
+  translations,
 } = Astro.props;
 
 const isNoindex = noindex ?? isNoindexRoute(Astro.url.pathname);
@@ -30,7 +33,13 @@ const verification = Object.entries(((config as { verification?: Record<string, 
 // known at the build (astro.config.mjs), since the staging's Worker renders the page with no public/ folder
 declare const __OP_SVG_ICON__: boolean;
 const hasSvgIcon = typeof __OP_SVG_ICON__ === "undefined" ? true : __OP_SVG_ICON__;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+// a page's version is the page itself for Google: its canonical is the page's (and it stays out of search)
+const canonical = new URL(versionOf || Astro.url.pathname, Astro.site);
+// the same page in each of the site's languages (src/utils/i18n.ts): every one names all, itself included, and
+// x-default is the site's own language's (Astro writes none of these)
+const alternates = isNoindex ? {} : alternatesOf(Astro.url.pathname, translations);
+// written as the canonical is (the build's addresses end with a slash)
+const slashed = (path: string) => (Astro.url.pathname.endsWith("/") && !path.endsWith("/") ? `${path}/` : path);
 const socialImage = new URL(image, Astro.site);
 // structured data (src/utils/structured.ts): the site's own on the home, then the page's (the layout's structuredData),
 // on the pages search engines see
@@ -47,6 +56,16 @@ const things = isNoindex ? [] : [...(Astro.url.pathname === "/" ? siteData() : [
 <meta name="description" content={description} />
 <link rel="canonical" href={canonical} />
 {isNoindex && <meta name="robots" content="noindex, nofollow" />}
+{
+  Object.entries(alternates).map(([locale, path]) => (
+    <link rel="alternate" hreflang={locale} href={new URL(slashed(path), Astro.site)} />
+  ))
+}
+{
+  alternates[SITE_LOCALE] && (
+    <link rel="alternate" hreflang="x-default" href={new URL(slashed(alternates[SITE_LOCALE]), Astro.site)} />
+  )
+}
 
 <meta property="og:type" content={type} />
 <meta property="og:site_name" content={SITE_NAME} />

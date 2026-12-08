@@ -2,6 +2,7 @@
 import type { SvgComponent } from "astro/types";
 import Icon from "@/components/media/Icon.astro";
 import NavLink from "@/components/global/NavLink.astro";
+import LanguageLinks from "@/components/global/LanguageLinks.astro";
 import { SITE_NAME } from "@/consts.ts";
 
 /* The client's logo once it is in src/assets/logo/logo.svg; the site's name set in type until then. */
@@ -49,6 +50,7 @@ const { render = true, overlap = false } = Astro.props;
             <ul class="nav_links">
               <NavLink href="/">Accueil</NavLink>
               <NavLink href="/composantes">Composantes</NavLink>
+              <LanguageLinks />
             </ul>
           </div>
         </nav>

@@ -8,8 +8,9 @@ import Loader from "@/components/system/Loader.astro";
 import PageTransitions from "@/components/system/PageTransitions.astro";
 import SmoothScroll from "@/components/system/SmoothScroll.astro";
 import CopyCase from "@/components/system/CopyCase.astro";
+import MediaLoad from "@/components/system/MediaLoad.astro";
 import type { SeoProps } from "@/types.ts";
-import { SITE_LOCALE } from "@/consts.ts";
+import { localeOf } from "@/utils/i18n.ts";
 import { finishes } from "@/utils/finishes.ts";
 import config from "../../op.config.json";
 
@@ -22,9 +23,25 @@ type Props = SeoProps & {
    * `paddingTop="navoverlap"` to clear the bar.
    */
   overlap?: boolean;
+  /**
+   * The page's short name in OP System's list of pages, one to three words (« About », a director's name), apart from
+   * its title for Google. An item's page gives its item's name. Without one, OP System takes the title without the
+   * site's name.
+   */
+  name?: string;
+  /** This page's label as a version of the page `versionOf` names (« Version B »), and what it tries, in one sentence. */
+  version?: string;
+  idea?: string;
 };
 
-const { theme = "inherit", overlap = false, ...seo } = Astro.props;
+const {
+  theme = "inherit",
+  overlap = false,
+  name,
+  version,
+  idea,
+  ...seo
+} = Astro.props;
 
 /* The finishing touches (src/utils/finishes.ts): the transition between pages and the smooth scroll, on in every site
    (the fade, the medium scroll) unless op.config.json says false; the loading screen, off until it turns it on. A
@@ -47,9 +64,13 @@ const { smoothScroll } = finish;
 
 <!doctype html>
 <html
-  lang={SITE_LOCALE}
+  lang={localeOf(Astro.url.pathname)}
   class:list={[theme !== "inherit" && `theme-${theme}`]}
   data-page-transition={transition ?? undefined}
+  data-op-name={name || undefined}
+  data-op-version-of={seo.versionOf || undefined}
+  data-op-version={(seo.versionOf && version) || undefined}
+  data-op-idea={(seo.versionOf && idea) || undefined}
 >
   <head>
     <BaseHead {...seo} />
@@ -75,5 +96,6 @@ const { smoothScroll } = finish;
     </main>
     <Footer />
     <CopyCase />
+    <MediaLoad />
   </body>
 </html>

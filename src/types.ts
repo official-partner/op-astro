@@ -12,6 +12,11 @@ export interface SeoProps {
   type?: "website" | "article";
   /** Override `NOINDEX_ROUTES` for this page's robots tag. */
   noindex?: boolean;
+  /** This page is a version of another (docs/versions.md): that page's address. Its canonical points there. */
+  versionOf?: string;
+  /** The same page in the site's other languages, by language (`{ en: "/en/about" }`), where its name differs and
+   *  `src/data/translations.json` does not say it (a collection's item page). docs/languages.md. */
+  translations?: Record<string, string>;
   /** The page's own structured data (src/utils/structured.ts: breadcrumb, itemList, faqPage, article, video), after the
    *  site's own on the home. */
   structuredData?: Record<string, unknown> | (Record<string, unknown> | null)[] | null;

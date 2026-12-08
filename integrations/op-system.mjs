@@ -235,10 +235,34 @@ async function scanSecrets(out) {
 const where = (f) => `dist/${f.file}, line ${f.line}: ${f.kind}`;
 
 /**
- * @param {{ siteName: string, siteUrl: string, locale: string, pagesDir?: string }} site src/consts.ts's SITE_NAME,
- *   SITE_URL, SITE_LOCALE; pagesDir: where the pages' HTML is read from when it is not beside site.json (the staging
+ * @param {{ siteName: string, siteUrl: string, locale: string, locales?: string[], pagesDir?: string }} site src/consts.ts's
+ *   SITE_NAME, SITE_URL, SITE_LOCALE, SITE_LOCALES (docs/languages.md); pagesDir: where the pages' HTML is read from when it is not beside site.json (the staging
  *   rendered on demand: integrations/op-live.mjs builds them statically there first)
  */
+/** A page's id from its address, as the pages are named in site.json: the home « accueil » (« home » in English), else
+ *  its route with its slashes as dashes. */
+function pageId(pathname, lang) {
+  const route = String(pathname).replace(/^\/+|\/+$/g, "").replace(/\.html$/, "").replace(/\/index$/, "");
+  return route ? route.replace(/\//g, "-") : (lang === "en" ? "home" : "accueil");
+}
+
+/** A page's name in OP System's list (docs/versions.md, The page's name): the one its layout gives, else its title
+ *  without the site's name before or after a separator (|, —, –, -, ·, :), else « Accueil » for the home and its
+ *  address for any other. The title stays whole for Google. */
+const HOMES = { fr: "Accueil", en: "Home", es: "Inicio", de: "Startseite", it: "Home", pt: "Início" };
+function pageName(given, full, siteName, route, home, codes = []) {
+  if (given && given.trim()) return given.trim();
+  const words = (full || "").trim();
+  if (route === "./") return home;
+  if (codes.includes(route)) return HOMES[route] || "Home";   // another language's home (/en)
+  if (siteName) {
+    const sep = "\\s*[|\u2014\u2013\u00b7:-]\\s*", name = siteName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const cut = words.replace(new RegExp(`${sep}${name}$`, "i"), "").replace(new RegExp(`^${name}${sep}`, "i"), "").trim();
+    if (cut && cut !== siteName) return cut;
+  }
+  return words && words !== siteName ? words : route.replace(/^.*\//, "").replace(/-/g, " ");
+}
+
 export default function opSystem(site) {
   let root = "";
   return {
@@ -253,6 +277,7 @@ export default function opSystem(site) {
         const siteName = site.siteName || conf.name || "";
         const lang = String(site.locale || "fr").split("-")[0];
         const t = lang === "en" ? EN : FR;
+        const locales = Array.isArray(site.locales) && site.locales.length ? site.locales : [site.locale || "fr"];
         const branch = process.env.WORKERS_CI_BRANCH || git("branch --show-current", root) || "main";
         const sha = [process.env.WORKERS_CI_COMMIT_SHA, git("rev-parse HEAD", root)].find((s) => /^[0-9a-f]{7,40}$/.test(s || ""));
         const commit = sha ? sha.slice(0, 7) : "";
@@ -282,7 +307,10 @@ export default function opSystem(site) {
           const html = await readFile(path.join(htmlDir, file), "utf8");
           const route = file === "index.html" ? "./" : file.replace(/(\/index)?\.html$/, "");
           const full = ((/<title[^>]*>([^<]*)<\/title>/.exec(html) || [])[1] || "").replace(/&amp;/g, "&").replace(/&#39;/g, "’").trim();
-          const own = full.endsWith(` | ${siteName}`) ? full.slice(0, -(siteName.length + 3)) : (route === "./" ? t.home : full);
+          const htmlTag = (/<html\b[^>]*>/.exec(html) || [""])[0];
+          // the page's name in OP System's list (docs/versions.md, The page's name): the layout's `name` (data-op-name),
+          // else its title without the site's name, whatever separates them, else its address
+          const own = pageName(attr(htmlTag, "data-op-name"), full, siteName, route, t.home, locales.slice(1).map((l) => l.split("-")[0].toLowerCase()));
           const description = ((/<meta name="description" content="([^"]*)"/.exec(html) || [])[1] || "").replace(/&amp;/g, "&");
           const index = !/<meta name="robots" content="[^"]*noindex/.test(html);
           for (const s of html.matchAll(/<link rel="stylesheet" href="\/?([^"]+\.css)"/g)) sheets.add(s[1]);
@@ -295,7 +323,6 @@ export default function opSystem(site) {
           }
           // a wireframe (/wf/, docs/wireframes.md): the layout says what it is on <html> (data-wf-kind, -id, -option,
           // -template, -collection, -item, -source)
-          const htmlTag = (/<html\b[^>]*>/.exec(html) || [""])[0];
           const wfKind = attr(htmlTag, "data-wf-kind");
           const components = !wfKind && /example-components|composantes|components/.test(route);
           // a page of the team's (a test page, a style sheet): op.config.json's systemPages, « * » for any characters
@@ -338,11 +365,36 @@ export default function opSystem(site) {
             pages.push({ id, title: own || id, path: route, group: t.wireframes, wireframe: wf });
             continue;
           }
+          // a version of a page (docs/versions.md): the page it tries something on, its label and its idea; no SEO of its own
+          const versionOf = attr(htmlTag, "data-op-version-of");
+          if (versionOf && !internal) {
+            pages.push(Object.assign({ id, title: own || id, path: route, group: t.site, variantOf: pageId(versionOf, lang),
+              variant: attr(htmlTag, "data-op-version") || own || id }, attr(htmlTag, "data-op-idea") ? { idea: attr(htmlTag, "data-op-idea") } : {}));
+            continue;
+          }
+          // the site's languages (docs/languages.md): the page's own, and its other languages as BaseHead links them
+          const tongue = locales.length > 1 ? (attr(htmlTag, "lang") || site.locale || "").split("-")[0].toLowerCase() : "";
+          const others = {};
+          if (tongue) for (const m of html.matchAll(/<link\b[^>]*\shreflang="([^"]+)"[^>]*>/g)) {
+            const code = m[1].split("-")[0].toLowerCase(), href = attr(m[0], "href");
+            if (m[1] === "x-default" || code === tongue || !href) continue;
+            try { others[code] = pageId(new URL(href).pathname, lang); } catch { /* an address that does not read */ }
+          }
           pages.push(Object.assign({ id, title: own || id, path: route, group: internal ? t.system : t.site },
-            components ? { role: "components" } : { seo: { title: full, description, slug: route === "./" ? "" : route, index } }));
+            components ? { role: "components" } : { seo: { title: full, description, slug: route === "./" ? "" : route, index } },
+            tongue ? { lang: tongue } : {}, Object.keys(others).length ? { alternates: others } : {}));
         }
-        // the home page first, then as the site lists them
+        // the home page first, then as the site lists them; a page's versions right after it
         pages.sort((a, b) => (a.path === "./" ? -1 : b.path === "./" ? 1 : 0));
+        for (const v of pages.filter((p) => p.variantOf)) {
+          pages.splice(pages.indexOf(v), 1);
+          const base = pages.findIndex((p) => p.id === v.variantOf);
+          if (base < 0) { delete v.variantOf; pages.push(v); continue; }   // its page is gone: a page of its own
+          let at = base + 1;
+          while (at < pages.length && pages[at].variantOf === v.variantOf) at += 1;
+          pages.splice(at, 0, v);
+        }
+        for (const p of pages) if (p.alternates) for (const [code, other] of Object.entries(p.alternates)) if (!pages.some((q) => q.id === other)) delete p.alternates[code];
 
         // the Web System, from the tokens: a fluid one runs from --viewport-min to --viewport-max (Lumos: 320 to 1440)
         const css = await read("src/styles/base.css");
@@ -622,6 +674,9 @@ export default function opSystem(site) {
             { id: "mobile", label: t.mobile, media: `(max-width: ${tabletAt - 0.01}rem)`, max: tabletAt * 16 - 1 },
           ],
           pages,
+          // the site's languages, its own first (docs/languages.md): OP System's island lists them, a page's other
+          // languages are its `alternates`
+          ...(locales.length > 1 ? { languages: locales.map((locale) => ({ code: locale.split("-")[0].toLowerCase(), locale })) } : {}),
           system,
           themes: themeList,
           eases,

@@ -1,0 +1,40 @@
+---
+import { SITE_LOCALES } from "@/consts.ts";
+import { alternatesOf, languageCode, localeOf, multilingual } from "@/utils/i18n.ts";
+
+/**
+ * The site's language switch, in the nav (docs/languages.md): a link to this page in each other language, named in
+ * that language (« English », « Français »). A page that has none in a language leads to that language's home.
+ * Nothing on a site of one language.
+ */
+type Props = {
+  /** Set to `false` to omit the component. */
+  render?: boolean;
+  /** This page in its other languages, where its name differs (the layout's `translations`). */
+  translations?: Record<string, string>;
+};
+
+const { render = true, translations } = Astro.props;
+const here = localeOf(Astro.url.pathname);
+const alternates = alternatesOf(Astro.url.pathname, translations);
+const named = (locale: string) => {
+  const name = new Intl.DisplayNames([locale], { type: "language" }).of(languageCode(locale)) || locale;
+  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
+};
+const links = SITE_LOCALES.filter((locale) => locale !== here).map((locale) => ({
+  locale,
+  href: alternates[locale] || (locale === SITE_LOCALES[0] ? "/" : `/${languageCode(locale)}`),
+  name: named(locale),
+}));
+---
+
+{
+  render && multilingual &&
+    links.map((link) => (
+      <li>
+        <a class="nav_link" href={link.href} lang={link.locale} hreflang={link.locale}>
+          {link.name}
+        </a>
+      </li>
+    ))
+}

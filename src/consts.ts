@@ -9,5 +9,9 @@ import config from "../op.config.json";
 export const SITE_URL = config.domain ? `https://${config.domain}` : "https://example.com";
 /** BCP 47 locale tag: the pages' `lang`, and how dates and numbers are written. */
 export const SITE_LOCALE = "fr-CA";
+/** Every language of the site, `SITE_LOCALE` first: its pages at the root, each other language's in its own folder,
+ * named for its language (`en-CA`'s in `src/pages/en/`). One language: no folder, no hreflang, no language switch
+ * (docs/languages.md). */
+export const SITE_LOCALES: string[] = [SITE_LOCALE];
 /** Routes excluded from search and the sitemap. Surrounding slashes are ignored. */
 export const NOINDEX_ROUTES: string[] = ["/404", "/composantes"];

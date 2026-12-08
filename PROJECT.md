@@ -2,6 +2,15 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-07, Sam (« allons-y avec ton plan de match », the plan « OP bêta », step 3: the site's side): a page has a
+  short name for OP System (the layout's `name`, else its title without the site's name, whatever separates them:
+  docs/versions.md); a version of a page lives in `src/pages/versions/`, says `versionOf`, stays out of search and the
+  sitemap, and site.json gives it as OP System's versions (`variantOf`, `variant`, `idea`); a site of several
+  languages lists them in `SITE_LOCALES`, Astro's routing puts the others in their folders, BaseHead writes hreflang,
+  the nav links the other languages and site.json gives `languages`, each page's `lang` and `alternates`
+  (docs/languages.md); the pictures and the videos load ahead of the reader (MediaLoad, Curveball's video rule moved
+  here, `npm run media`: docs/media.md). A site of one language changes in nothing but the loading.
+
 - 2026-12-07, Sam (« pas de UI du site web dans l'image de partage, genre la nav dans Soma »): a share image never
   shows the site's interface: never a capture of a page with its nav, a button or a banner; a photo of the page's own
   subject, or the logo on the brand's colour (docs/look.md). A logo kept elsewhere than src/assets/logo/logo.svg is

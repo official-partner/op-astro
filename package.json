@@ -21,6 +21,7 @@
     "seo": "node scripts/seo.mjs",
     "measure": "node scripts/measure.mjs",
     "widths": "node scripts/widths.mjs",
+    "media": "node scripts/media.mjs",
     "compare": "node scripts/compare.mjs",
     "wf-copy": "node scripts/wf-copy.mjs",
     "wf-links": "node scripts/wf-links.mjs",
