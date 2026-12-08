@@ -2,6 +2,11 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-08, Sam (the plan « OP bêta », step 6, the repos' audit): `npm run audit` (scripts/audit.mjs) says whether a
+  site stands on its own: its skill, what a clone needs, the pages every site has, the SEO, the languages, the media,
+  the forms, what a screen reader needs, the redirects, the icons (docs/checks.md). On the starter it fails on the
+  skill's frame, as it should: a site writes its own.
+
 - 2026-12-08, Sam (the plan « OP bêta », step 5, « Le skill de chaque projet »): every site has its own skill,
   `.agents/skills/this-site/SKILL.md`, beside OP's method: its pages, content, system, languages, writing, who changes
   what and how a change is checked, in one or two pages. The starter's is a frame Claude fills at the end of the build;

@@ -126,7 +126,7 @@ cover. How to build with Lumos: AGENTS.md, below.
 | A second language, hreflang, the language links | docs/languages.md |
 | A picture or a video, when they load, `npm run media` | docs/media.md |
 | A key, a header | docs/security.md |
-| The shots and the four checks, in detail | docs/checks.md |
+| The shots and the four checks, in detail; the audit before a launch or a handover (`npm run audit`) | docs/checks.md |
 | The system file | system/README.md |
 | The wireframes (/wf/): a page, a template, the map, the kit, a correction on one | docs/wireframes.md, and OP's skill op-wireframes (`get_skill`) |
 | The design as data, the target, the accepted failures | review/README.md |

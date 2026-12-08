@@ -74,3 +74,15 @@ Read once before the first change, then when a check's result is not clear.
 - A site prepares its pages before they are looked at in `scripts/site-page.mjs`, when it needs to: a consent choice
   already made, a notice closed, so the pictures show the page. It exports `prepare(page, { name, width, args })`, run
   by the shots and the checks before each page loads.
+
+## Does the repository stand on its own
+
+- `npm run audit`, after `npm run build` (Dec 8, the plan « OP bêta »): what someone who clones the site, builds it and
+  deploys it needs, and what a Claude who opens it needs, read from the repository and dist/ without the network. The
+  site's own skill written (not the frame); README, LICENSE, the build script, no .env committed; the 404, the sitemap,
+  robots.txt; the SEO's failures; every page's language and, with two or more, their links; every picture, video and
+  file a page asks for in dist/ or on an https host, none on OP's storage; every form sending somewhere, its fields
+  labelled; a <main>, a skip link, every button, link and frame named; every redirect to a page and every address of
+  the current site kept; the icons, the initial noted as a placeholder. Exits 1 on a failure; `--json` for the result.
+- Run it before the launch and before a site is handed over. `OP_SITE=<folder> npm run audit` looks at another site
+  with this copy of the script (its dist/ built first).
