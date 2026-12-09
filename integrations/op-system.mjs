@@ -396,6 +396,24 @@ export default function opSystem(site) {
         }
         for (const p of pages) if (p.alternates) for (const [code, other] of Object.entries(p.alternates)) if (!pages.some((q) => q.id === other)) delete p.alternates[code];
 
+        // where the project is, from what is built (Dec 8, Sam: a site moved into the app showed the starter's empty
+        // states because its op.config.json still said `starter`): once the site has a page of its own (a page of
+        // the site that is not the starter's home, a wireframe, a system page or a version), it is no longer the
+        // starter's and its pages are designed, whatever op.config.json still says. The key written there is only
+        // trusted while nothing is built; the build says what it set aside so the file is put right
+        const starterHome = /\bStarterHome\b/.test(await read("src/pages/index.astro"));
+        const built = pages.filter((p) => p.group === t.site && !p.variantOf && !(p.path === "./" && starterHome)).map((p) => p.path);
+        let starter = conf.starter === true || conf.starter === "pages" ? conf.starter : false;
+        let phase = ["wireframes", "build"].includes(conf.phase) ? conf.phase : "";
+        if (conf.phase && !phase) logger.warn(`op.config.json: phase "${conf.phase}" is not one OP System reads ("wireframes" or "build")${built.length ? ': "build" is sent' : ""}`);
+        if (built.length) {
+          const which = built.slice(0, 4).join(", ") + (built.length > 4 ? ", …" : "");
+          if (starter) logger.warn(`op.config.json: "starter" is ${JSON.stringify(starter)} but the site has pages of its own (${which}): OP System is told to show them. Remove the key.`);
+          if (phase === "wireframes") logger.warn(`op.config.json: phase is "wireframes" but the site has pages of its own (${which}): OP System is told "build". Set it there.`);
+          starter = false;
+          phase = "build";
+        }
+
         // the Web System, from the tokens: a fluid one runs from --viewport-min to --viewport-max (Lumos: 320 to 1440)
         const css = await read("src/styles/base.css");
         const { vars, screens, themes } = readTokens(css);
@@ -663,11 +681,11 @@ export default function opSystem(site) {
             conf.staging ? { staging: conf.staging } : {},
             // where the project is (Dec 1, Sam: « pendant la phase wireframe… c'est les wireframes qu'on voit en premier »):
             // "wireframes" while they are the work, "build" once the pages are designed; OP System's pages list follows
-            ["wireframes", "build"].includes(conf.phase) ? { phase: conf.phase } : {},
+            phase ? { phase } : {},
             // still the starter's (Dec 1, Sam: « vider les pages plutôt que les cacher »): true, OP System shows its empty
             // states in place of the pages, the Web System and the components; "pages" once the site's system is made;
             // gone (or false) once a first page is built
-            conf.starter === true || conf.starter === "pages" ? { starter: conf.starter } : {}),
+            starter ? { starter } : {}),
           modes: [
             { id: "desktop", label: t.desktop, media: `(min-width: ${desktopAt}rem)`, min: desktopAt * 16 },
             { id: "tablet", label: t.tablet, media: `(min-width: ${tabletAt}rem) and (max-width: ${desktopAt - 0.01}rem)`, min: tabletAt * 16, max: desktopAt * 16 - 1 },

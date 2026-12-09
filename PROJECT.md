@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-08, Sam (« faudrait être sûr que ça arrive pas par la suite… quand on met le site dans l'app, faudrait que ça
+  fonctionne »): B.CYCLE, moved into the app with an op.config.json that still said `starter: "pages"`, showed the
+  app's empty states instead of its pages. The build now decides from what is built: once the site has a page of its
+  own (not the starter's home, a wireframe, a system page or a version), site.json says `phase: "build"` and no
+  `starter`, whatever the file says, and the build warns so the file is put right (integrations/op-system.mjs).
+
 - 2026-12-08, Sam (the plan « OP bêta », step 6, the repos' audit): `npm run audit` (scripts/audit.mjs) says whether a
   site stands on its own: its skill, what a clone needs, the pages every site has, the SEO, the languages, the media,
   the forms, what a screen reader needs, the redirects, the icons (docs/checks.md). On the starter it fails on the
