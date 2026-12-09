@@ -322,7 +322,9 @@ const slides = await slotContent(Astro.slots);
       display: flex;
       gap: var(--_gap-size);
       min-width: 0;
+      /* sideways only: overflow-x alone lets a finger move the row up and down too (docs/finishes.md) */
       overflow-x: auto;
+      overflow-y: hidden;
       scroll-snap-type: x mandatory;
       overscroll-behavior-x: contain;
       scrollbar-width: none;

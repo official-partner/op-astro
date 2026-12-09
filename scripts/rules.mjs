@@ -25,6 +25,11 @@
 //   raw-value       no px, hex colour, duration or z-index written raw: a token of base.css (z-index -1, 0 and 1, and
 //                   0 of anything, are fine)
 //   important       no !important
+//   carousel-axis   a row that scrolls sideways scrolls only sideways: overflow-x auto or scroll comes with overflow-y
+//                   hidden or clip in the same rule (alone, it makes the other axis scroll too, and a card's motion, a
+//                   shadow or a ring then moves the row up and down under a finger: B.Cycle, Dec 9)
+//   focus-ring      a site's own ring is drawn on :focus-visible, never on :focus (a click or a tap would draw it);
+//                   after a pointer or a finger there is none (src/components/system/FocusRing.astro)
 //   fact-twice      an email, a phone number, a postal code or an outside link is written in one file only (a data
 //                   file every page reads)
 //   no-sample       every component of content/ and section/ has its sample on the components page
@@ -342,6 +347,16 @@ export function checkRules(root, { all = false } = {}) {
           fail("raw-value", f, rule.path, `${k}: ${v} (${raw.join(", ")})`);
         if (/!important/.test(v)) fail("important", f, rule.path, `${k}: ${v}`);
       }
+      // carousel-axis: the other axis held, in the rule itself (overflow: auto hidden says both)
+      const decl = (name) => rule.decls.findLast(([k]) => k === name)?.[1].trim();
+      const pair = decl("overflow")?.split(/\s+/);
+      const across = decl("overflow-x") ?? (pair?.length === 2 ? pair[0] : undefined);
+      const down = decl("overflow-y") ?? (pair?.length === 2 ? pair[1] : undefined);
+      if (/^(auto|scroll)$/.test(across ?? "") && !/^(hidden|clip)$/.test(down ?? ""))
+        fail("carousel-axis", f, rule.path, `overflow-x: ${across} without overflow-y: hidden`);
+      // focus-ring: :focus alone (not -visible, not -within)
+      if (/:focus(?![-\w])/.test(rule.path) && rule.decls.some(([k, v]) => /^(outline|box-shadow)/.test(k) && !/^(0|none)$/.test(v.trim())))
+        fail("focus-ring", f, rule.path, ":focus draws a ring on a click: :focus-visible");
       if (rule.decls.length >= 3)
         blocks.push({
           file: f,
