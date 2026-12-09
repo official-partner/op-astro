@@ -131,6 +131,16 @@ cover. How to build with Lumos: AGENTS.md, below.
 | The wireframes (/wf/): a page, a template, the map, the kit, a correction on one | docs/wireframes.md, and OP's skill op-wireframes (`get_skill`) |
 | The design as data, the target, the accepted failures | review/README.md |
 
+## The documentation
+- Astro: the `astro-docs` connector (`.mcp.json`, turned on for everyone by `.claude/settings.json`) searches
+  docs.astro.build. Search it before work on routing, content collections, images, languages, view transitions or the
+  Cloudflare adapter, and before saying how Astro does something: the docs, not memory. Without the connector (a
+  claude.ai conversation), the links in AGENTS.md.
+- Lumos for Astro: this repository is its documentation at this site's version: LUMOS.md, each component's own file
+  and props, and the `lumos-*` skills. lumosframework.com/docs is the reference for the newest release (components,
+  tokens, utilities, the Webflow import guide); when the two differ, the repository wins, and what a newer release
+  brings comes through `lumos-upgrade-version`, never pasted from the site.
+
 ## Lumos
 - Lumos for Astro is MIT, © 2026 Timothy Ricks (LICENSE): keep LICENSE as it is. An upgrade of Lumos goes through the
   `lumos-upgrade-version` skill.
