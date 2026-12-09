@@ -85,6 +85,11 @@ cover. How to build with Lumos: AGENTS.md, below.
   rendered with `set:html` (docs/content.md, Rich titles). What bold looks like is the text style's `strong` in
   system/site.json, never a span with a class, never asterisks, never a rule in a component.
 - One place per fact: an address, a phone, an email, an outside link is written in one data file every page reads.
+- A row that slides sideways (a carousel) scrolls sideways only: `overflow-x: auto` with `overflow-y: hidden` in the
+  same rule, never `overflow-x` alone, which lets the other axis scroll too (npm run rules, carousel-axis).
+- The focus ring is the keyboard's: a site's own ring is drawn on `:focus-visible`, never `:focus`, and after a pointer
+  or a finger there is none, even where a script moves the focus (a dialog's first button, the button it gives the
+  focus back to): the layout's FocusRing (npm run rules, focus-ring).
 - Never commit a key or put one in `src/`, `public/` or op.config.json (docs/security.md).
 
 ## Build, look, check

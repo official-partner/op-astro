@@ -317,12 +317,14 @@ const panels = await slotContent(Astro.slots);
     .tabs_links {
       display: flex;
       min-width: 0;
+      /* sideways only: overflow-x alone lets a finger move the row up and down too (docs/finishes.md) */
       overflow-x: auto;
+      overflow-y: hidden;
       scrollbar-width: none;
       .tabs_wrap.side & {
         flex-direction: column;
         gap: var(--space-2);
-        overflow-x: visible;
+        overflow: visible;
       }
     }
 
