@@ -123,6 +123,9 @@
    "7bbe6d1fc9350b21",
    "4ca976934d5de9e6"
   ],
+  "src/components/system/SameBuild.astro": [
+   "e993737e71f85d5f"
+  ],
   "src/components/system/SmoothScroll.astro": [
    "243e8622ba40b0c2",
    "cf42fc72d2e23d51"
@@ -245,7 +248,8 @@
    "7646d2834a60be63",
    "e124f7dcafe5fa62",
    "8c157ec4f569fde3",
-   "90c1751e87f0335f"
+   "90c1751e87f0335f",
+   "0383231f1f114117"
   ],
   "src/layouts/WireframeLayout.astro": [
    "59184914fa318820"

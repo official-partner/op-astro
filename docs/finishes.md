@@ -97,7 +97,9 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   `onPage((signal) => { … })` (`src/utils/page.ts`), never at the top level or on `DOMContentLoaded`; `signal` goes on
   its listeners to `document`, `window` or a media query, and stops its timers and observers. Every component's script
   does it already. After a page change, focus goes to `<main>` and Astro announces the page's title. A link that must
-  load the page in full: `data-astro-reload`.
+  load the page in full: `data-astro-reload`. A page of another build (a deploy while the visit goes on) is loaded
+  whole, never through the router, which would keep the old scripts beside the new ones and run every script twice
+  (`src/components/system/SameBuild.astro`: each page says its build in `<meta name="op-build">`).
 - OP System's review points at an element in a slide with `op:reveal` (op-system's `docs/bridge.md`): the starter's
   Slider goes to the slide that holds it (`src/utils/op-reveal.ts`). A component of the site's that hides content (a
   carousel, custom tabs) does the same on its own root.
