@@ -98,7 +98,9 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   `onPage((signal) => { … })` (`src/utils/page.ts`), never at the top level or on `DOMContentLoaded`; `signal` goes on
   its listeners to `document`, `window` or a media query, and stops its timers and observers. Every component's script
   does it already. After a page change, focus goes to `<main>` and Astro announces the page's title. A link that must
-  load the page in full: `data-astro-reload`.
+  load the page in full: `data-astro-reload`. A page of another build (a deploy while the visit goes on) is loaded
+  whole, never through the router, which would keep the old scripts beside the new ones and run every script twice
+  (`src/components/system/SameBuild.astro`: each page says its build in `<meta name="op-build">`).
 - A row that slides sideways (a carousel) scrolls sideways only: `overflow-x: auto; overflow-y: hidden`. `overflow-x`
   alone makes the other axis `auto` too, and a card's entrance, a shadow or a focus ring then lets a finger move the
   row up and down (B.Cycle, Dec 9). `npm run rules` (carousel-axis) flags a rule that forgets it.

@@ -9,6 +9,7 @@ import PageTransitions from "@/components/system/PageTransitions.astro";
 import SmoothScroll from "@/components/system/SmoothScroll.astro";
 import CopyCase from "@/components/system/CopyCase.astro";
 import FocusRing from "@/components/system/FocusRing.astro";
+import SameBuild from "@/components/system/SameBuild.astro";
 import MediaLoad from "@/components/system/MediaLoad.astro";
 import type { SeoProps } from "@/types.ts";
 import { localeOf } from "@/utils/i18n.ts";
@@ -96,6 +97,7 @@ const { smoothScroll } = finish;
     <BaseHead {...seo} />
     {loader && <Loader part="head" preset={loader} />}
     {transition && <PageTransitions part="head" preset={transition} />}
+    {transition && <SameBuild />}
     {
       smoothScroll && (
         <SmoothScroll
