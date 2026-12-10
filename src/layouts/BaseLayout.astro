@@ -74,7 +74,7 @@ const { smoothScroll } = finish;
   lang={localeOf(Astro.url.pathname)}
   class:list={[theme !== "inherit" && `theme-${theme}`]}
   data-page-transition={transition ?? undefined}
-  data-op-name={name || undefined}
+  data-op-name={name || (/^\/([a-z]{2}\/?)?$/.test(Astro.url.pathname) ? undefined : seo.title) || undefined}
   data-op-folder={folder || undefined}
   data-op-version-of={seo.versionOf || undefined}
   data-op-version={(seo.versionOf && version) || undefined}

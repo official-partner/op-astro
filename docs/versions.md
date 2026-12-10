@@ -5,7 +5,8 @@
   whole title for Google. The layout takes it: `<Layout title="…" name="À propos">`; an item's page gives its item's
   name (`name={data.name}`). It is written on `<html>` as `data-op-name`: the site does not use it, and it changes
   nothing a visitor or Google sees.
-- Without one, site.json takes the title without the site's name, whatever separates them (`|`, `—`, `–`, `-`, `·`,
+- Without one, the layout gives the page's own `title` (the one it passes, never `seoTitle`; a home apart: OP System
+  says « Home »), and without a title site.json takes the title without the site's name, whatever separates them (`|`, `—`, `–`, `-`, `·`,
   `:`), then the page's address. A new page gets its name when it is made (OP's skill op-seo).
 
 ## A page's folder (Sam, Dec 10)
