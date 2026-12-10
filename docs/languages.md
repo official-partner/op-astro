@@ -18,8 +18,9 @@
   language on screen; a site of one language shows none of it.
 
 ## Words in two languages (Dec 10)
-Facts are written once, words once per language. Nothing is ever blank or broken for a visitor: a word not translated
-yet shows in the site's own language, marked, and the build lists it.
+Facts are written once, words once per language, and every word is read plainly in the page of its language (Read as
+written, docs/content.md: OP System follows each text to its own string). Nothing is ever blank or in the wrong
+language for a visitor: a list's word missing in a language stops the build and says which.
 
 - A page: a file per language (`src/pages/a-propos.astro`, `src/pages/en/about.astro`). What it looks like lives in its
   sections (`src/components/section/`), which both files use: a change of layout is made once, in the section; the
@@ -29,14 +30,13 @@ yet shows in the site's own language, marked, and the build lists it.
   item, the locale and `translations`. The item's slug is the same in every language.
 - A collection's item, or an item of a block's list (`src/data/<name>.json`): its facts once (a photo, a price, an
   address, coordinates, a date), each field of words with a twin per other language, named with the language's code
-  at its end in camelCase: `bio` in the site's own language, `bioEn` in English (`twinSuffix`). In
+  at its end in camelCase: `bio` in the site's own language, `bioEn` in English. In
   content.config.ts the twin is a field like any other, `.optional()`, its label naming the language (`bioEn:
   z.string().optional().describe("Bio (English)")`). A field of facts has no twin.
-- Read a field with `pick(data, "bio", locale)` (src/utils/i18n.ts): `{ value, field, lang }`, the twin when it has
-  words, else the site's own. The element says the key it shows and, when the words are not the page's language, its
-  language: `<p data-op-field={bio.field} lang={bio.lang}>{bio.value}</p>` (inside `<When field={bio.field}
-  value={bio.value}>` when it may be empty). Screen readers then read it in the right language, and OP System writes
-  the right key.
+- The page of each language reads its own words plainly, as any word: the English page `text={item.textEn}`, the
+  French one `text={item.text}`, never through a helper that picks one. Its `checkList` names the twins it reads
+  (`textEn: text`), so a word not translated yet stops the build and says which item lacks it. A component shared by
+  every language (the nav, the footer) takes its words from the page or from words.json.
 - An item whose text is its body (a Markdown article) is written once per language, each its own item with a slug in
   its language (`mon-article`, `my-article`): the item in another language says it in two fields, `lang` (`en`; none is
   the site's own) and `pair` (the id of the same item in the site's own language), declared in the schema
@@ -48,16 +48,17 @@ yet shows in the site's own language, marked, and the build lists it.
   `words(locale).menu`. A word missing in a language falls back to the site's own.
 - A date, a number, a price: written in the page's language (`localeOf(Astro.url.pathname)`; `<FormattedDate>` does it
   by itself).
-- The build's SEO check (scripts/seo.mjs) notes, never stopping a build: each page's texts not translated yet (an
-  element whose `lang` is not its page's) and each word of `words.json` missing in a language. Read them before a
-  launch.
+- The build's SEO check (scripts/seo.mjs) notes, never stopping a build: an element whose `lang` is not its page's
+  (a quote left in its language, marked by hand) and each word of `words.json` missing in a language. Read them before
+  a launch.
 
 ## A second language added (« Add a language » in OP System, a request to Claude)
 1. `SITE_LOCALES` in src/consts.ts, the new one after the site's own.
 2. `src/data/words.json`: its set, every word of the site's own language.
-3. Each page of the site: its file in the language's folder, the same sections, the words translated (or left as the
-   client's when the request says a translator will write them: the page then shows the site's own words, marked).
-   A page whose name changes: its pair in `src/data/translations.json`.
-4. Each collection and list: the twin of each field of words, in the schema and in each item.
+3. Each collection and list: the twin of each field of words, in the schema and in each item.
+4. Each page of the site: its file in the language's folder, the same sections, its words translated, its lists read
+   with their twins and checked with them. A page not translated yet is not made: OP System says « No page » for it,
+   and the language link leads to that language's home. A page whose name changes: its pair in
+   `src/data/translations.json`.
 5. Each page's title and description, for Google, in the language (the SEO check fails on a page without them).
 6. `npm run build`: the site.json line says the pages; the SEO notes list what is not translated yet.

@@ -58,27 +58,6 @@ export function alternatesOf(pathname: string, own: Record<string, string> = {})
 /** A language's home: `/` for the site's own, its folder for each other (`/en`). */
 export const homeOf = (locale: string) => (locale === SITE_LOCALE ? "/" : `/${languageCode(locale)}`);
 
-/** The suffix a field's twin takes in a language (docs/languages.md, Words in two languages): `En` for `en-CA`, so
- *  `bio` in the site's own language and `bioEn` in English. None in the site's own language. */
-export const twinSuffix = (locale: string) => {
-  const code = languageCode(locale);
-  return locale === SITE_LOCALE ? "" : code.charAt(0).toUpperCase() + code.slice(1);
-};
-
-/** A field of an item or a list's item in a language (docs/languages.md): its twin in that language (`bioEn`) when it
- *  has words, else the field in the site's own language (`bio`). `field` is the key read, for `data-op-field`; `lang`
- *  is set only when the words are not the page's language, so the element says so (`<p lang={bio.lang}>`): screen
- *  readers read it right, and the build's SEO check lists it as a text not translated yet. */
-export function pick(data: Record<string, unknown> | undefined, field: string, locale: string): { value: any; field: string; lang?: string } {
-  const own = data?.[field];
-  const key = `${field}${twinSuffix(locale)}`;
-  const twin = key === field ? undefined : data?.[key];
-  const filled = (v: unknown) => v !== undefined && v !== null && !(typeof v === "string" && !v.trim()) && !(Array.isArray(v) && !v.length);
-  if (key !== field && filled(twin)) return { value: twin, field: key };
-  if (key !== field && filled(own)) return { value: own, field, lang: SITE_LOCALE };
-  return { value: own, field };
-}
-
 /* The site's shared words (src/data/words.json: the nav, the footer, the buttons, a form's labels), a set by language
    code. A word missing in a language falls back to the site's own; the build's SEO check lists it. */
 const dictionaries = import.meta.glob<Record<string, Record<string, string>>>("/src/data/words.json", { eager: true, import: "default" });
