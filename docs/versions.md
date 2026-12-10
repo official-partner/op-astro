@@ -1,4 +1,4 @@
-# A page's name and its versions
+# A page's name, its folder and its versions
 
 ## The page's name (Sam, Dec 7)
 - OP System lists each page under a short name, one to three words (« À propos », a director's name), never its
@@ -7,6 +7,15 @@
   nothing a visitor or Google sees.
 - Without one, site.json takes the title without the site's name, whatever separates them (`|`, `—`, `–`, `-`, `·`,
   `:`), then the page's address. A new page gets its name when it is made (OP's skill op-seo).
+
+## A page's folder (Sam, Dec 10)
+- Pages of one kind that are not the site's own pages (its forms, its embedded booking or account pages) are kept
+  together in a folder of OP System's list of pages, for the team only: `<Layout title="…" name="Student rate"
+  folder="Forms">`. It is written on `<html>` as `data-op-folder`; the page's address does not change (no folder in
+  `src/pages/`, no `/forms/` in its URL), nor anything a visitor or Google sees.
+- site.json gives it as the page's `folder`, the pages in a folder after the site's own pages. A word or two, in the
+  studio's language for the team (« Forms », « Booking »); the same word on every page of the folder. When a site has
+  three pages or more of one such kind, they get their folder when they are made.
 
 ## A page's versions (Sam, Dec 7: the plan « OP bêta », Versions)
 - A version tries something on a page (another hero, another animation) with the same layout and the same
