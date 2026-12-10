@@ -2,6 +2,7 @@
 import type { SvgComponent } from "astro/types";
 import Icon from "@/components/media/Icon.astro";
 import { SITE_NAME } from "@/consts.ts";
+import { homeOf, localeOf, words } from "@/utils/i18n.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -9,6 +10,10 @@ interface Props {
 }
 
 const { render = true } = Astro.props;
+/* the page's language (docs/languages.md): its home and its words */
+const locale = localeOf(Astro.url.pathname);
+const home = homeOf(locale);
+const t = words(locale);
 
 /* The client's logo once it is in src/assets/logo/logo.svg; the site's name in the copyright line until then. */
 const [logo] = Object.values(
@@ -25,7 +30,7 @@ const [logo] = Object.values(
       <div class="footer_inner">
         <div class="footer_start">
           {logo && (
-            <a class="footer_logo" href="/" aria-label={SITE_NAME}>
+            <a class="footer_logo" href={home} aria-label={SITE_NAME}>
               <Icon src={logo} variant="full-width" />
             </a>
           )}
@@ -34,16 +39,16 @@ const [logo] = Object.values(
             {SITE_NAME}
           </p>
         </div>
-        <nav aria-label="Pied de page">
+        <nav aria-label={t.footerNav}>
           <ul class="footer_links">
             <li>
-              <a class="footer_link" href="/">
-                Accueil
+              <a class="footer_link" href={home}>
+                {t.home}
               </a>
             </li>
             <li>
               <a class="footer_link" href="/composantes">
-                Composantes
+                {t.components}
               </a>
             </li>
           </ul>

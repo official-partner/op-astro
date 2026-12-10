@@ -98,7 +98,7 @@ const { smoothScroll } = finish;
     {loader && <Loader part="cover" preset={loader} />}
     {transition && <PageTransitions part="body" preset={transition} />}
     <SkipLink />
-    <Nav overlap={overlap} />
+    <Nav overlap={overlap} translations={seo.translations} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
