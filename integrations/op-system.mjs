@@ -380,12 +380,20 @@ export default function opSystem(site) {
             if (m[1] === "x-default" || code === tongue || !href) continue;
             try { others[code] = pageId(new URL(href).pathname, lang); } catch { /* an address that does not read */ }
           }
+          // the folder the list of pages shows it in (docs/versions.md, A page's folder): the layout's `folder`, its
+          // address unchanged
+          const folder = !internal && (attr(htmlTag, "data-op-folder") || "").trim().slice(0, 40);
           pages.push(Object.assign({ id, title: own || id, path: route, group: internal ? t.system : t.site },
+            folder ? { folder } : {},
             components ? { role: "components" } : { seo: { title: full, description, slug: route === "./" ? "" : route, index } },
             tongue ? { lang: tongue } : {}, Object.keys(others).length ? { alternates: others } : {}));
         }
         // the home page first, then as the site lists them; a page's versions right after it
         pages.sort((a, b) => (a.path === "./" ? -1 : b.path === "./" ? 1 : 0));
+        // the pages in a folder of the list after the site's own pages, each folder's pages together, in the order the
+        // folders first come
+        const folders = [...new Set(pages.filter((p) => p.folder).map((p) => p.folder))];
+        pages.sort((a, b) => (a.folder ? folders.indexOf(a.folder) + 1 : 0) - (b.folder ? folders.indexOf(b.folder) + 1 : 0));
         for (const v of pages.filter((p) => p.variantOf)) {
           pages.splice(pages.indexOf(v), 1);
           const base = pages.findIndex((p) => p.id === v.variantOf);

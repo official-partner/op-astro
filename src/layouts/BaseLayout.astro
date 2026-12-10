@@ -29,6 +29,12 @@ type Props = SeoProps & {
    * site's name.
    */
   name?: string;
+  /**
+   * The folder OP System's list of pages shows this page in (« Forms », « Booking »), a word or two, for the team only:
+   * the page's address stays as it is, nothing a visitor or Google sees changes. Pages of one kind (forms, embedded
+   * services) kept apart from the site's own pages.
+   */
+  folder?: string;
   /** This page's label as a version of the page `versionOf` names (« Version B »), and what it tries, in one sentence. */
   version?: string;
   idea?: string;
@@ -38,6 +44,7 @@ const {
   theme = "inherit",
   overlap = false,
   name,
+  folder,
   version,
   idea,
   ...seo
@@ -67,7 +74,8 @@ const { smoothScroll } = finish;
   lang={localeOf(Astro.url.pathname)}
   class:list={[theme !== "inherit" && `theme-${theme}`]}
   data-page-transition={transition ?? undefined}
-  data-op-name={name || undefined}
+  data-op-name={name || (/^\/([a-z]{2}\/?)?$/.test(Astro.url.pathname) ? undefined : seo.title) || undefined}
+  data-op-folder={folder || undefined}
   data-op-version-of={seo.versionOf || undefined}
   data-op-version={(seo.versionOf && version) || undefined}
   data-op-idea={(seo.versionOf && idea) || undefined}
