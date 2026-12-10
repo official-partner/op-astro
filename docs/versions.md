@@ -18,6 +18,17 @@
   studio's language for the team (« Forms », « Booking »); the same word on every page of the folder. When a site has
   three pages or more of one such kind, they get their folder when they are made.
 
+## A page's template (Sam, Dec 10)
+- A page made from a collection's item (`src/pages/<route>/[slug].astro`: a blog's article, a case study, an
+  instructor) says so in its layout: `<Layout … collection={{ name: "articles", item: item.id, template: "Article" }}>`.
+  It is written on `<html>` (`data-op-collection`, `data-op-collection-item`, `data-op-template`); nothing a visitor or
+  Google sees changes.
+- site.json gives the page's `collection` (the collection's name as Contenu has it) and `item` (the item's id), and the
+  template's name for the team in the top-level `templates` ({ "articles": "Article" }). OP System's list of pages
+  holds those pages in their collection's template, in its lavender, entered like a folder: never a `folder`, which is
+  for pages written by hand (forms, embedded services), never loose pages at the list's first level. Without it the app
+  can only guess the template from the page's address through Contenu, which the beta leaves out.
+
 ## A page's versions (Sam, Dec 7: the plan « OP bêta », Versions)
 - A version tries something on a page (another hero, another animation) with the same layout and the same
   components: only the section tried differs. It is a page of its own in `src/pages/versions/`, named for its page

@@ -122,7 +122,7 @@ cover. How to build with Lumos: AGENTS.md, below.
 | The loading screen, the page transitions, the smooth scroll, a component's script | docs/finishes.md |
 | The starter's look replaced by a client's, the logo, the favicon | docs/look.md |
 | A site that replaces a current one: its SEO, its addresses | docs/redo.md |
-| A page's name in OP System, a version of a page | docs/versions.md |
+| A page's name in OP System, its folder or its collection's template, a version of a page | docs/versions.md |
 | A second language, hreflang, the language links | docs/languages.md |
 | A picture or a video, when they load, `npm run media` | docs/media.md |
 | A key, a header | docs/security.md |

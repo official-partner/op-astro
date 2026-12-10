@@ -285,6 +285,8 @@ export default function opSystem(site) {
 
         // the pages, as they were built
         const pages = [];
+        // each collection whose items have pages: its template's name for the team (`templates` in site.json)
+        const templates = {};
         const sheets = new Set();
         let inline = "";   // the home page's own <style> that loads the fonts and names them (Astro's <Font>)
         const scriptSrcs = new Set();   // every <script src> of the pages (a library from a CDN)
@@ -383,8 +385,15 @@ export default function opSystem(site) {
           // the folder the list of pages shows it in (docs/versions.md, A page's folder): the layout's `folder`, its
           // address unchanged
           const folder = !internal && (attr(htmlTag, "data-op-folder") || "").trim().slice(0, 40);
+          // a page made from a collection's item (docs/versions.md, A page's template): its collection and item, so the
+          // list of pages holds it in the collection's template; the template's name for the team in `templates`
+          const collection = !internal && (attr(htmlTag, "data-op-collection") || "").trim().slice(0, 60);
+          const item = collection && (attr(htmlTag, "data-op-collection-item") || "").trim().slice(0, 120);
+          const template = collection && (attr(htmlTag, "data-op-template") || "").trim().slice(0, 40);
+          if (collection && template) templates[collection] = template;
           pages.push(Object.assign({ id, title: own || id, path: route, group: internal ? t.system : t.site },
             folder ? { folder } : {},
+            collection && item ? { collection, item } : {},
             components ? { role: "components" } : { seo: { title: full, description, slug: route === "./" ? "" : route, index } },
             tongue ? { lang: tongue } : {}, Object.keys(others).length ? { alternates: others } : {}));
         }
@@ -712,6 +721,7 @@ export default function opSystem(site) {
         };
         if (grid) manifest.grid = JSON.parse(JSON.stringify(grid));
         if (cmsLists.length) manifest.lists = cmsLists;
+        if (Object.keys(templates).length) manifest.templates = templates;
         // the wireframes (docs/wireframes.md, What OP System reads): where they live, the kit's version, the map's
         // order (its pages, the options grouped under the page they are options of), its templates and what the menu
         // and the foot still wait for. Each /wf/ page is in `pages` with its own `wireframe`.

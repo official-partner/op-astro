@@ -16,7 +16,8 @@ Read before adding or changing a collection, a field, a list the team edits on t
   duplicate, delete and move its items on the canvas, as a Webflow component's slots, with no collection to create
   or link. Before adding a collection, say which page or pages show its items and why they need one; when in doubt,
   a block. A site redone from Webflow brings its CMS collections that have a template page as collections, and its
-  static lists as blocks.
+  static lists as blocks. A template's page gives the layout its `collection` (name, item, template), so OP System's
+  list of pages holds its pages in the collection's template (docs/versions.md, A page's template).
 - `src/content.config.ts` keeps the simple form the app reads and writes: one `defineCollection` per collection with a
   `glob()` loader, its `schema` a `z.object({ ... })` (or `({ image }) => z.object(...)` when it has a picture) with a
   `.describe("…")` on each field and on the object, `export const collections = { ... }`. Names are code (English
