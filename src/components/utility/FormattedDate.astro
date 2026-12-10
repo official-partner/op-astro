@@ -1,12 +1,12 @@
 ---
-import { SITE_LOCALE } from "@/consts.ts";
+import { localeOf } from "@/utils/i18n.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
   render?: boolean;
   /** Date to format. */
   date: Date;
-  /** BCP 47 locale. Defaults to `SITE_LOCALE`. */
+  /** BCP 47 locale. Defaults to the page's language (`SITE_LOCALE`, or the language of its folder). */
   locale?: string;
   /** IANA time zone. Defaults to `UTC`. */
   timeZone?: string;
@@ -17,7 +17,7 @@ interface Props {
 const {
   render = true,
   date,
-  locale = SITE_LOCALE,
+  locale = localeOf(Astro.url.pathname),
   timeZone = "UTC",
   format = { dateStyle: "long" },
 } = Astro.props;

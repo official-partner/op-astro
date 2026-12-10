@@ -4,6 +4,7 @@ import Icon from "@/components/media/Icon.astro";
 import NavLink from "@/components/global/NavLink.astro";
 import LanguageLinks from "@/components/global/LanguageLinks.astro";
 import { SITE_NAME } from "@/consts.ts";
+import { homeOf, localeOf, words } from "@/utils/i18n.ts";
 
 /* The client's logo once it is in src/assets/logo/logo.svg; the site's name set in type until then. */
 const [logo] = Object.values(
@@ -18,9 +19,15 @@ interface Props {
   render?: boolean;
   /** Fix the nav over the page. */
   overlap?: boolean;
+  /** This page in its other languages, where its name differs (the layout's `translations`). */
+  translations?: Record<string, string>;
 }
 
-const { render = true, overlap = false } = Astro.props;
+const { render = true, overlap = false, translations } = Astro.props;
+/* the page's language (docs/languages.md): its home and its words */
+const locale = localeOf(Astro.url.pathname);
+const home = homeOf(locale);
+const t = words(locale);
 ---
 
 {
@@ -28,29 +35,29 @@ const { render = true, overlap = false } = Astro.props;
     <header class:list={["nav_wrap", overlap && "overlap"]}>
       <div class="nav_inner">
         {logo ? (
-          <a class="nav_logo" href="/" aria-label={SITE_NAME}>
+          <a class="nav_logo" href={home} aria-label={SITE_NAME}>
             <Icon src={logo} variant="full-width" />
           </a>
         ) : (
-          <a class="nav_name text-style-small" href="/">
+          <a class="nav_name text-style-small" href={home}>
             {SITE_NAME}
           </a>
         )}
         <button
           class="nav_toggle"
           type="button"
-          aria-label="Menu"
+          aria-label={t.menu}
           aria-expanded="false"
           aria-controls="nav-menu"
         >
           <span class="nav_toggle_icon" />
         </button>
-        <nav class="nav_menu" id="nav-menu" aria-label="Principal">
+        <nav class="nav_menu" id="nav-menu" aria-label={t.mainNav}>
           <div class="nav_menu_inner">
             <ul class="nav_links">
-              <NavLink href="/">Accueil</NavLink>
-              <NavLink href="/composantes">Composantes</NavLink>
-              <LanguageLinks />
+              <NavLink href={home}>{t.home}</NavLink>
+              <NavLink href="/composantes">{t.components}</NavLink>
+              <LanguageLinks translations={translations} />
             </ul>
           </div>
         </nav>

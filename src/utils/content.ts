@@ -1,3 +1,4 @@
+import { SITE_LOCALE, SITE_LOCALES } from "../consts.ts";
 import {
   getCollection,
   getLiveCollection,
@@ -137,8 +138,19 @@ async function files<C extends CollectionKey>(
 }
 
 /** A collection's visible items, in their `order` (then by id). */
+/* An item written once per language (docs/languages.md, Words in two languages): its `lang` field names its language
+   (`en`), none is the site's own. */
+const itemLocale = (data: unknown) => {
+  const code = String((data as { lang?: unknown } | undefined)?.lang ?? "").toLowerCase();
+  return SITE_LOCALES.find((l) => l.split("-")[0].toLowerCase() === code) || SITE_LOCALE;
+};
+
+/** A collection's visible items in their order. With a locale, on a collection whose items are written once per
+ *  language (their `lang` field), that language's items only; a collection of one item for every language (its words in
+ *  twin fields) gives them all. */
 export async function getItems<C extends CollectionKey>(
   collection: C,
+  locale?: string,
 ): Promise<Item<C>[]> {
   let items: Item<C>[] | undefined;
   if (LIVE) {
@@ -161,7 +173,9 @@ export async function getItems<C extends CollectionKey>(
       );
     }
   }
-  return (items ?? (await files(collection))).filter(shown).sort(byOrder);
+  const all = (items ?? (await files(collection))).filter(shown).sort(byOrder);
+  if (!locale || !all.some((i) => itemLocale(i.data) !== SITE_LOCALE)) return all;
+  return all.filter((i) => itemLocale(i.data) === locale);
 }
 
 /** One visible item of a collection, or undefined. */

@@ -1,6 +1,6 @@
 ---
 import Button from "@/components/Button.astro";
-import { SITE_LOCALE } from "@/consts.ts";
+import { localeOf, words } from "@/utils/i18n.ts";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -14,7 +14,7 @@ interface Props {
 const {
   render = true,
   target = "main",
-  label = SITE_LOCALE.startsWith("fr") ? "Aller au contenu" : "Skip to content", // in the site's language
+  label = words(localeOf(Astro.url.pathname)).skip, // in the page's language (src/data/words.json)
 } = Astro.props;
 ---
 

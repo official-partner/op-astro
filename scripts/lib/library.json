@@ -32,7 +32,8 @@
    "31e7758d0bc81932",
    "3466757ba959b0e8",
    "cde5f7dac814e49e",
-   "a140373b1b947de9"
+   "a140373b1b947de9",
+   "52589f293354d72c"
   ],
   "src/components/global/LanguageLinks.astro": [
    "40753b201822a28f"
@@ -43,7 +44,8 @@
    "60e84ad93b62b4dd",
    "6bef692e5b2340e2",
    "cb68a0898dfa7f62",
-   "d22dc8248599f14a"
+   "d22dc8248599f14a",
+   "deed032ace604eab"
   ],
   "src/components/global/NavLink.astro": [
    "15ca36931898a7c7"
@@ -51,7 +53,8 @@
   "src/components/global/SkipLink.astro": [
    "4b104ac7915b35dc",
    "c52baf9f405884c0",
-   "14d1987f6dfa847a"
+   "14d1987f6dfa847a",
+   "aacbc0d38dda2dcc"
   ],
   "src/components/interactive/Accordion.astro": [
    "3c197f6fee67c1b0",
@@ -153,7 +156,8 @@
    "b413a5b2040e0b0e"
   ],
   "src/components/utility/FormattedDate.astro": [
-   "c13f372ec708d30c"
+   "c13f372ec708d30c",
+   "a37e603b64d2d91e"
   ],
   "src/components/wireframe/WfButton.astro": [
    "d52ab528618a62cf"
@@ -245,7 +249,8 @@
    "7646d2834a60be63",
    "e124f7dcafe5fa62",
    "8c157ec4f569fde3",
-   "90c1751e87f0335f"
+   "90c1751e87f0335f",
+   "a6104414628c2efb"
   ],
   "src/layouts/WireframeLayout.astro": [
    "59184914fa318820"

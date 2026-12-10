@@ -22,7 +22,9 @@
 //
 // Notes, said but never stopping a build: a title over 60 characters, a description under 120, an alt over 125
 // characters, the same alt on several pictures of a page, the same link words going to two places, placeholder text
-// (lorem ipsum, « [Placeholder] », « [to be confirmed] ») still on a page.
+// (lorem ipsum, « [Placeholder] », « [to be confirmed] ») still on a page; on a site of several languages
+// (docs/languages.md), a text not translated yet (an element whose lang is not its page's: what src/utils/i18n.ts pick()
+// marks when a field has no twin in the page's language) and a word of src/data/words.json missing in a language.
 //
 // A failure the team accepts lives in review/data/seo-baseline.json with its reason: it is listed as known and never
 // stops a build. The list only shrinks.
@@ -62,6 +64,9 @@ export function readPage(html) {
     try { data.push(JSON.parse(m[2])); } catch { data.push(null); }
   }
   const h1 = [], imgs = [], links = [];
+  // the page's language, and the visible elements written in another one, a language link aside (docs/languages.md)
+  const pageLang = ((/<html\b([^>]*)>/i.exec(html) || [])[1] || "").match(/\slang="([^"]+)"/i)?.[1]?.split("-")[0].toLowerCase() || "";
+  const foreign = [];
   const stack = [];   // { tag, hidden }
   const open = [];    // the links being read: { href, label, text }
   const body = html.replace(/<!--[\s\S]*?-->/g, "").replace(RAW, (m, t) => `<${t}></${t}>`);
@@ -82,6 +87,8 @@ export function readPage(html) {
     const hidden = above || tag === "template" || attr(attrs, "hidden") !== null || attr(attrs, "inert") !== null
       || attr(attrs, "aria-hidden") === "true" || /display\s*:\s*none/i.test(attr(attrs, "style") || "");
     if (tag === "h1" && !hidden) h1.push(true);
+    const lang = (attr(attrs, "lang") || "").split("-")[0].toLowerCase();
+    if (pageLang && lang && lang !== pageLang && tag !== "html" && !hidden && attr(attrs, "hreflang") === null) foreign.push(lang);
     if (tag === "img" && !hidden) {
       const alt = attr(attrs, "alt");
       imgs.push({ src: attr(attrs, "src") || "", alt });
@@ -96,7 +103,7 @@ export function readPage(html) {
   // text still to come: lorem ipsum, a bracketed placeholder (« [Placeholder] », « [Date to be confirmed] »)
   const plain = body.replace(/<[^>]*>/g, " ");
   const placeholder = (/\blorem ipsum\b|\[(?:placeholder|to be confirmed|date to be confirmed|tbc)[^\]]*\]/i.exec(plain) || [""])[0];
-  return { head, data, h1: h1.length, imgs, placeholder, links: links.filter((a) => !a.hidden).map((a) => ({ href: a.href, name: words(a.label || a.text) })) };
+  return { head, data, h1: h1.length, imgs, placeholder, foreign: foreign.length, links: links.filter((a) => !a.hidden).map((a) => ({ href: a.href, name: words(a.label || a.text) })) };
 }
 
 const htmlFiles = (dir, base = dir) => readdirSync(dir).flatMap((f) => {
@@ -159,6 +166,7 @@ export function checkSeo(root, { dir = path.join(root, "dist"), siteName = "", s
     if (same.length) note("link", at, `the same words go to two places: ${same.slice(0, 3).map((w) => `« ${w} »`).join(", ")}`);
     if (page.data.some((d) => d === null)) fail("structured", at, "structured data that does not parse");
     if (page.placeholder) note("content", at, `placeholder text on the page (${page.placeholder}): to replace before the launch`);
+    if (page.foreign) note("language", at, `${page.foreign} text${page.foreign > 1 ? "s" : ""} not translated yet, shown in the site's own language`);
     if (route === "") {
       // the business or the person the site is for: an Organization or any of its kinds (a MedicalClinic, a
       // Restaurant, a LocalBusiness…), or a Person for a portfolio; anything but the page's own kinds
@@ -168,6 +176,17 @@ export function checkSeo(root, { dir = path.join(root, "dist"), siteName = "", s
         fail("structured", at, "the home names no business or person (an Organization, one of its kinds, or a Person)");
     }
   }
+  // the site's shared words (src/data/words.json, docs/languages.md): each word of the site's own language in every other
+  try {
+    const sets = Object.entries(JSON.parse(readFileSync(path.join(root, "src/data/words.json"), "utf8")));
+    if (sets.length > 1) {
+      const [, first] = sets[0];
+      for (const [code, set] of sets.slice(1)) {
+        const missing = Object.keys(first).filter((k) => !String(set?.[k] ?? "").trim());
+        if (missing.length) note("language", "src/data/words.json", `${missing.length} word${missing.length > 1 ? "s" : ""} not in « ${code} » yet: ${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", …" : ""}`);
+      }
+    }
+  } catch { /* no words file, or one that does not read: nothing to say here */ }
   for (const [what, seen] of [["title", titles], ["description", descriptions]])
     for (const [, where] of seen) if (where.length > 1)
       for (const at of where) fail(what, at, `the same ${what} as ${where.filter((w) => w !== at).slice(0, 2).join(", ")}${where.length > 3 ? ", …" : ""}`);
