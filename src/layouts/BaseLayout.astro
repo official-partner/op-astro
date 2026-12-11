@@ -35,6 +35,13 @@ type Props = SeoProps & {
    * services) kept apart from the site's own pages.
    */
   folder?: string;
+  /**
+   * A page made from a collection's item (an item's page, `src/pages/<route>/[slug].astro`): the collection's name, the
+   * item's id and the template's name for the team (« Article »). site.json gives them as the page's `collection` and
+   * `item`, and the template's name in `templates`, so OP System's list of pages holds the page in its collection's
+   * template (lavender), never as a loose page or in a folder (docs/versions.md, A page's template).
+   */
+  collection?: { name: string; item: string; template: string };
   /** This page's label as a version of the page `versionOf` names (« Version B »), and what it tries, in one sentence. */
   version?: string;
   idea?: string;
@@ -45,6 +52,7 @@ const {
   overlap = false,
   name,
   folder,
+  collection,
   version,
   idea,
   ...seo
@@ -76,6 +84,9 @@ const { smoothScroll } = finish;
   data-page-transition={transition ?? undefined}
   data-op-name={name || (/^\/([a-z]{2}\/?)?$/.test(Astro.url.pathname) ? undefined : seo.title) || undefined}
   data-op-folder={folder || undefined}
+  data-op-collection={collection?.name || undefined}
+  data-op-collection-item={collection?.item || undefined}
+  data-op-template={collection?.template || undefined}
   data-op-version-of={seo.versionOf || undefined}
   data-op-version={(seo.versionOf && version) || undefined}
   data-op-idea={(seo.versionOf && idea) || undefined}
