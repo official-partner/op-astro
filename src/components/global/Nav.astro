@@ -177,7 +177,7 @@ const t = words(locale);
       align-items: center;
       width: 6.5rem;
       transition: opacity var(--hover-duration) var(--hover-ease);
-      @media (hover: hover) {
+      @media (hover: hover) and (width >= 48rem) {
         &:hover {
           opacity: 0.6;
         }
@@ -189,7 +189,7 @@ const t = words(locale);
       align-items: center;
       font-weight: var(--primary-medium);
       transition: opacity var(--hover-duration) var(--hover-ease);
-      @media (hover: hover) {
+      @media (hover: hover) and (width >= 48rem) {
         &:hover {
           opacity: 0.6;
         }
@@ -207,7 +207,7 @@ const t = words(locale);
       color: inherit;
       border-radius: var(--radius-small);
       transition: opacity var(--hover-duration) var(--hover-ease);
-      @media (hover: hover) {
+      @media (hover: hover) and (width >= 48rem) {
         &:hover {
           opacity: 0.6;
         }
@@ -301,7 +301,7 @@ const t = words(locale);
       &[aria-current="page"] {
         color: var(--text);
       }
-      @media (hover: hover) {
+      @media (hover: hover) and (width >= 48rem) {
         &:hover {
           color: var(--text);
         }
@@ -345,7 +345,7 @@ const t = words(locale);
         &[aria-current="page"] {
           background-color: var(--background-3);
         }
-        @media (hover: hover) {
+        @media (hover: hover) and (width >= 48rem) {
           &:hover:not([aria-current="page"]) {
             background-color: color-mix(in lab, var(--text) 4.5%, transparent);
           }

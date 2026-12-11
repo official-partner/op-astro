@@ -33,7 +33,8 @@
    "3466757ba959b0e8",
    "cde5f7dac814e49e",
    "a140373b1b947de9",
-   "52589f293354d72c"
+   "52589f293354d72c",
+   "f3b01007fd9aedb7"
   ],
   "src/components/global/LanguageLinks.astro": [
    "40753b201822a28f"
@@ -45,7 +46,8 @@
    "6bef692e5b2340e2",
    "cb68a0898dfa7f62",
    "d22dc8248599f14a",
-   "deed032ace604eab"
+   "deed032ace604eab",
+   "5c0ea23a38f00adf"
   ],
   "src/components/global/NavLink.astro": [
    "15ca36931898a7c7"
@@ -128,11 +130,13 @@
   ],
   "src/components/system/SmoothScroll.astro": [
    "243e8622ba40b0c2",
-   "cf42fc72d2e23d51"
+   "cf42fc72d2e23d51",
+   "dc50acb521011894"
   ],
   "src/components/system/StarterHome.astro": [
    "90bc99301b944164",
-   "6de68660c77b24a2"
+   "6de68660c77b24a2",
+   "7835ff134297e6b5"
   ],
   "src/components/system/When.astro": [
    "fb5c81fed44fc401"
@@ -250,7 +254,8 @@
    "e124f7dcafe5fa62",
    "8c157ec4f569fde3",
    "90c1751e87f0335f",
-   "a6104414628c2efb"
+   "a6104414628c2efb",
+   "55026ce345320ce1"
   ],
   "src/layouts/WireframeLayout.astro": [
    "59184914fa318820"

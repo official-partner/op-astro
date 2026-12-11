@@ -54,7 +54,8 @@ Read before turning one on, changing one, making a custom one, or writing a comp
 - The smooth scroll stands aside, page by page, where it would get in the way (Sam, Dec 7: « juste être sûr que
   tout est bien fait à ce niveau-là »):
   - reduced motion: never (it stops when the setting changes);
-  - a touch screen: Lenis is not even loaded unless `smoothScrollTouch` says so;
+  - a touch screen, or a window at a phone's width (under 48rem, src/utils/touch.ts): Lenis is not even loaded
+    unless `smoothScrollTouch` says so;
   - a page with an iframe that takes the wheel (a map, a form, a booking widget, any embed that scrolls inside): the
     browser's own scroll on that page, also when the iframe comes later (a widget's script, an embed after a click).
     A video player (YouTube, Vimeo, Cloudflare Stream, Wistia, Loom) does not scroll inside: it keeps the smooth
