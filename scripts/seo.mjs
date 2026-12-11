@@ -23,8 +23,8 @@
 // Notes, said but never stopping a build: a title over 60 characters, a description under 120, an alt over 125
 // characters, the same alt on several pictures of a page, the same link words going to two places, placeholder text
 // (lorem ipsum, « [Placeholder] », « [to be confirmed] ») still on a page; on a site of several languages
-// (docs/languages.md), a text not translated yet (an element whose lang is not its page's: what src/utils/i18n.ts pick()
-// marks when a field has no twin in the page's language) and a word of src/data/words.json missing in a language.
+// (docs/languages.md), an element whose lang is not its page's (a quote left in its language) and a word of
+// src/data/words.json missing in a language.
 //
 // A failure the team accepts lives in review/data/seo-baseline.json with its reason: it is listed as known and never
 // stops a build. The list only shrinks.
@@ -166,7 +166,7 @@ export function checkSeo(root, { dir = path.join(root, "dist"), siteName = "", s
     if (same.length) note("link", at, `the same words go to two places: ${same.slice(0, 3).map((w) => `« ${w} »`).join(", ")}`);
     if (page.data.some((d) => d === null)) fail("structured", at, "structured data that does not parse");
     if (page.placeholder) note("content", at, `placeholder text on the page (${page.placeholder}): to replace before the launch`);
-    if (page.foreign) note("language", at, `${page.foreign} text${page.foreign > 1 ? "s" : ""} not translated yet, shown in the site's own language`);
+    if (page.foreign) note("language", at, `${page.foreign} text${page.foreign > 1 ? "s" : ""} in another language than the page's`);
     if (route === "") {
       // the business or the person the site is for: an Organization or any of its kinds (a MedicalClinic, a
       // Restaurant, a LocalBusiness…), or a Person for a portfolio; anything but the page's own kinds
