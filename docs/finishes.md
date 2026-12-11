@@ -101,3 +101,13 @@ Read before turning one on, changing one, making a custom one, or writing a comp
 - OP System's review points at an element in a slide with `op:reveal` (op-system's `docs/bridge.md`): the starter's
   Slider goes to the slide that holds it (`src/utils/op-reveal.ts`). A component of the site's that hides content (a
   carousel, custom tabs) does the same on its own root.
+
+## A list that changes: a filter (Sam, Dec 10)
+- A filter, a sort or another page of results changes its list in place with `swapList` (`src/utils/swap-list.ts`),
+  the starter's way for every site unless its design says otherwise: the whole list fades out on `--hover-duration`,
+  its height kept; when the reader is deep in it, the page is put back at its top at once (no glide); then the list
+  changes and fades back in. Reduced motion: the jump and the change at once, no fade.
+- The choice (the pressed button, its dot, its colour) changes at the click; the list follows. A filter's buttons are
+  real `<button>`s with `aria-pressed`, in a `role="group"` named for what it filters, and the whole line of a choice
+  is its button (a dot or a mark beside the words is inside it, never a part that cannot be clicked).
+- Nothing left: a line in the list's place says so (« No … match these filters. »), never an empty block.

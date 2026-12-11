@@ -119,7 +119,7 @@ cover. How to build with Lumos: AGENTS.md, below.
 | --- | --- |
 | A publish, a launch, a request from the queue, a new site's setup, site.json, a new page | docs/op-system.md |
 | A collection, a field, a list the team edits on the canvas, the live staging | docs/content.md |
-| The loading screen, the page transitions, the smooth scroll, a component's script | docs/finishes.md |
+| The loading screen, the page transitions, the smooth scroll, a component's script, a filter | docs/finishes.md |
 | The starter's look replaced by a client's, the logo, the favicon | docs/look.md |
 | A site that replaces a current one: its SEO, its addresses | docs/redo.md |
 | A page's name in OP System, a version of a page | docs/versions.md |
