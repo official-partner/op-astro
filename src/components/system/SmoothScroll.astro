@@ -32,7 +32,8 @@ const { render = true, intensity = "medium", touch = false } = Astro.props;
      (find in page, anchors, the keyboard). Once per visit: with Astro's router it lives across pages, stopped while a
      page changes and measured again after. It stands aside, page by page, where it would get in the way:
      - reduced motion: never (it stops when the setting changes);
-     - a touch screen: the phone's own scroll, Lenis not even loaded, unless the site asks for it ("smoothScrollTouch");
+     - a touch screen, or a window at a phone's width (src/utils/touch.ts): the phone's own scroll, Lenis not even
+       loaded, unless the site asks for it ("smoothScrollTouch");
      - a page with an iframe (a map, a form, a booking widget: they take the wheel and scroll inside): the browser's
        own scroll on that page, also when the iframe comes later. A video player (YouTube, Vimeo, Cloudflare Stream,
        Wistia, Loom) does not scroll inside, and keeps it; so does an iframe the team checked, in a
@@ -43,7 +44,7 @@ const { render = true, intensity = "medium", touch = false } = Astro.props;
   const meta = () =>
     document.querySelector<HTMLMetaElement>('meta[name="op-smooth-scroll"]');
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const touchOnly = matchMedia("(hover: none) and (pointer: coarse)");
+  const touchOnly = matchMedia("(hover: none) and (pointer: coarse), (width < 48rem)");
   const PLAYER =
     /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|cloudflarestream\.com|videodelivery\.net|wistia\.(com|net)|loom\.com)\//i;
   let stop: (() => void) | null = null;

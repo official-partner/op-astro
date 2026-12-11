@@ -62,6 +62,10 @@ cover. How to build with Lumos: AGENTS.md, below.
 ## Every component
 - Its script runs in `onPage((signal) => { … })` (`src/utils/page.ts`), never at the top level: with the page
   transitions a module runs once per visit, not once per page (docs/finishes.md).
+- A phone is a touch screen or a window under 48rem (Sam, Dec 10): what the site does on a phone, it does in a
+  computer's browser at that width too. Hovers and motion drawn from the scroll under `(hover: hover) and (width >=
+  48rem)`, the phone's version under `(hover: none), (width < 48rem)`, a fingertip's room under `(pointer: coarse),
+  (width < 48rem)`; in a script, `TOUCH` and `STILL` (`src/utils/touch.ts`). Never `(hover: none)` alone.
 - A component made for the site (`src/components/content/`, `section/`) gets its sample on the components page
   (`src/pages/composantes.astro`) in the same commit, with the client's copy or a plausible stand-in, never lorem
   ipsum: `<ComponentSample file="content/HeroBlog.astro" note="…"><HeroBlog … /></ComponentSample>`.
