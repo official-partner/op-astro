@@ -56,10 +56,12 @@ is the build's: the model, the Studio and the import, as the pages are made (bel
   launch: docs/op-system.md).
 
 ## OP's Edit
-- OP System's proxy asks each page with `x-op-frame`. For someone who may change the project's content its value is
-  OP System's signature for this site's own address (src/utils/op-frame.ts: Ed25519, OP's public key in the code, no
-  secret here): the page is rendered from the drafts (with `SANITY_TOKEN`). Anything else (a guest of a review link,
-  anyone who types the header): what is published. Either way its words carry Sanity's invisible marks, and
+- OP System's proxy asks each page with `x-op-frame`. For someone who may change the content of an OP project that
+  keeps a key Sanity accepts for this site's Sanity project, its value is OP System's signature for this site's own
+  address and Sanity project (src/utils/op-frame.ts: Ed25519, OP's public key in the code, the project named checked
+  against op.config.json's; no secret here): the page is rendered from the drafts (with `SANITY_TOKEN`). Anything
+  else (a guest of a review link, anyone who types the header, another OP project pointed at this address): what is
+  published. Either way its words carry Sanity's invisible marks, and
   src/components/system/OpFrameMarks.astro turns each into `data-sanity="id=…;type=…;path=…"` on the element its text
   is in, with `data-sanity-marks` (what the field may hold: the model's `marks`), the words left clean, before any of
   the site's scripts runs. The response says what the frame got: `X-OP-Frame: drafts`, or `published (none | old |

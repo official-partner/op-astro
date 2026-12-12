@@ -16,7 +16,7 @@ import { frameCheck } from "./op-frame.ts";
 export const PREVIEW_COOKIE = "sanity-preview-perspective";
 /** Where the client's Studio is: the marks point there. */
 export { STUDIO_URL } from "./sanity-config.ts";
-import { STUDIO_URL } from "./sanity-config.ts";
+import { PROJECT_ID, STUDIO_URL } from "./sanity-config.ts";
 /** Who may frame a draft: the Studio, Sanity's dashboard that shows the Studio in a frame of its own (www.sanity.io:
  *  every frame up to the window is checked), and the Studio run locally. */
 export const STUDIO_ORIGINS = [STUDIO_URL, "https://www.sanity.io", "https://sanity.io", "http://localhost:3333"];
@@ -90,7 +90,7 @@ export async function previewOf(request: Request): Promise<Preview | undefined> 
   if (!perspective) {
     const frame = request.headers.get("x-op-frame");
     if (!frame) return undefined;
-    const why = await frameCheck(frame, host);
+    const why = await frameCheck(frame, host, PROJECT_ID);
     const signed = why === "signed";
     return { perspective: signed ? "drafts" : "published", frame: true, signed, why };
   }

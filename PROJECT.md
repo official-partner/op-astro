@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-12, Sam (« un autre review poussé de sécurité, voir si y'a d'autres failles comme ça »): OP's signature for
+  the frame named this site's address alone, and any OP project may name any address as its site: someone of another
+  studio, with a project of theirs pointed here, would have been given the drafts. The signature now names the Sanity
+  project too (« v2 »), which OP System signs only for a project that keeps a key Sanity accepts for it; the site
+  checks it is its own and refuses the first version (src/utils/op-frame.ts, `frameCheck`'s « other »). Checked on a
+  machine: its own project signed; another project, another site, another key, an old one, v1: what is published.
 - 2026-12-12, Sam (the Studio's Presentation on B.Cycle, « Unable to connect », a grey frame): the Studio's frame,
   asked without a good cookie, gets a few words saying the preview could not open and why, never the public page a
   frame may not show (src/middleware.ts `studioNote`, src/utils/sanity-preview.ts `cookieRefusal`), as on B.Cycle.
