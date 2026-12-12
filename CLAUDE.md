@@ -38,7 +38,8 @@ cover. How to build with Lumos: AGENTS.md, below.
   new page), op-motion (anything that moves), op-site-js (a script), op-critique (before the team sees work; a new
   page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected), op-seo (a new page, a
   new collection with pages or a new item, pictures added, a page whose words or sections change what it is about,
-  the launch: its title, description, share image, h1, alts and structured data in the same commit).
+  the launch: its title, description, share image, h1, alts and structured data in the same commit), op-sanity (a page,
+  a list or a collection: the client's content in Sanity, the model, the Studio, the import).
 
 ## Branches: review, then live
 - `main` is the live site. Cloudflare builds and deploys it on every push: never push work to `main` directly.
