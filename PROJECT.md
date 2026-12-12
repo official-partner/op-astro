@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-12, Sam (« le starter OP, pour pas avoir besoin de refaire toutes les étapes comme B.Cycle »): the client's
+  content is in Sanity in every new site (docs/sanity.md): B.Cycle's machinery, made generic (the model empty, the
+  Studio, its column and its preview made from it, the project in op.config.json's « sanity »); OP's frame signed by
+  OP System (src/utils/op-frame.ts: no secret on the site); OP's former Contenu gone (src/live.config.ts,
+  content-loader, draft, `listMarks`). Checked: types, the static and live builds, the seed's check, the Studio's
+  schema and build (empty, and with B.Cycle's model).
 - 2026-12-08, Sam (« faudrait être sûr que ça arrive pas par la suite… quand on met le site dans l'app, faudrait que ça
   fonctionne »): B.CYCLE, moved into the app with an op.config.json that still said `starter: "pages"`, showed the
   app's empty states instead of its pages. The build now decides from what is built: once the site has a page of its

@@ -7,8 +7,9 @@ import { SITE_NAME, SITE_URL, SITE_LOCALE, SITE_LOCALES } from "./src/consts.ts"
 import { isNoindexRoute } from "./src/utils/seo.ts";
 import opSystem from "./integrations/op-system.mjs";
 import opLive, { STATIC_DIR } from "./integrations/op-live.mjs";
+import sanityPreview from "./integrations/sanity-preview.mjs";
 
-// The staging (branch review) is rendered on demand by a Worker and reads OP's working copy of the collections;
+// The staging (branch review) is rendered on demand by a Worker and reads Sanity per request (docs/sanity.md);
 // main, and any build without it, stays static. OP_LIVE=1 or 0 decides; unset, Cloudflare's build of review is live.
 const LIVE = process.env.OP_LIVE ? process.env.OP_LIVE === "1" : process.env.WORKERS_CI_BRANCH === "review";
 const cloudflare = LIVE ? (await import("@astrojs/cloudflare")).default : null;
@@ -16,13 +17,6 @@ const cloudflare = LIVE ? (await import("@astrojs/cloudflare")).default : null;
 // "live": true. Never in its sitemap, always noindex.
 const BRANCH = process.env.WORKERS_CI_BRANCH || (() => { try { return execSync("git branch --show-current", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return ""; } })();
 const WIREFRAMES = !(BRANCH === "main" && JSON.parse(readFileSync(new URL("./op.config.json", import.meta.url), "utf8")).live === true);
-// where OP keeps a picture added in Contenu until it is committed: the staging may show it (OP_STORAGE_ORIGINS, a
-// comma-separated list of origins; by default OP's Supabase Storage)
-const STORAGE = (process.env.OP_STORAGE_ORIGINS || "https://*.supabase.co").split(",").map((o) => {
-  const u = new URL(o.trim().replace("*.", "wildcard."));
-  return { protocol: u.protocol.slice(0, -1), hostname: u.hostname.replace(/^wildcard\./, "**."), ...(u.port ? { port: u.port } : {}) };
-});
-
 // The site's languages (docs/languages.md): Astro's routing, the site's own language at the root, each other one in
 // its folder (en-CA's pages in src/pages/en/). One language: no i18n at all.
 /** @param {string} locale */
@@ -46,18 +40,19 @@ export default defineConfig({
         adapter: cloudflare({ imageService: "passthrough" }),
         // no sessions: no KV namespace to provision for the staging
         session: false,
-        image: { remotePatterns: STORAGE },
+        image: { domains: ["cdn.sanity.io"] },
       }
-    : {}),
-  // OP's working copy, read by the staging at runtime (src/utils/content-loader.ts): OP_CONTENT_URL and OP_CONTENT_TOKEN
-  // are the Worker's secrets (OP_PROJECT defaults to op.config.json's id, OP_CONTENT_TTL to 2 s). « secret » is
-  // astro:env's runtime kind (a « public » server variable would be written into the build); none reaches the browser
+    : { image: { domains: ["cdn.sanity.io"] } }),
+  // the client's content (docs/sanity.md). « secret » is astro:env's runtime kind (a « public » server variable would
+  // be written into the build); none reaches the browser
   env: {
     schema: {
-      OP_CONTENT_URL: envField.string({ context: "server", access: "secret", optional: true }),
-      OP_PROJECT: envField.string({ context: "server", access: "secret", optional: true }),
-      OP_CONTENT_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
-      OP_CONTENT_TTL: envField.number({ context: "server", access: "secret", default: 2000 }),
+      // Sanity (docs/sanity.md): the project and dataset are op.config.json's « sanity » (src/utils/sanity-config.ts);
+      // these override them. The token only for a private dataset or the Studio's drafts, a secret, never in the
+      // repository.
+      SANITY_PROJECT_ID: envField.string({ context: "server", access: "public", optional: true }),
+      SANITY_DATASET: envField.string({ context: "server", access: "public", optional: true }),
+      SANITY_TOKEN: envField.string({ context: "server", access: "secret", optional: true }),
     },
   },
   integrations: [
@@ -67,6 +62,8 @@ export default defineConfig({
       filter: (page) => !isNoindexRoute(new URL(page).pathname) && !/^\/wf(\/|$)/.test(new URL(page).pathname),
     }),
     opLive({ live: LIVE }),
+    // the Studio's draft mode, on the staging only (integrations/sanity-preview.mjs)
+    sanityPreview({ live: LIVE }),
     // site.json for OP System, beside the pages (integrations/op-system.mjs)
     opSystem({ siteName: SITE_NAME, siteUrl: SITE_URL, locale: SITE_LOCALE, locales: SITE_LOCALES, pagesDir: LIVE ? STATIC_DIR : undefined }),
   ],

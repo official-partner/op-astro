@@ -11,6 +11,9 @@ import CopyCase from "@/components/system/CopyCase.astro";
 import MediaLoad from "@/components/system/MediaLoad.astro";
 import type { SeoProps } from "@/types.ts";
 import { localeOf } from "@/utils/i18n.ts";
+import { clean, currentPreview } from "@/utils/sanity-preview.ts";
+import SanityPreview from "@/components/system/SanityPreview.astro";
+import OpFrameMarks from "@/components/system/OpFrameMarks.astro";
 import { finishes } from "@/utils/finishes.ts";
 import config from "../../op.config.json";
 
@@ -50,13 +53,18 @@ type Props = SeoProps & {
 const {
   theme = "inherit",
   overlap = false,
-  name,
+  name: nameMarked,
   folder,
   collection,
-  version,
-  idea,
-  ...seo
+  version: versionMarked,
+  idea: ideaMarked,
+  ...seoMarked
 } = Astro.props;
+/* in a preview (the Studio's, or OP's frame) the words carry Sanity's invisible marks: never in the <head> nor an
+   attribute (src/utils/sanity-preview.ts) */
+const seo = clean(seoMarked);
+const [name, version, idea] = clean([nameMarked, versionMarked, ideaMarked]);
+const preview = currentPreview();
 
 /* The finishing touches (src/utils/finishes.ts): the transition between pages and the smooth scroll, on in every site
    (the fade, the medium scroll) unless op.config.json says false; the loading screen, off until it turns it on. A
@@ -114,6 +122,7 @@ const { smoothScroll } = finish;
       <slot />
     </main>
     <Footer />
+    {preview && (preview.frame ? <OpFrameMarks /> : <SanityPreview error={preview.error} />)}
     <CopyCase />
     <MediaLoad />
   </body>

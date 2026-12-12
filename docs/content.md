@@ -1,143 +1,53 @@
-# Content: the collections, Contenu and the live staging
+# Content: the collections, the lists and the live staging
 
-Read before adding or changing a collection, a field, a list the team edits on the canvas, or anything of the live staging.
+Read before adding or changing a collection, a field, a list, or anything of the live staging. Where the content is edited: docs/sanity.md.
 
-## Content: the collections, Contenu and the live staging
-- A site's editable content is its Astro content collections: one folder per collection in `src/content/<name>/`, one
-  file per item named by its slug (the item's id), JSON (Markdown when the item has a text of its own). OP System's
-  « Contenu » edits them, and the team creates collections and fields there too: the app writes
-  `src/content.config.ts` and the folders itself, through OP's GitHub App, on `review`.
+## Content: the collections and the live staging
+- The client's content is in Sanity (docs/sanity.md): the words and pictures of each page, the block lists, the
+  collections. Their files in the repository (`src/data/`, `src/content/`) are the shape the pages read, the seed and
+  the fallback when no Sanity project is set. OP System's former « Contenu » (Astro's working copy, `listMarks`,
+  `data-op-field`) is gone since Dec 12.
 - A collection only where a CMS is needed (Sam, Oct 28): items with a page of their own (a template: a blog's
-  articles, a project's case study) or the same items listed on several pages and managed as data (questions shown on
-  two pages). Everything else is a block of its page, never a collection: a section's cards, offers, values, prices,
-  partners, logos, a team on one page. A block's list is written in the page or in a data file (`src/data/`) and
-  marked for OP System's Modifier: `data-op-list="<name>"`, `data-op-source` the file it is written in (`page`, or
-  `src/data/offers.ts`), `data-op-item` on each item (op-system's `docs/bridge.md`, Lists); the team and the client
-  duplicate, delete and move its items on the canvas, as a Webflow component's slots, with no collection to create
-  or link. Before adding a collection, say which page or pages show its items and why they need one; when in doubt,
-  a block. A site redone from Webflow brings its CMS collections that have a template page as collections, and its
-  static lists as blocks. A template's page gives the layout its `collection` (name, item, template), so OP System's
-  list of pages holds its pages in the collection's template (docs/versions.md, A page's template).
-- `src/content.config.ts` keeps the simple form the app reads and writes: one `defineCollection` per collection with a
-  `glob()` loader, its `schema` a `z.object({ ... })` (or `({ image }) => z.object(...)` when it has a picture) with a
-  `.describe("…")` on each field and on the object, `export const collections = { ... }`. Names are code (English
-  camelCase), labels are words for people in the client's language. Nothing else goes in it: no helper, no exported
-  schema, no import but `astro:content`, `astro/loaders`, `astro/zod`. The live machinery lives elsewhere and picks a
-  collection up by itself.
-- Fields: every one optional (`.optional()`) but the name (`name`, `title` or `question`: the item's title), and the
-  slug is the file's name, so an item with a page always has both. `visible: z.boolean().default(true)` hides an item
-  everywhere; `draft: z.boolean().default(false)` keeps one on the staging only (OP System's « Draft », Nov 12: the
-  live site's build leaves it out of every list, its own page with it, until someone sets it to « On the site »;
-  `npm run dev` shows it; site.json says `content.drafts` so the app offers the state); `order: z.number().optional()`
-  sorts them (Contenu writes 1, 2, 3; an item without one comes last). A site that names them otherwise is read the
-  same way by the app and by `getItems`: `visible`, `published`, `publie` or `shown`; `draft` or `brouillon`; `order`,
-  `ordre`, `position` or `rank` (`src/utils/content.ts`, the same lists as op-system's worker, kept word for word:
-  a name the app reads and the site does not would hide nothing).
-- A formatted text (Contenu's « Formatted text »: a string field whose kind is `rich`) is the app's Markdown: titles,
-  paragraphs, lists with bullets or numbers, a quote, bold, italic, a link, a line break. A page sets
-  `richHtml(value, classes)` (`src/utils/rich.ts`) with `set:html` on the element that carries `data-op-field`, and
-  gives the same classes to `data-op-rich={richMarks(classes)}` so a block made in Edit takes the same look
-  (`{ h2: "text-style-h4", p: "text-style-main" }`: a text style of the system, never a rule of the component);
-  `inlineRich(value)` is the same without blocks, for a text set in a line. It reads what the app writes and nothing
-  more: anything else stays as written, as words, and a link goes to a page, the web, an email or a phone, never a
-  script. Never another Markdown reader for these fields: the app's panel, its Edit and this file read one format
-  (op-system's `docs/content.md`), and a change here is a change there.
+  articles, a project's case study) or the same items listed on several pages and managed as data. Everything else is
+  a block of its page, never a collection: a section's cards, offers, values, prices, partners, logos, a team on one
+  page: a list of its page (Lists as data, below), whose items the client adds, copies, moves and hides in Sanity, as
+  a Webflow component's slots. Before adding a collection, say which page or pages show its items and why they need
+  one; when in doubt, a block. A site redone from Webflow brings its CMS collections that have a template page as
+  collections, and its static lists as blocks. A template's page gives the layout its `collection` (name, item,
+  template), so OP System's list of pages holds its pages in the collection's template (docs/versions.md).
+- A collection is one folder per collection in `src/content/<name>/`, one JSON file per item named by its slug,
+  defined in `src/content.config.ts` (one `defineCollection` per collection, a `glob()` loader, a `z.object()` with a
+  `.describe("…")` on each field), and said in `src/cms/model.mjs` (`COLLECTIONS`, its `route`) for Sanity.
+- Fields: every one optional but the name (`name`, `title` or `question`). `visible: z.boolean().default(true)` hides
+  an item everywhere; `draft: z.boolean().default(false)` keeps one on the staging only; `order: z.number().optional()`
+  sorts them (an item without one comes last). `getItems` also reads `published`, `publie` or `shown`; `brouillon`;
+  `ordre`, `position` or `rank` (`src/utils/content.ts`).
 - A page reads a collection through `getItems("<name>")` and `getItem("<name>", id)` (`src/utils/content.ts`), never
-  `getCollection`: the visible items, in their order, `{ id, data }` the same way on every build. A picture field gives
-  a `Picture`: pass it to `<Img {...img(data.photo)} alt="…" />`. A collection added to content.config.ts works by its
-  name at once, on the files and on the staging, with nothing written anywhere else.
-- A field shown in a page: `data-op-field="<field>"` on the element that holds its text; a field that may be empty (all
-  but the name) inside `<When field="<field>" value={data.<field>} as="p" class="…">` (`src/components/system/When.astro`),
-  which renders the element only when the value is there (a text not blank, a list not empty, a picture, a number, true)
-  and marks it `data-op-when="<field>"` for OP's bridge; its `else` slot (marked `data-op-empty`) holds what shows in
-  its place, when the layout needs one (a person's initials without a photo). A list of items is marked
-  `data-op-list="<name>" data-op-source="astro:<name>"` and each item `data-op-item={id}` (op-system's `docs/bridge.md`, Lists).
-  The starter holds no sample collection since Dec 1, 2026 (Sam: the `team` collection, its card and the page
-  `test-contenu` were never used on a site and stayed behind): the first collection is the site's own.
+  `getCollection`: the visible items, in their order, `{ id, data }`, from Sanity when the build reads it, else from
+  the files. A picture field gives a `Picture`: `<Img {...img(data.photo)} alt="…" />`.
 - The staging is live: Cloudflare's build of `review` (`WORKERS_CI_BRANCH`, or `OP_LIVE=1` by hand) renders every page
-  but the 404 on demand in the Worker (`@astrojs/cloudflare`, pinned to the release checked with the site's Astro; `integrations/op-live.mjs`),
-  and `getItems` reads OP's working copy of each collection (`src/live.config.ts`, made from content.config.ts's own
-  schemas; `src/utils/content-loader.ts`): `GET <OP_CONTENT_URL>?p=<project>&c=<collection>` with
-  `Authorization: Bearer <OP_CONTENT_TOKEN>`, kept 2 s (`OP_CONTENT_TTL`), read again at once when the request names a
-  newer version (`?op-v=<version>` or `x-op-content-version`, OP System after a save). An error, a timeout (1.5 s) or no
-  `OP_CONTENT_URL`: OP's last good answer for ten minutes (`STALE`: a save made a moment ago stays on the page while
-  OP is slow), then the committed files (a failure is remembered 5 s). A collection OP answers 404 for (one it holds
-  no row of: the app cannot edit it) is the files' at once. An item the schema refuses: its committed file.
-  A picture not committed yet is a URL in OP's storage, shown only from a host of `OP_STORAGE_ORIGINS` (build time,
-  default `https://*.supabase.co`). `main` and every other branch build static, as before.
-- What the staging reads is what is published (OP System, Oct 28): every change made in OP System's Contenu is a
-  draft until someone presses « Publier » there, so the client's link never shows one. OP System's own frame shows the
-  drafts: its proxy asks for each page with a header `x-op-draft` (a short proof OP signs for the project and the
-  person looking); `src/middleware.ts` renders the page within it (`src/utils/draft.ts`, AsyncLocalStorage: the
-  `nodejs_als` flag in wrangler.jsonc) and the loader hands it on with its read, keeping that answer apart, keyed by
-  the proof. OP gives the drafts only for a good proof of someone who may change the content. Never read the header
-  anywhere else, never put it in a page, a link or a cookie; a page that carries drafts is `no-store` like every page
-  of the staging.
-- The Worker's secrets on Cloudflare (Settings › Variables and Secrets, type Secret; they apply to the review
-  preview): `OP_CONTENT_URL` (OP's content address) and `OP_CONTENT_TOKEN` (the project's read token, given by OP
-  System). Optional variables: `OP_PROJECT` (default op.config.json's `id`), `OP_CONTENT_TTL` (ms). Never in the
-  repository, op.config.json or `src/`. The staging's pages carry the static files' headers (noindex always, the secure
-  headers) and `Cache-Control: private, no-store` (src/middleware.ts).
-- Check a change to this machinery: `npm run check`, `npm run build` (static: the pages as before) and `OP_LIVE=1 npm
-  run build` (the Worker in `dist/server`, site.json read from a static build in `.op-static`); to see the staging
-  locally, `npx wrangler dev` after the live build, with `--var OP_CONTENT_URL:<a stand-in>`.
-- A CMS (Sanity) only when the client must edit the site alone, decided with the team and logged in PROJECT.md.
+  but the 404 on demand in the Worker (`@astrojs/cloudflare`; `integrations/op-live.mjs`) and reads Sanity per request
+  (docs/sanity.md). `main` and every other branch build static. The staging's pages carry the static files' headers
+  (noindex always, the secure headers) and `Cache-Control: private, no-store` (src/middleware.ts).
+- Check a change to this machinery: `npm run check`, `npm run build` (static) and `OP_LIVE=1 npm run build` (the Worker
+  in `dist/server`).
 
-## A colour picked in Contenu (Nov 20; the app's plan, lot 6)
-- OP System's kind « Colour » is a text in the schema (`couleur: z.string().optional().describe("Couleur")`); its
-  value is the name of one of the system's colour variables (« --brand-500 »), picked in the app among the colours of
-  `system/site.json`, never a free value. The page writes it as a variable on the element, and the component's CSS
-  reads that variable with a token as its fallback: `<article style={item.couleur ? `--card-accent: var(${item.couleur})`
-  : undefined}>` and `border-color: var(--card-accent, var(--theme-border))`. Never the value as a class, and never a
-  hex in the item. A colour removed from the system leaves the fallback showing.
-
-## Several pictures in an order (Nov 20; the app's plan, lot 6)
-- A gallery is a field `galerie: z.array(image()).optional().describe("Galerie")`: the item's file lists each picture
-  by its path from the item (`../../assets/content/<collection>/x.jpg`), as a single picture's field does. OP System's
-  Contenu shows them as a wall, adds, moves and removes them, and writes the list back as paths; a picture added there
-  is committed as `src/assets/content/<collection>/<item>-<field>-<id>.<ext>`, and until then the live staging gets
-  its address in OP's storage in the list, which `img()` takes as it takes a single picture's. The page reads the
-  list in its order and gives each picture its alternative text from the item's own words.
-
-## Rows: small cells, row after row (Nov 20; the app's plan, lot 6)
-- Credits, a team by role, opening hours by day: a field `credits: z.array(z.object({ id: z.string(), role:
-  z.string().describe("Rôle"), name: z.string().describe("Nom") })).optional().describe("Crédits")`. Each row has an
-  id of its own (OP System's Contenu makes it, a short slug) and its cells, texts only, each with its French
-  `.describe()`. Contenu shows a row as its cells side by side, adds, moves and removes rows, and writes the list
-  back; a row with nothing in it is not kept. The page reads `row.role` and `row.name`, in the list's order, and gives
-  each row `data-op-item={row.id}` when the list is marked for the Modifier. Never « Role : Name » on one line for a
-  new field: a name with a colon in it would be split.
-
-## Lists as data (Nov 19; Sam: « oui pour les deux »)
+## Lists as data (Nov 19; in Sanity since Dec 12)
 - A block's list (a section's cards, offers, values, prices, partners, logos: everything that is not a collection)
   is kept in `src/data/<name>.json`, never in a .ts file nor in the page: `{ "items": [ { "id": "…", … } ] }`, each
   item with an `id` of its own (lowercase letters, digits, hyphens), its other keys plain values (a text, a number, a
   boolean, a list of words, a picture as its path under `src/assets/`). The words are the client's, in the file.
-- The page reads the file's own items, as they are written: `import data from "@/data/<name>.json"`, then
-  `data.items.map((it) => …)` in the page, each text shown from its item (`{it.title}`, or given to a component,
-  `<Card title={it.title} />`). Nothing stands between the page and the file (Read as written, below).
+- The page reads the list through Sanity's reader, which gives the file's own shape: `import careFile from
+  "@/data/care.json"`, `const care = await list("care", careFile)` (src/utils/cms.ts), then `care.items.map((it) => …)`
+  in the page, each text shown from its item. Nothing else stands between the page and the data (Read as written).
+- The list is a document of `src/cms/model.mjs` (`LISTS`: its `type`, `file`, `title`, `item`, `pages`, `fields`), so
+  the client changes its items in Sanity: docs/sanity.md, A page's words in Sanity. A page's own words go the same way
+  (`src/data/page-<name>.json`, `PAGES`, `page()`).
 - The check stands beside the data: `checkList(data, schema, file)` in the page's frontmatter
-  (src/utils/data-list.ts), a zod schema per list, so a wrong entry stops the build and says which. It gives
-  nothing back. A picture through `picture(path, file)` where it is shown, optimised as any import. What is code
-  stays code: a link built from another file, a component per kind, a default.
-- The page marks it: `{...listMarks("<name>", "src/data/<name>.json")}` on the list, `data-op-item={item.id}` on each
-  of its direct children (`data-op-min`, `data-op-max` as before).
-- Why: OP System writes that file itself when someone copies, deletes or moves an item on the canvas (a commit
-  « Edit: … (OP) » on review, a copy under the id `<id>-copy`): no request to Claude, no wait. A list written in a
-  .ts file or in the page still works on the canvas, but each change waits for Claude. When a change touches such a
-  list, move it to a data file in the same commit; `npm run compare` around the move (it must change nothing).
-- A text of an item changed on the canvas is written in that item of the file (a copy's words too, right after the
-  copy). An option of an item (`data-op-options` on the item or inside it) whose value is one of the item's keys
-  names it, `"field": "<key>"` (a card's colour: `"field": "theme"`), and the app writes the choice there; an option
-  without `field` waits for Claude. A page may show a part of a file (the first six): the others keep their place.
-  A list inside an item (a plan's prices) is that item's own array under a key, each line an object with its `id`;
-  its list on the page says its place, `data-op-source="src/data/<name>.json#<item id>.<key>"`, each line
-  `data-op-item={line.id}`, and the app writes it in its item.
-- Never rename an item's `id` without a reason: the app's saved changes name it.
-- A list shown on several pages (the same file marked on each: the opening hours on two pages) is one list: site.json
-  says each page that shows it (`dataLists`: its name, its file, its page; integrations/op-system.mjs, read from the
-  built pages, the team's own pages left out), and OP System says so in Edit before anything is changed in it (Nov 24).
-  Show it through one component (no copied block), as Atelier Nord's hours are.
+  (src/utils/data-list.ts), a zod schema per list (a picture: `pictureSource`), so a wrong entry stops the build and
+  says which. A picture through `picture(path, file)` where it is shown, optimised as any import, Sanity's too.
+- Never rename an item's `id` without a reason: it is its key in Sanity.
+- A list shown on several pages is one list (one file, one document): show it through one component.
 
 ## Read as written (Dec 1; Sam: « remanier la façon qu'on construit nos sites pour que la méthode de Stacki fonctionne »)
 OP System follows a text a page shows back to the one string that holds it, by its path through the code (the
@@ -234,6 +144,8 @@ it has one, its rule as built, and `items`, the ids it shows as built; integrati
 OP System reads it to say where an item shows (Contenu, « Shows in »).
 
 ## Sections: a page built in typed blocks (Nov 19; the app's plan, lot 4, its first part)
+Not in Sanity's model yet (Dec 12): src/cms/model.mjs has no kind for a list of typed blocks. A site that needs a page
+built in sections asks the team first; what follows is how the files hold one.
 
 An item's page can be built in sections the client adds, fills, moves and removes: a field `sections`, a list of
 blocks, each of a kind the site has. With rows of small cells (Rows, above), it is one of the two lists of objects a collection may hold (every other field

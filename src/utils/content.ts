@@ -1,23 +1,18 @@
 import { SITE_LOCALE, SITE_LOCALES } from "../consts.ts";
-import {
-  getCollection,
-  getLiveCollection,
-  type CollectionEntry,
-  type CollectionKey,
-} from "astro:content";
+import { getCollection, type CollectionEntry, type CollectionKey } from "astro:content";
 import { imageConfig } from "astro:assets";
 import { isRemoteAllowed } from "astro/assets/utils";
-import { PICTURE, rejected } from "./content-loader";
+import { collectionItems } from "./cms";
+import { COLLECTIONS } from "../cms/model.mjs";
 
-/* How a page reads a collection: getItems("team"), getItem("team", "lea"). On the staging (an OP_LIVE build) it is
-   the live collection, OP's working copy as Contenu and Modifier left it a moment ago; anywhere else, and on the
-   staging whenever OP cannot answer, the committed files (src/content/). The same shape either way: { id, data },
-   only the visible items (`visible: false` hides one; `draft: true` keeps one on the staging only), in their `order`
-   (an item without one last, then by id).
-   A picture is an optimized image when its file is committed, else a picture in OP's storage ({ src, width,
-   height }): give it to <Img> with img(). Any collection of src/content.config.ts works by its name, nothing to add. */
+/* How a page reads a collection: getItems("team"), getItem("team", "lea"). The client's content in Sanity when the
+   build reads it (src/utils/cms.ts, docs/sanity.md), else the committed files (src/content/). The same shape either
+   way: { id, data }, only the visible items (`visible: false` hides one; `draft: true` keeps one on the staging only),
+   in their `order` (an item without one last, then by id).
+   A picture is an optimized image when its file is committed, else Sanity's ({ src, width, height }): give it to <Img>
+   with img(). Any collection of src/content.config.ts works by its name, nothing to add. */
 
-/** A picture: a committed image, or one in OP's storage not committed yet (the staging only). */
+/** A picture: a committed image, or Sanity's. */
 export type RemotePicture = { src: string; width?: number; height?: number };
 export type Picture = ImageMetadata | RemotePicture;
 /* an entry's data; a record when the site has no collection yet (the starter: Dec 1, its samples gone) */
@@ -31,7 +26,7 @@ export type Item<C extends CollectionKey> = { id: string; data: Data<C> };
 
 /* astro.config.mjs's define: true in a build of the staging (OP_LIVE) */
 declare const __OP_LIVE__: boolean;
-/** True on the staging's build (OP_LIVE): pages render on demand and read OP's working copy. */
+/** True on the staging's build (OP_LIVE): pages render on demand. */
 export const LIVE: boolean = __OP_LIVE__;
 /* astro.config.mjs's define: true in a build of the staging, its inner static pass too */
 declare const __OP_STAGING__: boolean;
@@ -56,10 +51,10 @@ const committed = import.meta.glob<ImageMetadata>(
   { eager: true, import: "default" },
 );
 
-/* a picture of OP's working copy: « ../../assets/content/team/lea-photo.webp », written from src/content/<collection>/,
-   → its committed image; a URL or { src, width, height } → a picture in OP's storage, when the site may show it
-   (OP_STORAGE_ORIGINS). A path this build does not hold yet (committed after it was built), or a host the site may
-   not show, gives no picture rather than a broken one. */
+/* an item's picture: « ../../assets/content/team/lea-photo.webp », written from src/content/<collection>/,
+   → its committed image; a URL or { src, width, height } → Sanity's picture, when the site may show it
+   (image.domains). A path this build does not hold, or a host the site may not show, gives no picture rather than a
+   broken one. */
 function picture(collection: string, value: unknown): Picture | undefined {
   const remote =
     typeof value === "string" ? { src: value } : (value as RemotePicture);
@@ -68,7 +63,7 @@ function picture(collection: string, value: unknown): Picture | undefined {
   if (/^https?:\/\//.test(remote.src)) {
     if (isRemoteAllowed(remote.src, imageConfig)) return remote;
     console.warn(
-      `[op] ${collection}: ${remote.src} is not on a host the site may show (OP_STORAGE_ORIGINS)`,
+      `[op] ${collection}: ${remote.src} is not on a host the site may show (image.domains)`,
     );
     return undefined;
   }
@@ -83,30 +78,11 @@ function picture(collection: string, value: unknown): Picture | undefined {
   return found;
 }
 
-/* the tagged pictures of a live item (src/live.config.ts), wherever they are in its data, resolved */
-function resolve(collection: string, value: unknown): unknown {
-  if (Array.isArray(value))
-    return value
-      .map((v) => resolve(collection, v))
-      .filter((v) => v !== undefined);
-  if (value && typeof value === "object" && !(value instanceof Date)) {
-    if (PICTURE in value)
-      return picture(collection, (value as Record<string, unknown>)[PICTURE]);
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, resolve(collection, v)]),
-    );
-  }
-  return value;
-}
-
 /* An item shows unless it is hidden (`visible: false`: nowhere) or a draft (`draft: true`) outside the staging.
    OP System's « Draft » (Nov 12) keeps an item on the staging only, until someone sets it to « On the site »: the
    live site's build leaves it out of every list, and its own page with it.
 
-   The names are the ones OP System's Contenu reads a collection's switches and order under (op-system,
-   worker/content-copy.js VISIBLE_NAMES and DRAFT_NAMES, worker/content.js ORDER_NAMES): the two lists are one, kept
-   word for word. The app offered « Hidden » on a field named `published` while the site read `visible` only, and
-   the item stayed on the site (the review of Nov 24). The first name of a list that holds a value of its kind counts. */
+   The first name of a list that holds a value of its kind counts (a site's older content may name them otherwise). */
 const VISIBLE_NAMES = ["visible", "published", "publie", "shown"];
 const DRAFT_NAMES = ["draft", "brouillon"];
 const ORDER_NAMES = ["order", "ordre", "position", "rank"];
@@ -153,25 +129,17 @@ export async function getItems<C extends CollectionKey>(
   locale?: string,
 ): Promise<Item<C>[]> {
   let items: Item<C>[] | undefined;
-  if (LIVE) {
-    const { entries, error } = await getLiveCollection(
-      `${collection}Live` as never,
-    );
-    if (!error && entries) {
-      items = (entries as { id: string; data: Record<string, unknown> }[]).map(
-        (e) => ({
-          id: e.id,
-          data: resolve(collection, e.data) as Data<C>,
-        }),
-      );
-      const bad = rejected(collection);
-      if (bad.size)
-        items.push(...(await files(collection)).filter((i) => bad.has(i.id)));
-    } else {
-      console.warn(
-        `[op] ${collection}: the committed files (${error?.message ?? "no answer"})`,
-      );
-    }
+  // the client's content in Sanity (docs/sanity.md): its items, each picture resolved as the files' are
+  const fromCms = await collectionItems(collection);
+  if (fromCms) {
+    const pictures = (COLLECTIONS as { collection: string; fields: { name: string; kind: string }[] }[])
+      .find((c) => c.collection === collection)?.fields.filter((f) => f.kind === "img") ?? [];
+    items = fromCms.map((e) => ({
+      id: e.id,
+      data: Object.fromEntries(
+        Object.entries(e.data).map(([k, v]) => [k, pictures.some((f) => f.name === k) ? picture(collection, v) : v]),
+      ) as Data<C>,
+    }));
   }
   const all = (items ?? (await files(collection))).filter(shown).sort(byOrder);
   if (!locale || !all.some((i) => itemLocale(i.data) !== SITE_LOCALE)) return all;

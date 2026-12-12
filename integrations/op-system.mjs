@@ -702,7 +702,11 @@ export default function opSystem(site) {
             // still the starter's (Dec 1, Sam: « vider les pages plutôt que les cacher »): true, OP System shows its empty
             // states in place of the pages, the Web System and the components; "pages" once the site's system is made;
             // gone (or false) once a first page is built
-            starter ? { starter } : {}),
+            starter ? { starter } : {},
+            // where the client's content is (docs/sanity.md): OP's Edit writes a text there, by the field each text of
+            // the frame names (src/components/system/OpFrameMarks.astro); public, the key stays OP's. op.config.json's
+            // « sanity », or the build's environment
+            sanityOf(conf)),
           modes: [
             { id: "desktop", label: t.desktop, media: `(min-width: ${desktopAt}rem)`, min: desktopAt * 16 },
             { id: "tablet", label: t.tablet, media: `(min-width: ${tabletAt}rem) and (max-width: ${desktopAt - 0.01}rem)`, min: tabletAt * 16, max: desktopAt * 16 - 1 },
@@ -855,4 +859,11 @@ export default function opSystem(site) {
       },
     },
   };
+}
+
+/* the site's Sanity project for site.json: { sanity: { projectId, dataset } }, or nothing */
+function sanityOf(conf) {
+  const projectId = process.env.SANITY_PROJECT_ID || conf.sanity?.projectId || "";
+  const dataset = process.env.SANITY_DATASET || conf.sanity?.dataset || "production";
+  return projectId ? { sanity: { projectId, dataset } } : {};
 }

@@ -50,16 +50,15 @@ What this repository adds to Lumos for Astro (Oct 17, 2026; Sam: « allons-y ave
 - Tokens per screen: Lumos's fluid tokens (`--x-min`, `--x-max`) show as their two ends; a site whose values change by
   screen instead writes them in `@media (width >= Xrem) { :root { … } }` blocks of `src/styles/base.css` (a tablet's,
   then a computer's), and each shows per screen in OP System, its screens' widths taken from those blocks.
-- Content edited in OP System's « Contenu » (Oct 27, 2026; Sam: « Contenu » wave 1, GO): the site's Astro content
-  collections (`src/content.config.ts`, written in a form the app reads and writes, and `src/content/<name>/`), read by
-  pages through `getItems()` and `getItem()` (`src/utils/content.ts`: visible items only, a draft on the staging only, in their `order`, the same
-  shape on every build), `<When>` for a field that may be empty (`src/components/system/When.astro`, `data-op-when`),
-  `data-op-field` on each field's text. The staging (`review`) is rendered on demand by the Worker and reads OP's
-  working copy of the collections, so a save shows on the page in about one round trip to OP; `main` stays static.
-  How it works, the Worker's two secrets and the checks: docs/content.md. The starter has no collection and no
-  sample (Dec 1, 2026, Sam: never used on a site, they stayed behind); docs/content.md shows each pattern. A collection only for items
-  with a page of their own or the same items on several pages (Oct 28, 2026, Sam); every other list is a block of its
-  page, marked for Modifier (docs/content.md).
+- The client's content in Sanity (Dec 12, 2026; Sam, Dec 10: « option B », first on B.Cycle): the words and pictures of
+  each page and the block lists in `src/data/`, the collections in `src/content/`, each said once in
+  `src/cms/model.mjs`; the pages read them through `page()`, `list()` (`src/utils/cms.ts`) and `getItems()`
+  (`src/utils/content.ts`), from Sanity when op.config.json names a project, else from the files, the same shape
+  either way. OP System makes the Sanity project with the site; Claude writes the model, the Studio (`studio/`) and the
+  import as the pages are built; the client edits in OP System's Edit (Sanity's drafts, then Publish) or in the Studio.
+  The staging (`review`) is rendered on demand by the Worker and reads Sanity per request; `main` stays static.
+  docs/sanity.md. A collection only for items with a page of their own or the same items on several pages (Oct 28,
+  2026, Sam); every other list is a block of its page (docs/content.md).
 - `wrangler.jsonc`: an assets-only Worker on Cloudflare, its workers.dev address, and a preview address for every
   branch but `main` (Worker Previews). `main` is the live site; `review` is the one OP System shows.
 - `src/styles/project.css` (Oct 27, 2026; Sam: « le même gap entre une image et son texte partout devient une classe

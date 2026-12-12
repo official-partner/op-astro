@@ -1,0 +1,86 @@
+---
+/* The Studio's live preview (docs/sanity.md, The live preview), on a page rendered in the draft mode only
+   (BaseLayout.astro adds it then; never in a static build): Sanity's overlays, so a click on a text or a picture opens
+   its field in the Studio, and the page follows the Studio:
+   - a change in the Studio reloads the page a moment after the last keystroke, kept where it was scrolled to;
+   - a page opened in the frame is named to the Studio, and the Studio's own navigation moves the frame (Astro's router);
+   - the version the Studio shows (drafts, a release) is kept in the draft mode's cookie.
+   Out of the Studio's frame (the page opened alone with the cookie), the overlays open the field in a new tab.
+   `error`: the drafts could not be read (src/utils/cms.ts); the page shows what is published and says why, at its foot. */
+type Props = { error?: string };
+const { error } = Astro.props;
+---
+
+{
+  /* the preview's own notice, for the team in the Studio, never on the site: its style inline, rendered with it only */
+  error && (
+    <p
+      role="status"
+      style="position:fixed;right:1rem;bottom:1rem;z-index:2147483001;max-width:32rem;margin:0;padding:.75rem 1rem;background:#b00020;color:#fff;font:.875rem/1.4 system-ui,sans-serif"
+    >
+      Drafts not shown, the published content is: {error}
+    </p>
+  )
+}
+
+<script>
+  // the overlays' styles as a file of their own, linked here: imported as CSS, Astro would add it to every page's styles
+  import overlays from "@sanity/visual-editing-standalone/styles.css?url";
+  import { enableVisualEditing } from "@sanity/visual-editing-standalone";
+  import { navigate } from "astro:transitions/client";
+
+  const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href: overlays });
+  document.head.append(link);
+
+  const KEEP = "sanity-preview-scroll";
+  let reload: ReturnType<typeof setTimeout> | undefined;
+
+  /* the page again, where it was: the Studio saves the draft a little after the keystroke, so the reload waits */
+  const again = (wait: number) => {
+    clearTimeout(reload);
+    reload = setTimeout(() => {
+      try {
+        sessionStorage.setItem(KEEP, JSON.stringify({ path: location.pathname, y: scrollY }));
+      } catch {}
+      location.reload();
+    }, wait);
+    return new Promise<void>(() => {});
+  };
+
+  /* back where it was after a reload */
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEEP) || "null") as { path: string; y: number } | null;
+    sessionStorage.removeItem(KEEP);
+    if (kept && kept.path === location.pathname) {
+      const to = () => scrollTo({ top: kept.y, behavior: "instant" });
+      to();
+      addEventListener("load", to, { once: true });
+    }
+  } catch {}
+
+  enableVisualEditing({
+    zIndex: 2147483000,
+    history: {
+      subscribe: (tell) => {
+        const said = () => tell({ type: "push", url: `${location.pathname}${location.search}${location.hash}` });
+        document.addEventListener("astro:page-load", said);
+        addEventListener("popstate", said);
+        return () => {
+          document.removeEventListener("astro:page-load", said);
+          removeEventListener("popstate", said);
+        };
+      },
+      update: (to) => {
+        if (to.type === "pop") return history.back();
+        if (to.url === `${location.pathname}${location.search}${location.hash}`) return;
+        navigate(to.url, { history: to.type === "replace" ? "replace" : "push" });
+      },
+    },
+    refresh: (payload) => (payload.source === "manual" ? again(0) : again(700)),
+    onPerspectiveChange: async (perspective) => {
+      const value = Array.isArray(perspective) ? perspective.join(",") : perspective;
+      const res = await fetch(`/api/draft-mode/perspective?perspective=${encodeURIComponent(value)}`, { credentials: "same-origin" });
+      if (res.status === 200) again(0);
+    },
+  });
+</script>
