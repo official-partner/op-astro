@@ -22,12 +22,13 @@ The files stay: with no Sanity project set, the site builds from them. They are 
 the shape the pages read. Once the client edits in Sanity, Sanity is the truth and the files are no longer kept up to
 date.
 
-## What OP System makes with a new site
-« New site » in OP System makes, with the repository and the Worker (op-system, worker/make.js): the Sanity project
-and its dataset `production` (public: published words are public anyway), its CORS origins (the staging, OP's
-address, this machine), a Viewer key set as the Worker's secret `SANITY_TOKEN` (the staging's drafts), an Editor key
-kept, sealed, by OP System (Edit's writes; never in this repository), and `op.config.json`'s « sanity ». Nothing to
-copy by hand. What is left is the build's: the model, the Studio and the import, as the pages are made (below).
+## The site's Sanity project
+One project per site, its dataset `production` public (published words are public anyway), named in `op.config.json`'s
+« sanity ». Two keys, never in the repository: a Viewer key as the Worker's secret `SANITY_TOKEN` (the staging's drafts,
+the Studio's preview and its cookie), and an Editor key kept sealed by OP System for the project (Edit's writes). Made
+by the team when the site starts (op-system's docs/sanity.md, A new site: by hand for now; OP System makes them itself
+only once Sanity gives a key that may create projects and nothing else, never with a person's own token). What is left
+is the build's: the model, the Studio and the import, as the pages are made (below).
 
 ## A page's words in Sanity (while the site is built)
 1. A page's words go in `src/data/page-<name>.json` and the page reads them with
@@ -55,25 +56,34 @@ copy by hand. What is left is the build's: the model, the Studio and the import,
   launch: docs/op-system.md).
 
 ## OP's Edit
-- OP System's proxy asks each page with `x-op-frame`, signed by OP System for this site's own address
-  (src/utils/op-frame.ts: Ed25519, OP's public key in the code, no secret here). Signed: the page is rendered from the
-  drafts (with `SANITY_TOKEN`); anything else: what is published. Either way its words carry Sanity's invisible marks,
-  and src/components/system/OpFrameMarks.astro turns each into `data-sanity="id=…;type=…;path=…"` on the element its
-  text is in, with `data-sanity-marks` (what the field may hold: the model's `marks`), the words left clean, before any
-  of the site's scripts runs. The response says what the frame got: `X-OP-Frame: drafts | published [error]`.
-- Edit writes the text into the document's draft (OP's worker, with the Editor key OP System keeps); « Publish » in
-  Edit's bar publishes the drafts. The staging link and the live site show what is published.
+- OP System's proxy asks each page with `x-op-frame`. For someone who may change the project's content its value is
+  OP System's signature for this site's own address (src/utils/op-frame.ts: Ed25519, OP's public key in the code, no
+  secret here): the page is rendered from the drafts (with `SANITY_TOKEN`). Anything else (a guest of a review link,
+  anyone who types the header): what is published. Either way its words carry Sanity's invisible marks, and
+  src/components/system/OpFrameMarks.astro turns each into `data-sanity="id=…;type=…;path=…"` on the element its text
+  is in, with `data-sanity-marks` (what the field may hold: the model's `marks`), the words left clean, before any of
+  the site's scripts runs. The response says what the frame got: `X-OP-Frame: drafts`, or `published (none | old |
+  nokey | bad)`.
+- Edit writes the text into the document's draft, only where the field holds a text (OP's worker, with the Editor key
+  OP System keeps for the project); « Publish » in Edit's bar publishes the documents changed through OP and no
+  other. The staging link and the live site show what is published.
 - A value the page's code compares, never words on the page (an id, a link, a choice), is never marked: the model's
   `UNMARKED`. An empty text is never marked either (it would no longer be empty).
 - A script that cuts a text into pieces (words that rise) keeps the marks whole at the end of the text's element.
+- A field with `marks` is shown with `set:html`: what comes from Sanity goes through `onlyMarks` (src/cms/marks.mjs)
+  as the build reads it, so it holds those tags and no other, whoever typed it. Never `set:html` on a field without
+  `marks`: a plain field is text, which Astro writes safely.
 
 ## The Studio's live preview
 The Studio's « Presentation » shows the staging beside the fields, from the drafts: it opens `/api/draft-mode/enable`
 with a one-time secret (src/sanity/draft-mode.ts, a route of the staging only: integrations/sanity-preview.mjs),
 checked with `SANITY_TOKEN`; a cookie then keeps the draft mode an hour for the Studio's frame, whose page may be framed
-by the Studio only and loads `SanityPreview.astro` (Sanity's overlays, no React on the site). Without the cookie or
-OP's signature nothing changes: the static build is the same page for page. Safari refuses the cookie in another
-site's frame: Chrome or Firefox for the preview.
+by the Studio only and loads `SanityPreview.astro` (Sanity's overlays, no React on the site). The cookie is signed by
+the site (an HMAC of its host, an expiry and the perspective, its key made from `SANITY_TOKEN`:
+src/utils/sanity-preview.ts): one typed by hand, another site's or an old one is no cookie, and
+`/api/draft-mode/perspective` changes it only for a request that carries a good one. Without a good cookie or OP's
+signature nothing changes: the static build is the same page for page. Safari refuses the cookie in another site's
+frame: Chrome or Firefox for the preview.
 
 ## Left in the code
 - The site's shared words (`src/data/words.json`), read at once by `src/utils/i18n.ts`, which cannot wait for Sanity.

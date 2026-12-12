@@ -2,6 +2,9 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-12, Sam (« un bon ménage, review ce qui est bâti »): the Studio's draft-mode cookie is signed by the site (a
+  typed one read every draft: found on B.Cycle the same day, before this reached `main`), OP's frame shows drafts on OP
+  System's signature only, for who may edit; a field shown as HTML is kept to its `marks` (src/cms/marks.mjs).
 - 2026-12-12, Sam (« le starter OP, pour pas avoir besoin de refaire toutes les étapes comme B.Cycle »): the client's
   content is in Sanity in every new site (docs/sanity.md): B.Cycle's machinery, made generic (the model empty, the
   Studio, its column and its preview made from it, the project in op.config.json's « sanity »); OP's frame signed by

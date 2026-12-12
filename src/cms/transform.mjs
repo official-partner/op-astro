@@ -6,9 +6,12 @@
                                   string, or { src, width, height }; ctx.blank: "" for a missing text, so a list's
                                   check holds, or undefined, so a collection's optional field stays empty)
 
+   A field with `marks` comes back from Sanity through onlyMarks() (marks.mjs): its allowed tags and no other.
+
    Going there and back gives the file again, key for key: scripts/sanity-seed.mjs --check proves it on every list
    and every item before anything is imported. */
 import { LANGUAGES } from "./model.mjs";
+import { onlyMarks } from "./marks.mjs";
 
 const [OWN, ...OTHERS] = LANGUAGES;
 const keyIn = (name, lang) => name + lang.suffix;
@@ -70,16 +73,18 @@ export function fromSanity(fields, doc, ctx) {
   const blank = (x) => (x === undefined || x === null ? ctx.blank : x);
   for (const fl of fields) {
     const v = doc?.[fl.name];
+    // a field shown as HTML (its `marks`) holds those tags and no other, whatever was typed in Sanity (marks.mjs)
+    const safe = (x) => (fl.marks && typeof x === "string" ? onlyMarks(x, fl.marks) : x);
     switch (fl.kind) {
       case "lstr":
       case "ltxt":
         for (const lang of LANGUAGES) {
-          const x = blank(v?.[lang.id]);
+          const x = safe(blank(v?.[lang.id]));
           if (x !== undefined) out[keyIn(fl.name, lang)] = x;
         }
         break;
       case "lpars":
-        for (const lang of LANGUAGES) out[keyIn(fl.name, lang)] = (v ?? []).map((p) => p?.[lang.id] ?? "");
+        for (const lang of LANGUAGES) out[keyIn(fl.name, lang)] = (v ?? []).map((p) => safe(p?.[lang.id] ?? ""));
         break;
       case "img": {
         const pic = v ? ctx.image(v) : undefined;
@@ -92,7 +97,7 @@ export function fromSanity(fields, doc, ctx) {
         break;
       case "str":
       case "txt": {
-        const x = blank(v);
+        const x = safe(blank(v));
         if (x !== undefined) out[fl.name] = x;
         break;
       }

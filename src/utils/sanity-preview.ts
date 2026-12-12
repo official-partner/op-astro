@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { stegaClean } from "@sanity/client/stega";
+import { getSecret } from "astro:env/server";
 import { frameCheck } from "./op-frame.ts";
 
 /* The live preview in the Studio (docs/sanity.md, The live preview): Sanity's Presentation tool shows the staging in a
@@ -23,24 +24,60 @@ export const STUDIO_ORIGINS = [STUDIO_URL, "https://www.sanity.io", "https://san
 /** A request's draft mode; `error`: why its drafts could not be read (the page then shows what is published, and says
  *  why in the Studio's frame). `frame`: OP's frame (OP's proxy asks with `x-op-frame`): its words marked so OP's Edit
  *  knows which field of Sanity each text is (OpFrameMarks.astro); the drafts Edit wrote when the header is OP System's
- *  signature for this site (src/utils/op-frame.ts), else what is published. `signed`: whether it was. */
+ *  signature for this site (src/utils/op-frame.ts), else what is published. `signed`, `why`: whether it was, and why not. */
 export type Preview = { perspective: string[] | "drafts" | "published"; error?: string; frame?: boolean; signed?: boolean; why?: string };
 const store = new AsyncLocalStorage<Preview>();
 
-/** The draft mode a request carries (its cookie, or OP's frame), or undefined. A perspective is « drafts », or a stack
- *  of release names the Studio picked (« summer,drafts »), checked to be names only. */
+/* The cookie is signed (Dec 12, the review of the chain: it was the bare word « drafts », which anyone could type and
+   then read every draft on the staging). Its value: « v1.<expiry>.<signature>.<perspective> », an HMAC of this site's
+   host, the expiry and the perspective, with a key made from SANITY_TOKEN (the Worker's secret, which the draft mode
+   needs anyway: no other secret to set). Only /api/draft-mode/enable makes one, once Sanity has checked the Studio's
+   one-time secret. A cookie that is not this site's own, or too old, is no cookie. */
+const COOKIE_LIFE = 3600;
+async function cookieKey(): Promise<CryptoKey | null> {
+  // read at the request, never when the module loads (the Worker's secrets are not there yet then)
+  const token = getSecret("SANITY_TOKEN") || "";
+  if (!token) return null;
+  const raw = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`op preview cookie|v1|${token}`));
+  return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+const signedText = (host: string, expiry: number, perspective: string) => new TextEncoder().encode(`preview|v1|${host.toLowerCase()}|${expiry}|${perspective}`);
+const b64url = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4)), (c) => c.charCodeAt(0));
+
+/* the perspective a cookie's value holds, when the value is this site's own and still alive; else null */
+async function cookiePerspective(value: string, host: string): Promise<string | null> {
+  const m = /^v1\.(\d{9,11})\.([A-Za-z0-9_-]{20,100})\.([A-Za-z0-9_.,-]{1,400})$/.exec(value);
+  if (!m) return null;
+  const expiry = Number(m[1]);
+  if (expiry < Math.floor(Date.now() / 1000)) return null;
+  const key = await cookieKey();
+  if (!key) return null;
+  try {
+    return (await crypto.subtle.verify("HMAC", key, fromB64url(m[2]), signedText(host, expiry, m[3]))) ? m[3] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The draft mode a request carries (its cookie, signed by this site, or OP's frame), or undefined. A perspective is
+ *  « drafts », or a stack of release names the Studio picked (« summer,drafts »), checked to be names only. OP's frame
+ *  shows the drafts when its header is OP System's signature for this site (src/utils/op-frame.ts). */
 export async function previewOf(request: Request): Promise<Preview | undefined> {
+  const host = new URL(request.url).host;
   const cookie = request.headers.get("cookie") || "";
   const m = cookie.match(new RegExp(`(?:^|;\\s*)${PREVIEW_COOKIE}=([^;]*)`));
-  if (!m) {
+  let value = "";
+  try { value = m ? decodeURIComponent(m[1]) : ""; } catch { value = ""; }
+  const perspective = value ? await cookiePerspective(value, host) : null;
+  if (!perspective) {
     const frame = request.headers.get("x-op-frame");
     if (!frame) return undefined;
-    const why = await frameCheck(frame, new URL(request.url).host);
+    const why = await frameCheck(frame, host);
     const signed = why === "signed";
     return { perspective: signed ? "drafts" : "published", frame: true, signed, why };
   }
-  const value = decodeURIComponent(m[1]);
-  const names = value.split(",").filter(Boolean);
+  const names = perspective.split(",").filter(Boolean);
   if (!names.length || names.includes("raw") || !names.every((n) => /^[A-Za-z0-9_.-]{1,80}$/.test(n))) return { perspective: "drafts" };
   return { perspective: names.length === 1 && names[0] === "drafts" ? "drafts" : names };
 }
@@ -71,10 +108,15 @@ function strip<T>(value: T): T {
   return value;
 }
 
-/** The cookie that turns the draft mode on (or off: `null`). In Sanity's frame the page is another site's, so the
- *  cookie is cross-site: SameSite=None, Secure, and Partitioned (kept for that frame only). */
-export function previewCookie(perspective: string | null): string {
-  const value = perspective === null ? "" : encodeURIComponent(perspective);
-  const age = perspective === null ? 0 : 3600;
-  return `${PREVIEW_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${age}`;
+/** The cookie that turns the draft mode on for `host` (or off: `null`), signed (above). In Sanity's frame the page is
+ *  another site's, so the cookie is cross-site: SameSite=None, Secure, and Partitioned (kept for that frame only).
+ *  Without SANITY_TOKEN no cookie can be made: the one that removes it. */
+export async function previewCookie(perspective: string | null, host: string): Promise<string> {
+  const off = `${PREVIEW_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0`;
+  if (perspective === null) return off;
+  const key = await cookieKey();
+  if (!key) return off;
+  const expiry = Math.floor(Date.now() / 1000) + COOKIE_LIFE;
+  const sig = b64url(await crypto.subtle.sign("HMAC", key, signedText(host, expiry, perspective)));
+  return `${PREVIEW_COOKIE}=${encodeURIComponent(`v1.${expiry}.${sig}.${perspective}`)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${COOKIE_LIFE}`;
 }
