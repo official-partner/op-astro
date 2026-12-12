@@ -6,7 +6,7 @@
    field, so Edit knows each text's field; published words are public anyway). */
 
 /** OP System's public key (Ed25519, the JWK's `x`): the same in every site made from OP's starter. */
-export const OP_FRAME_PUBLIC = "";
+export const OP_FRAME_PUBLIC = "9tMcveQLtxOR5RhhUW81ddQfS3_fgM06BfW4zcbgPGM";
 
 const SKEW = 300; // seconds a signature lives, and the clocks' leeway
 let key: Promise<CryptoKey | null> | undefined;
