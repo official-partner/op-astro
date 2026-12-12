@@ -2,6 +2,9 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-12, Sam (the Studio's Presentation on B.Cycle, « Unable to connect », a grey frame): the Studio's frame,
+  asked without a good cookie, gets a few words saying the preview could not open and why, never the public page a
+  frame may not show (src/middleware.ts `studioNote`, src/utils/sanity-preview.ts `cookieRefusal`), as on B.Cycle.
 - 2026-12-12, Sam (« un bon ménage, review ce qui est bâti »): the Studio's draft-mode cookie is signed by the site (a
   typed one read every draft: found on B.Cycle the same day, before this reached `main`), OP's frame shows drafts on OP
   System's signature only, for who may edit; a field shown as HTML is kept to its `marks` (src/cms/marks.mjs).

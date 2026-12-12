@@ -83,7 +83,9 @@ the site (an HMAC of its host, an expiry and the perspective, its key made from 
 src/utils/sanity-preview.ts): one typed by hand, another site's or an old one is no cookie, and
 `/api/draft-mode/perspective` changes it only for a request that carries a good one. Without a good cookie or OP's
 signature nothing changes: the static build is the same page for page. Safari refuses the cookie in another site's
-frame: Chrome or Firefox for the preview.
+frame: Chrome or Firefox for the preview. A page another site's frame asks for without a good cookie gets a few words
+in place of the page, which no frame may show (src/middleware.ts `studioNote`: that the preview could not open and
+why, `cookieRefusal`; 401, framed by the Studio only, nothing of the site's content).
 
 ## Left in the code
 - The site's shared words (`src/data/words.json`), read at once by `src/utils/i18n.ts`, which cannot wait for Sanity.

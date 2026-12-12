@@ -45,19 +45,39 @@ const signedText = (host: string, expiry: number, perspective: string) => new Te
 const b64url = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64url = (text: string) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4)), (c) => c.charCodeAt(0));
 
-/* the perspective a cookie's value holds, when the value is this site's own and still alive; else null */
-async function cookiePerspective(value: string, host: string): Promise<string | null> {
+/* what a cookie's value is worth: the perspective it holds, when the value is this site's own and still alive; else
+   why not (« format »: not a cookie of this kind, the old bare word included; « old »; « nokey »: no SANITY_TOKEN
+   here; « bad »: not signed by this site for this host) */
+async function cookieRead(value: string, host: string): Promise<{ perspective: string } | { why: string }> {
   const m = /^v1\.(\d{9,11})\.([A-Za-z0-9_-]{20,100})\.([A-Za-z0-9_.,-]{1,400})$/.exec(value);
-  if (!m) return null;
+  if (!m) return { why: "format" };
   const expiry = Number(m[1]);
-  if (expiry < Math.floor(Date.now() / 1000)) return null;
+  if (expiry < Math.floor(Date.now() / 1000)) return { why: "old" };
   const key = await cookieKey();
-  if (!key) return null;
+  if (!key) return { why: "nokey" };
   try {
-    return (await crypto.subtle.verify("HMAC", key, fromB64url(m[2]), signedText(host, expiry, m[3]))) ? m[3] : null;
+    return (await crypto.subtle.verify("HMAC", key, fromB64url(m[2]), signedText(host, expiry, m[3]))) ? { perspective: m[3] } : { why: "bad" };
   } catch {
-    return null;
+    return { why: "bad" };
   }
+}
+const cookiePerspective = async (value: string, host: string): Promise<string | null> => {
+  const read = await cookieRead(value, host);
+  return "perspective" in read ? read.perspective : null;
+};
+const cookieValue = (request: Request): string => {
+  const m = (request.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${PREVIEW_COOKIE}=([^;]*)`));
+  try { return m ? decodeURIComponent(m[1]) : ""; } catch { return ""; }
+};
+
+/** Why a request's draft-mode cookie opens nothing: « none » (no cookie came), « format », « old », « nokey », « bad »;
+ *  "" when it is good. For the page the Studio's frame is shown instead of a refusal it could not read
+ *  (src/middleware.ts). */
+export async function cookieRefusal(request: Request): Promise<string> {
+  const value = cookieValue(request);
+  if (!value) return "none";
+  const read = await cookieRead(value, new URL(request.url).host);
+  return "why" in read ? read.why : "";
 }
 
 /** The draft mode a request carries (its cookie, signed by this site, or OP's frame), or undefined. A perspective is
@@ -65,10 +85,7 @@ async function cookiePerspective(value: string, host: string): Promise<string | 
  *  shows the drafts when its header is OP System's signature for this site (src/utils/op-frame.ts). */
 export async function previewOf(request: Request): Promise<Preview | undefined> {
   const host = new URL(request.url).host;
-  const cookie = request.headers.get("cookie") || "";
-  const m = cookie.match(new RegExp(`(?:^|;\\s*)${PREVIEW_COOKIE}=([^;]*)`));
-  let value = "";
-  try { value = m ? decodeURIComponent(m[1]) : ""; } catch { value = ""; }
+  const value = cookieValue(request);
   const perspective = value ? await cookiePerspective(value, host) : null;
   if (!perspective) {
     const frame = request.headers.get("x-op-frame");
