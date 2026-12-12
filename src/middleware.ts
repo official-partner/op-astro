@@ -30,7 +30,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.headers.set("Cache-Control", "private, no-store");
     // OP's frame: what it was given, said to whoever looks: « drafts » (OP System's signature, good), « published »
     // (none, or not good: src/utils/op-frame.ts), « … error » (the drafts could not be read: its reason in the logs)
-    if (preview?.frame) response.headers.set("X-OP-Frame", `${preview.perspective}${preview.error ? " error" : ""}`);
+    if (preview?.frame) response.headers.set("X-OP-Frame", `${preview.perspective}${preview.signed || !preview.why ? "" : ` (${preview.why})`}${preview.error ? " error" : ""}`);
   };
   try {
     write();

@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { stegaClean } from "@sanity/client/stega";
-import { signedByOp } from "./op-frame.ts";
+import { frameCheck } from "./op-frame.ts";
 
 /* The live preview in the Studio (docs/sanity.md, The live preview): Sanity's Presentation tool shows the staging in a
    frame and turns its draft mode on through /api/draft-mode/enable (src/sanity/draft-mode.ts), which checks the
@@ -24,7 +24,7 @@ export const STUDIO_ORIGINS = [STUDIO_URL, "https://www.sanity.io", "https://san
  *  why in the Studio's frame). `frame`: OP's frame (OP's proxy asks with `x-op-frame`): its words marked so OP's Edit
  *  knows which field of Sanity each text is (OpFrameMarks.astro); the drafts Edit wrote when the header is OP System's
  *  signature for this site (src/utils/op-frame.ts), else what is published. `signed`: whether it was. */
-export type Preview = { perspective: string[] | "drafts" | "published"; error?: string; frame?: boolean; signed?: boolean };
+export type Preview = { perspective: string[] | "drafts" | "published"; error?: string; frame?: boolean; signed?: boolean; why?: string };
 const store = new AsyncLocalStorage<Preview>();
 
 /** The draft mode a request carries (its cookie, or OP's frame), or undefined. A perspective is « drafts », or a stack
@@ -35,8 +35,9 @@ export async function previewOf(request: Request): Promise<Preview | undefined> 
   if (!m) {
     const frame = request.headers.get("x-op-frame");
     if (!frame) return undefined;
-    const signed = await signedByOp(frame, new URL(request.url).host);
-    return { perspective: signed ? "drafts" : "published", frame: true, signed };
+    const why = await frameCheck(frame, new URL(request.url).host);
+    const signed = why === "signed";
+    return { perspective: signed ? "drafts" : "published", frame: true, signed, why };
   }
   const value = decodeURIComponent(m[1]);
   const names = value.split(",").filter(Boolean);
