@@ -16,6 +16,9 @@ type ModelField = {
   of?: ModelField[];
   count?: number;
   marks?: string[];
+  max?: number;
+  readOnly?: boolean;
+  hidden?: boolean;
 };
 
 /* a text in each language, side by side: the site's own first */
@@ -72,16 +75,27 @@ const blocksOf = (marks?: string[]) => {
 };
 
 function field(fl: ModelField, owner: string): FieldDefinition {
-  const base = { name: fl.name, title: fl.title, description: fl.description };
+  const base = { name: fl.name, title: fl.title, description: fl.description, readOnly: fl.readOnly, hidden: fl.hidden };
+  // a length the layout is drawn for (a title for Google, a button): a warning past it, never a refusal
+  const max = fl.max
+    ? { validation: (rule: { max: (n: number) => { warning: (m: string) => unknown } }) => rule.max(fl.max as number).warning(`Keep it under ${fl.max} characters: longer, it breaks the layout or is cut.`) }
+    : {};
+  const perLanguage = (kind: "string" | "text") =>
+    defineField({
+      ...base,
+      type: "object",
+      options: { columns: kind === "string" ? 2 : 1 },
+      fields: LANGUAGES.map((lang) => defineField({ name: lang.id, title: lang.title, type: kind, ...(kind === "text" ? { rows: 4 } : {}), ...max } as FieldDefinition)),
+    });
   switch (fl.kind) {
     case "str":
-      return defineField({ ...base, type: "string" });
+      return defineField({ ...base, type: "string", ...max } as FieldDefinition);
     case "txt":
-      return defineField({ ...base, type: "text", rows: 3 });
+      return defineField({ ...base, type: "text", rows: 3, ...max } as FieldDefinition);
     case "lstr":
-      return defineField({ ...base, type: "localeString" });
+      return fl.max ? perLanguage("string") : defineField({ ...base, type: "localeString" });
     case "ltxt":
-      return defineField({ ...base, type: "localeText" });
+      return fl.max ? perLanguage("text") : defineField({ ...base, type: "localeText" });
     case "lpars":
       return defineField({
         ...base,
@@ -122,25 +136,53 @@ function field(fl: ModelField, owner: string): FieldDefinition {
   }
 }
 
-/* a row's title in the Studio: its first words, in the site's own language */
+/* a row's title in the Studio: its first words in the site's own language, and under them the start of its next text
+   (a rich text's words), so a list reads as what it holds, never as its keys */
+const blocksText = (v: unknown): string =>
+  Array.isArray(v)
+    ? v.map((b) => (Array.isArray((b as { children?: unknown[] })?.children) ? (b as { children: { text?: string }[] }).children.map((c) => c.text ?? "").join("") : "")).join(" ")
+    : typeof v === "string"
+      ? v
+      : "";
 function previewOf(fields: ModelField[]) {
-  const words = fields.find((f) => ["lstr", "str"].includes(f.kind));
-  const pic = fields.find((f) => f.kind === "img");
   const own = LANGUAGES[0].id;
+  const words = fields.filter((f) => ["lstr", "str", "ltxt", "txt", "rich", "lrich"].includes(f.kind));
+  const pathOf = (f: ModelField) => (["lstr", "ltxt", "lrich"].includes(f.kind) ? `${f.name}.${own}` : f.name);
+  const first = words.find((f) => ["lstr", "str"].includes(f.kind)) ?? words[0];
+  const second = words.find((f) => f !== first);
+  const pic = fields.find((f) => f.kind === "img");
   return {
     select: {
-      title: words ? (words.kind === "lstr" ? `${words.name}.${own}` : words.name) : "_key",
+      title: first ? pathOf(first) : "_key",
+      ...(second ? { subtitle: pathOf(second) } : {}),
       ...(pic ? { media: pic.name } : {}),
     },
+    prepare: (v: { title?: unknown; subtitle?: unknown; media?: unknown }) => ({
+      title: blocksText(v.title) || "Untitled",
+      subtitle: blocksText(v.subtitle).slice(0, 120),
+      media: v.media as never,
+    }),
   };
 }
+
+/* a page's or an item's fields in three tabs: its words, its pictures, what Google reads (Sam, Dec 13: « optimiser les
+   fields »); a tab shows only where it has fields */
+const GOOGLE = /^seo/;
+const groupOf = (fl: ModelField) => (GOOGLE.test(fl.name) ? "google" : fl.kind === "img" ? "pictures" : "words");
+const groupsOf = (fields: ModelField[]) => [
+  { name: "words", title: "Words", default: true },
+  ...(fields.some((f) => groupOf(f) === "pictures") ? [{ name: "pictures", title: "Pictures" }] : []),
+  ...(fields.some((f) => groupOf(f) === "google") ? [{ name: "google", title: "For Google" }] : []),
+];
+const grouped = (fl: ModelField, owner: string) => ({ ...field(fl, owner), group: groupOf(fl) }) as FieldDefinition;
 
 const pages = PAGES.map((pg) =>
   defineType({
     name: pg.type,
     title: pg.title,
     type: "document",
-    fields: pg.fields.map((fl: ModelField) => field(fl, pg.type)),
+    groups: groupsOf(pg.fields),
+    fields: pg.fields.map((fl: ModelField) => grouped(fl, pg.type)),
     preview: { prepare: () => ({ title: pg.title }) },
   }),
 );
@@ -175,8 +217,9 @@ const collections = COLLECTIONS.map((col) =>
     name: col.type,
     title: col.title,
     type: "document",
+    groups: [...groupsOf(col.fields).filter((g) => g.name !== "google"), { name: "google", title: "For Google" }],
     fields: [
-      ...col.fields.slice(0, 1).map((fl: ModelField) => field(fl, col.type)),
+      ...col.fields.slice(0, 1).map((fl: ModelField) => grouped(fl, col.type)),
       defineField({
         name: "slug",
         title: "Address",
@@ -184,11 +227,12 @@ const collections = COLLECTIONS.map((col) =>
         description: `The page's address: ${col.route || `/${col.collection}`}/<this>. Changing it changes the page's address.`,
         options: { source: col.fields[0].name },
         validation: (rule) => rule.required(),
+        group: "google",
       }),
-      ...col.fields.slice(1).map((fl: ModelField) => field(fl, col.type)),
+      ...col.fields.slice(1).map((fl: ModelField) => grouped(fl, col.type)),
     ],
     orderings: [{ title: "Order", name: "order", by: [{ field: "order", direction: "asc" }] }],
-    preview: { select: { title: col.fields[0].name, media: col.fields.find((f: ModelField) => f.kind === "img")?.name } },
+    preview: previewOf(col.fields),
   }),
 );
 

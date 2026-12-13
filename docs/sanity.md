@@ -70,6 +70,12 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   repository's secret SANITY_AUTH_TOKEN (a Sanity token with the « Deploy Studio » role, made by the team in Sanity and
   pasted in GitHub, never in a conversation).
 
+## Words every page shows
+- The words of the frame the client may change (the footer's links, a « Book » button, a component's labels) are a page
+  of the model of their own, « Site words » (`siteWords`, src/data/site-words.json, kind `lstr`), read with
+  `await page("site-words", siteWordsFile)` in the components that show them. src/data/words.json keeps only what the
+  client never sees written: what a screen reader hears, a button's label for the keyboard (B.Cycle, Dec 13).
+
 ## How the build reads it
 - A project in `op.config.json` (or `SANITY_PROJECT_ID` / `SANITY_DATASET` in the build's environment): every document
   of the model is read once per build, published only, and turned back into the files' shape.

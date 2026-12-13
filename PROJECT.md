@@ -2,6 +2,10 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-13, Sam (« suite du plan »): the Studio easier to read, as on B.Cycle: rows named by their words, three tabs
+  (Words, Pictures, For Google), `max`, `readOnly` and `hidden` in the model; the Studio's workflow installs the site's
+  packages too and runs when it changes. A site's words the client may change (a footer's, a button's) go in a « Site
+  words » page of the model, never in src/data/words.json, which keeps what a screen reader hears.
 - 2026-12-13, Sam (« texte enrichi : go… prioriser un bloc texte seul rich texte »; « le link est pas facile à modifier
   pour le client ? ni sur OP »): a text of more than one paragraph, or with a link, is one rich text field (`rich`,
   `lrich`): HTML in the files, Portable Text in Sanity (src/cms/portable.mjs), a link picked from the site's pages or

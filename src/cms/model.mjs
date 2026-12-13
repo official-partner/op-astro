@@ -34,6 +34,10 @@
    picked from the site's pages (LINKS, below) or typed. Its `marks` say what else it holds: a link, bold and italic
    when they say nothing, « ul » or « ol » for lists. The page shows it in Lumos's RichText (docs/sanity.md, Rich text),
    where the site's CSS styles its paragraphs (`.rich-text p + p`, `:nth-child`, a class of the page's own).
+   A field's other options, for the Studio (Sam, Dec 13: « optimiser les fields »): `description` (a line under its
+   name), `max` (a warning past that many characters: a title for Google 60, its description 160, a button), `readOnly`
+   (shown, set by the team: a map's coordinates), `hidden`. The Studio names a list's row by its words, with its next
+   text under them, and puts a page's fields in three tabs: Words, Pictures, For Google (`seo…`).
    Where a document shows, for the Studio's preview: a page's `path` (« / »), a list's `pages` (« ["/", "/about"] »), a
    collection's `route` (« /team »: its items at /team/<slug>).
 
