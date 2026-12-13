@@ -42,6 +42,34 @@ is the build's: the model, the Studio and the import, as the pages are made (bel
    `npx sanity dataset import seed/production.ndjson production --missing` (a document already there is the client's:
    never replaced). OP's skill op-sanity says the order and the checks.
 
+## Rich text
+Sam, Dec 13: « le format rich texte est beaucoup plus pratique… même quand on a des retours de paragraphes, c'est plus
+facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich texte. »
+- A text of more than one paragraph, or with a link, is one field of kind `rich` (one language) or `lrich` (every
+  language), never a list of paragraphs (`lpars`) nor HTML typed in a string. In the files it is a small HTML
+  (`"body": "<p>…</p><p>… <a href=\"/#locations\">here</a>.</p>"`); in Sanity, Portable Text, Sanity's own rich
+  text: the client writes it as in a document (Enter a new paragraph), picks words and presses Link, then a page of
+  the site from a list (the model's `LINKS`) or another address (studio/LinkInput.tsx). Bold, italic and lists as the
+  field's `marks` say (a link, bold and italic when they say nothing; « ul », « ol » add lists).
+- src/cms/portable.mjs turns one into the other (`htmlToBlocks`, `blocksToHtml`: `npm run test:portable`); what comes
+  back from Sanity goes through `onlyMarks` with the paragraphs and the field's marks, and nothing else.
+- The page shows it in Lumos's RichText, the field alone inside:
+  `<RichText class="faq-answer"><Fragment set:html={entry.body} /></RichText>`. Its paragraphs are styled from there,
+  in the page's or the component's CSS: `.faq-answer p + p`, `.faq-answer p:first-child`, `:nth-child`, a link's look
+  (`.faq-answer a`). The text style is the box's (`variant`), never a class on a paragraph, which the client's
+  Enter would not carry.
+- In a preview each span of it is marked; OpFrameMarks gives the field to the box (RichText's `div`), named by the
+  field's own path (« body.fr »), so OP's Edit and the Studio's overlays take the whole text: Enter a new paragraph,
+  the format bar a link, bold and italic. OP's worker turns what Edit sends into blocks (op-system, worker/portable.js,
+  a copy of portable.mjs: one is never changed without the other).
+- A field moved from another kind (a list of paragraphs) is a new field name (`paragraphs` → `body`) with
+  `was: "paragraphs"` in the model: the files are rewritten, the pages read the old list while a document in Sanity
+  has not been moved, then the documents get the new field from the old one and the old one is removed (the Studio
+  deployed first, its schema knowing the new field), and `was` goes (PROJECT.md says when).
+- The Studio deploys itself from `review` when src/cms/ or studio/ changes (.github/workflows/studio.yml), with the
+  repository's secret SANITY_AUTH_TOKEN (a Sanity token with the « Deploy Studio » role, made by the team in Sanity and
+  pasted in GitHub, never in a conversation).
+
 ## How the build reads it
 - A project in `op.config.json` (or `SANITY_PROJECT_ID` / `SANITY_DATASET` in the build's environment): every document
   of the model is read once per build, published only, and turned back into the files' shape.

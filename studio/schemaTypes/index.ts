@@ -4,6 +4,8 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import type { FieldDefinition } from "sanity";
 import { COLLECTIONS, LANGUAGES, LISTS, PAGES } from "../../src/cms/model.mjs";
 import { memberType } from "../../src/cms/transform.mjs";
+import { RICH_MARKS } from "../../src/cms/marks.mjs";
+import { LinkInput } from "../LinkInput";
 
 type ModelField = {
   name: string;
@@ -28,6 +30,47 @@ const locale = (name: string, kind: "string" | "text", title: string) =>
     ),
   });
 
+/* a rich text's blocks (docs/sanity.md, Rich text): paragraphs, and what its field's marks allow (a link, bold and
+   italic when they say nothing; lists when they name « ul » or « ol »). A link is picked from the site's pages or typed
+   (LinkInput.tsx), never written as HTML. */
+const ADDRESS = /^(\/(?!\/)|#|https?:\/\/|mailto:|tel:)/i;
+const blocksOf = (marks?: string[]) => {
+  const own = marks && marks.length ? marks : RICH_MARKS;
+  return defineArrayMember({
+    type: "block",
+    styles: [{ title: "Paragraph", value: "normal" }],
+    lists: [
+      ...(own.includes("ul") ? [{ title: "Bullets", value: "bullet" }] : []),
+      ...(own.includes("ol") ? [{ title: "Numbers", value: "number" }] : []),
+    ],
+    marks: {
+      decorators: [
+        ...(own.includes("strong") ? [{ title: "Bold", value: "strong" }] : []),
+        ...(own.includes("em") ? [{ title: "Italic", value: "em" }] : []),
+      ],
+      annotations: own.includes("a")
+        ? [
+            {
+              name: "link",
+              type: "object",
+              title: "Link",
+              fields: [
+                defineField({
+                  name: "href",
+                  title: "Goes to",
+                  type: "string",
+                  components: { input: LinkInput },
+                  validation: (rule) =>
+                    rule.required().custom((v) => (!v || ADDRESS.test(v) ? true : "A page of the site (/…), a web address (https://…), an email (mailto:…) or a phone (tel:…)")),
+                }),
+              ],
+            },
+          ]
+        : [],
+    },
+  });
+};
+
 function field(fl: ModelField, owner: string): FieldDefinition {
   const base = { name: fl.name, title: fl.title, description: fl.description };
   switch (fl.kind) {
@@ -47,6 +90,14 @@ function field(fl: ModelField, owner: string): FieldDefinition {
         // a fixed number of lines where the layout is drawn for it (the opening's phrases)
         ...(fl.count ? { validation: (rule: { length: (n: number) => unknown }) => rule.length(fl.count as number) } : {}),
       } as FieldDefinition);
+    case "rich":
+      return defineField({ ...base, type: "array", of: [blocksOf(fl.marks)] } as FieldDefinition);
+    case "lrich":
+      return defineField({
+        ...base,
+        type: "object",
+        fields: LANGUAGES.map((lang) => defineField({ name: lang.id, title: lang.title, type: "array", of: [blocksOf(fl.marks)] } as FieldDefinition)),
+      });
     case "img":
       // the crop is the client's: a picture keeps its frame centred on the site, so a new focus is a new crop
       return defineField({ ...base, type: "image", options: { hotspot: false } });

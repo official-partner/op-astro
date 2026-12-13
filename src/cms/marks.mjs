@@ -6,6 +6,14 @@
    tag dropped, every other « < » made text. A clean value comes back as it is, character for character, so the seed's
    check (there and back) still holds. A field without `marks` is never HTML: Astro writes it as text. */
 
+/** What a rich text (`rich`, `lrich`) may hold: its paragraphs and line breaks always, then its field's marks (a link,
+ *  bold and italic when it says none; « ul », « ol » add lists and their items). */
+export const RICH_MARKS = ["a", "strong", "em"];
+export function richMarks(marks) {
+  const own = marks && marks.length ? marks : RICH_MARKS;
+  return ["p", "br", ...own, ...(own.includes("ul") || own.includes("ol") ? ["li"] : [])];
+}
+
 const SAFE_SCHEME = /^(?:https?|mailto|tel):/i;
 
 /* a link's address, or "" when it is not one a page may hold */
