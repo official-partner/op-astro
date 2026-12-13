@@ -2,6 +2,15 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-13, Sam (« texte enrichi : go… prioriser un bloc texte seul rich texte »; « le link est pas facile à modifier
+  pour le client ? ni sur OP »): a text of more than one paragraph, or with a link, is one rich text field (`rich`,
+  `lrich`): HTML in the files, Portable Text in Sanity (src/cms/portable.mjs), a link picked from the site's pages or
+  typed in the Studio (studio/LinkInput.tsx, the model's `LINKS`), shown in Lumos's RichText and styled from its box.
+  OpFrameMarks names the box for the whole field. src/utils/rich.ts (Contenu's Markdown, read by nothing since Dec 12)
+  removed. Checked: npm run test:portable 6 of 6, types, the build, the Studio's schema and build.
+- 2026-12-13, Sam (« fusionne sur main #11, puis #12, puis #19; règle le bug de grille »): #11 and #12 taken onto
+  today's main (#20), #19 merged; the wireframes' --wf-columns is the site's grid under its own name (wireframe.css
+  says `--site-columns: var(--wf-columns)`), an area's own count `--_cols`: the build's grid warning is gone.
 - 2026-12-12, Sam (« un autre review poussé de sécurité, voir si y'a d'autres failles comme ça »): OP's signature for
   the frame named this site's address alone, and any OP project may name any address as its site: someone of another
   studio, with a project of theirs pointed here, would have been given the drafts. The signature now names the Sanity

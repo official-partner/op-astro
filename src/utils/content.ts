@@ -110,7 +110,7 @@ async function files<C extends CollectionKey>(
   collection: C,
 ): Promise<Item<C>[]> {
   const entries = await getCollection(collection);
-  return (entries as { id: string; data: unknown }[]).map((e) => ({ id: e.id, data: e.data as Data<C> }));
+  return (entries as unknown as { id: string; data: unknown }[]).map((e) => ({ id: e.id, data: e.data as Data<C> }));
 }
 
 /** A collection's visible items, in their `order` (then by id). */

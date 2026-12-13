@@ -30,6 +30,7 @@
     "wf-pending": "node scripts/wf-pending.mjs",
     "test:rules": "node --test scripts/list-rule.test.mjs",
     "test:seo": "node --test scripts/seo.test.mjs",
+    "test:portable": "node --test scripts/portable.test.mjs",
     "sanity:seed": "node scripts/sanity-seed.mjs"
   },
   "dependencies": {

@@ -15,6 +15,9 @@
      ltxt   a text in every language                json `text`+`textFr` sanity `text: { fr, en }` (localeText)
      lpars  paragraphs in every language            json `paragraphs`+`paragraphsEn` (lists of the same length)
                                                     sanity `paragraphs: [{ fr, en }]`
+     rich   a rich text, one language: one field  json `body` (HTML: <p>, <br>, <a href>, <strong>, <em>)
+            for all its paragraphs              sanity `body` (Portable Text: blocks, a link an annotation)
+     lrich  a rich text in every language       json `body`+`bodyEn` sanity `body: { fr: [blocks], en: [blocks] }`
      img    a picture                               json a path under src/assets/ (lists) or from the item's file
                                                     (a collection) ; sanity an image (asset, crop)
      enum   one word of a fixed set                 json `theme`         sanity `theme` (a list of options)
@@ -26,11 +29,18 @@
    and the build never sees two items with the same one.
    A text field's `marks`: what its words may hold besides themselves, as HTML (« a », « strong », « em »), none when it
    is not said. OP's Edit offers that and nothing more (FIELD_MARKS, below; src/components/system/OpFrameMarks.astro).
+   A text of more than one paragraph is one rich text (`rich`, `lrich`: Sam, Dec 13, « prioriser un bloc texte seul
+   rich texte »), never a list of paragraph fields: the client writes it as in a document, Enter a new paragraph, a link
+   picked from the site's pages (LINKS, below) or typed. Its `marks` say what else it holds: a link, bold and italic
+   when they say nothing, « ul » or « ol » for lists. The page shows it in Lumos's RichText (docs/sanity.md, Rich text),
+   where the site's CSS styles its paragraphs (`.rich-text p + p`, `:nth-child`, a class of the page's own).
    Where a document shows, for the Studio's preview: a page's `path` (« / »), a list's `pages` (« ["/", "/about"] »), a
    collection's `route` (« /team »: its items at /team/<slug>).
 
    The team keeps in the code what is not the client's: the system, the components and their order on a page, the
    motion, the forms, the site's shared words (src/data/words.json: read without waiting by src/utils/i18n.ts). */
+
+import { richMarks } from "./marks.mjs";
 
 /** The site's languages, as src/consts.ts's SITE_LOCALES: the first is the site's own (the files' plain key), the
  *  others take the key's suffix (`nameEn`). */
@@ -53,9 +63,13 @@ export const COLLECTIONS = [];
  *  { type: "pageHome", file: "page-home", title: "Home", path: "/", fields: [ … ] } */
 export const PAGES = [];
 
+/** The places a link in a rich text may go to, offered in the Studio's list (studio/LinkInput.tsx); any other address
+ *  can be typed. A site adds its own: { title: "Studios", href: "/#locations" }. */
+export const LINKS = [{ title: "Home", href: "/" }];
+
 /** Fields whose values are never words on the page (an id, a link, a choice the page's code compares): never given
  *  Sanity's invisible marks in a preview (src/utils/cms.ts), so the page's code reads them as they are. */
-export const UNMARKED = ["group", "phone", "address", "lat", "lng", "seoTitle", "seoDescription", "number", "order", "visible", "href", "theme"];
+export const UNMARKED = ["group", "phone", "address", "lat", "lng", "seoTitle", "seoDescription", "number", "order", "visible", "href", "theme", "style", "listItem", "marks"];
 
 /** Every Sanity type this file makes, by name. */
 export const TYPES = [...PAGES.map((p) => p.type), ...LISTS.map((l) => l.type), ...COLLECTIONS.map((c) => c.type)];
@@ -67,7 +81,8 @@ export const FIELD_MARKS = (() => {
     for (const field of fields) {
       const path = prefix + field.name + (field.kind === "objs" || field.kind === "lpars" || field.kind === "tags" ? "[]" : "");
       if (field.kind === "objs" && field.of) walk(type, field.of, `${path}.`);
-      if (field.marks && field.marks.length) out[`${type}:${path}`] = field.marks;
+      if (field.kind === "rich" || field.kind === "lrich") out[`${type}:${path}`] = richMarks(field.marks).filter((m) => m !== "br" && m !== "li");
+      else if (field.marks && field.marks.length) out[`${type}:${path}`] = field.marks;
     }
   };
   for (const list of LISTS) walk(list.type, list.fields, "items[].");

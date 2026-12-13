@@ -7,7 +7,10 @@
    (op-system, worker/sanity.js). A mark in an attribute (an alt, a label) is taken out. Plain script, no import: it
    runs where it is written, at the end of the page.
    With the field, what its words may hold besides themselves (`data-sanity-marks`: « a », « strong em », or nothing),
-   from the site's model (src/cms/model.mjs, FIELD_MARKS): OP's Edit offers that and nothing more (Dec 12). */
+   from the site's model (src/cms/model.mjs, FIELD_MARKS): OP's Edit offers that and nothing more (Dec 12).
+   A rich text (Portable Text: a mark per span, « path=body.fr[_key=="b1"].children[_key=="b1s1"].text ») is one field:
+   its element is the box around its paragraphs (Lumos's RichText), named by the field's own path (« body.fr »), so
+   OP's Edit and the Studio's overlays take the whole text, never one paragraph or one link of it (Dec 13). */
 import { FIELD_MARKS, LANGUAGES } from "@/cms/model.mjs";
 const LANGS = LANGUAGES.map((l) => l.id);
 ---
@@ -40,13 +43,27 @@ const LANGS = LANGUAGES.map((l) => l.id);
         return null;
       }
     };
+    /* a span of a rich text → the field (its path up to the blocks) and the box around its paragraphs */
+    const INNER = "p, li, ul, ol, a, strong, em, b, i, br, span, h1, h2, h3, h4, h5, h6, blockquote";
+    const richOf = (field, node) => {
+      const at = field.indexOf(".children[");
+      if (at < 0) return null;
+      const path = /(?:^|;)path=([^;]*)/.exec(field);
+      const start = field.length - path[1].length;
+      const own = field.slice(start, at).replace(/\[_key=="[^"]*"\]$/, "").replace(/\[\d+\]$/, "");
+      let box = node.parentElement;
+      while (box && box.matches(INNER) && box.parentElement && box.parentElement !== document.body) box = box.parentElement;
+      return { field: field.slice(0, start) + own, box };
+    };
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const marked = [];
     while (walker.nextNode()) if (RUN.test(walker.currentNode.nodeValue)) marked.push(walker.currentNode), (RUN.lastIndex = 0);
     for (const node of marked) {
       const runs = node.nodeValue.match(RUN) || [];
-      const field = runs.map(decode).find(Boolean);
-      const host = node.parentElement;
+      let field = runs.map(decode).find(Boolean);
+      let host = node.parentElement;
+      const rich = field && richOf(field, node);
+      if (rich) ({ field, box: host } = rich);
       if (field && host && !host.closest("script, style, template") && !host.hasAttribute("data-sanity")) {
         host.setAttribute("data-sanity", field);
         host.setAttribute("data-sanity-marks", marksOf(field));
