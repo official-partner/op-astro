@@ -7,7 +7,7 @@ name: Studio
 on:
   push:
     branches: [review]
-    paths: ["src/cms/**", "studio/**"]
+    paths: ["src/cms/**", "studio/**", ".github/workflows/studio.yml"]
   workflow_dispatch:
 
 concurrency:
@@ -32,7 +32,11 @@ jobs:
         with:
           node-version: 22.23.4
           cache: npm
-          cache-dependency-path: studio/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
+      # the site's own packages too: the schema reads src/cms/, whose tsconfig extends Astro's
+      - run: npm ci --ignore-scripts
       - run: npm ci
         working-directory: studio
       - run: npx sanity schema validate
