@@ -82,6 +82,8 @@ export const FIELD_MARKS = (() => {
       const path = prefix + field.name + (field.kind === "objs" || field.kind === "lpars" || field.kind === "tags" ? "[]" : "");
       if (field.kind === "objs" && field.of) walk(type, field.of, `${path}.`);
       if (field.kind === "rich" || field.kind === "lrich") out[`${type}:${path}`] = richMarks(field.marks).filter((m) => m !== "br" && m !== "li");
+      // the list of paragraphs it replaces, while a document still holds it: each paragraph its link, bold and italic
+      if (field.was) out[`${type}:${prefix}${field.was}[]`] = (field.marks && field.marks.length ? field.marks : ["a", "strong", "em"]).filter((m) => m !== "ul" && m !== "ol");
       else if (field.marks && field.marks.length) out[`${type}:${path}`] = field.marks;
     }
   };
