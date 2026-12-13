@@ -62,11 +62,11 @@ const types = { text: "text", email: "email", phone: "tel", date: "text" } as co
       gap: var(--wf-space-6);
       min-width: 0;
     }
-    /* the fields on the columns of the area the form sits in (--wf-cols), a half field over --wf-half of them */
+    /* the fields on the columns of the area the form sits in (--_cols), a half field over --wf-half of them */
     .wf-form-fields {
-      --wf-half: var(--wf-cols, var(--wf-columns));
+      --wf-half: var(--_cols, var(--wf-columns));
       display: grid;
-      grid-template-columns: repeat(var(--wf-cols, var(--wf-columns)), minmax(0, 1fr));
+      grid-template-columns: repeat(var(--_cols, var(--wf-columns)), minmax(0, 1fr));
       gap: var(--wf-space-4) var(--wf-gutter);
     }
     .wf-form-fields > * {

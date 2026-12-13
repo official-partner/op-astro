@@ -35,7 +35,7 @@ const { rows, class: className, ...rest } = Astro.props;
     /* the label over --wf-label-span of the site's columns, the value to the end (Dec 1: on the grid) */
     .wf-row {
       display: grid;
-      grid-template-columns: repeat(var(--wf-cols, var(--wf-columns)), minmax(0, 1fr));
+      grid-template-columns: repeat(var(--_cols, var(--wf-columns)), minmax(0, 1fr));
       column-gap: var(--wf-gutter);
       padding-block: var(--wf-space-3);
       border-bottom: var(--wf-line-width) solid var(--wf-hair);

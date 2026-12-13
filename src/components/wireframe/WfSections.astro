@@ -132,14 +132,14 @@ const cards = (s: Section): Card[] => ("items" in s && Array.isArray(s.items) ? 
 <style is:global>
   @layer wf-parts {
     /* a form and its facts side by side on a computer (Dec 1, Sam): the form over six columns, a column apart, the facts
-       over the five after it; each lays its own parts on those columns (--wf-cols) */
+       over the five after it; each lays its own parts on those columns (--_cols) */
     @media (width >= 64rem) {
       .wf-section-body > .wf-split-main {
-        --wf-cols: 6;
+        --_cols: 6;
         grid-column: 1 / span 6;
       }
       .wf-section-body > .wf-split-side {
-        --wf-cols: 5;
+        --_cols: 5;
         grid-column: span 5 / -1;
       }
     }

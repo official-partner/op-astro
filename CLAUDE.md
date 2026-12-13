@@ -18,7 +18,9 @@ cover. How to build with Lumos: AGENTS.md, below.
   copy is in the client's language.
 - Never write the dollar sign in a reply: write "dollars" or "k".
 - Be direct and back opinions with numbers or checks. Say what you did not verify.
-- Never write to Webflow, Figma, Sanity or any client system unless asked in so many words. Read only.
+- Never write to Webflow, Figma, Sanity or any client system unless asked in so many words. Read only. The site's own
+  Sanity project while the team builds it is the exception the build's steps name (docs/sanity.md, OP's skill
+  op-sanity): its schema, its Studio, the import of the files; never a document the client already changed.
 - The site's copy: plain, written like a person: no slogans, no rhythmic triplets, no exclamation marks, no em dashes.
   The client's copy is kept word for word unless it has an error; flag errors in PROJECT.md.
 - The site's words are typed in their own case, in the pages and the content: capitals are the text style's
@@ -36,7 +38,8 @@ cover. How to build with Lumos: AGENTS.md, below.
   new page), op-motion (anything that moves), op-site-js (a script), op-critique (before the team sees work; a new
   page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected), op-seo (a new page, a
   new collection with pages or a new item, pictures added, a page whose words or sections change what it is about,
-  the launch: its title, description, share image, h1, alts and structured data in the same commit).
+  the launch: its title, description, share image, h1, alts and structured data in the same commit), op-sanity (a page,
+  a list or a collection: the client's content in Sanity, the model, the Studio, the import).
 
 ## Branches: review, then live
 - `main` is the live site. Cloudflare builds and deploys it on every push: never push work to `main` directly.
@@ -69,12 +72,13 @@ cover. How to build with Lumos: AGENTS.md, below.
 - A component made for the site (`src/components/content/`, `section/`) gets its sample on the components page
   (`src/pages/composantes.astro`) in the same commit, with the client's copy or a plausible stand-in, never lorem
   ipsum: `<ComponentSample file="content/HeroBlog.astro" note="…"><HeroBlog … /></ComponentSample>`.
-- Content lives in files. A collection only where a CMS is needed (items with a page of their own, or the same items
-  on several pages); everything else is a block of its page, its list marked for OP System's Modifier
+- The client's content is in Sanity (docs/sanity.md, Dec 12): a page's words in `src/data/page-<name>.json` read with
+  `page()`, a block's list in `src/data/<name>.json` read with `list()` (src/utils/cms.ts), each said once in
+  `src/cms/model.mjs`; the files are the shape the pages read and the fallback. A collection only where a CMS is needed
+  (items with a page of their own, or the same items on several pages); everything else is a block of its page
   (docs/content.md).
 - A block's list is data: its items in `src/data/<name>.json`, checked with `checkList` and read as they are written
-  (`data.items.map(…)` in the page, never through a helper), marked with `listMarks` (docs/content.md, Lists as
-  data), so OP System writes a copy, a deletion, a move or an item's words itself.
+  (`const care = await list("care", careFile)`, then `care.items.map(…)` in the page: docs/content.md, Lists as data).
 - Words the team or the client may change are shown from what is written plainly (docs/content.md, Read as written):
   no helper, filter or built list between the page and the data, no `?.map`, no `= {}` as a property's default, no name taken out of an
   imported constant, no value looked up by an item's key in another list, a loop with a body gives back markup; OP System follows each text to its own string by that path.
@@ -127,7 +131,8 @@ cover. How to build with Lumos: AGENTS.md, below.
 | The work | Read |
 | --- | --- |
 | A publish, a launch, a request from the queue, a new site's setup, site.json, a new page | docs/op-system.md |
-| A collection, a field, a list the team edits on the canvas, the live staging | docs/content.md |
+| A collection, a field, a list, the live staging | docs/content.md |
+| The client's content in Sanity: the model, the Studio, the seed, how the build reads it, OP's Edit | docs/sanity.md |
 | The loading screen, the page transitions, the smooth scroll, a component's script, a filter | docs/finishes.md |
 | The starter's look replaced by a client's, the logo, the favicon | docs/look.md |
 | A site that replaces a current one: its SEO, its addresses | docs/redo.md |

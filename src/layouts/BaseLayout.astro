@@ -13,6 +13,9 @@ import SameBuild from "@/components/system/SameBuild.astro";
 import MediaLoad from "@/components/system/MediaLoad.astro";
 import type { SeoProps } from "@/types.ts";
 import { localeOf } from "@/utils/i18n.ts";
+import { clean, currentPreview } from "@/utils/sanity-preview.ts";
+import SanityPreview from "@/components/system/SanityPreview.astro";
+import OpFrameMarks from "@/components/system/OpFrameMarks.astro";
 import { finishes } from "@/utils/finishes.ts";
 import config from "../../op.config.json";
 
@@ -52,13 +55,23 @@ type Props = SeoProps & {
 const {
   theme = "inherit",
   overlap = false,
-  name,
+  name: nameMarked,
   folder,
   collection,
-  version,
-  idea,
-  ...seo
+  version: versionMarked,
+  idea: ideaMarked,
+  ...seoMarked
 } = Astro.props;
+/* in a preview (the Studio's, or OP's frame) the words carry Sanity's invisible marks: never in the <head> nor an
+   attribute (src/utils/sanity-preview.ts) */
+const seo = clean(seoMarked);
+const [name, version, idea] = clean([nameMarked, versionMarked, ideaMarked]);
+const preview = currentPreview();
+/* in a preview (the Studio's draft mode or OP's frame) every page loads whole, without Astro's router (Sam, Dec 13, on
+   B.Cycle: « edit ne marche pas après une transition de page, autant sur Sanity Studio que sur l'app »): the router
+   swaps the body, and with it what marks the words for the Studio's overlays and OP's Edit; a page loaded whole is
+   marked again, and asked for with the draft mode's cookie or OP's header. The live site keeps its transition. */
+const routed = !preview;
 
 /* The finishing touches (src/utils/finishes.ts): the transition between pages and the smooth scroll, on in every site
    (the fade, the medium scroll) unless op.config.json says false; the loading screen, off until it turns it on. A
@@ -96,8 +109,8 @@ const { smoothScroll } = finish;
   <head>
     <BaseHead {...seo} />
     {loader && <Loader part="head" preset={loader} />}
-    {transition && <PageTransitions part="head" preset={transition} />}
-    {transition && <SameBuild />}
+    {transition && routed && <PageTransitions part="head" preset={transition} />}
+    {transition && routed && <SameBuild />}
     {
       smoothScroll && (
         <SmoothScroll
@@ -110,13 +123,14 @@ const { smoothScroll } = finish;
   </head>
   <body>
     {loader && <Loader part="cover" preset={loader} />}
-    {transition && <PageTransitions part="body" preset={transition} />}
+    {transition && routed && <PageTransitions part="body" preset={transition} />}
     <SkipLink />
     <Nav overlap={overlap} translations={seo.translations} />
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <Footer />
+    {preview && (preview.frame ? <OpFrameMarks /> : <SanityPreview error={preview.error} />)}
     <CopyCase />
     <MediaLoad />
     <FocusRing />

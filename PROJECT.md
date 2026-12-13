@@ -2,6 +2,24 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-12, Sam (« un autre review poussé de sécurité, voir si y'a d'autres failles comme ça »): OP's signature for
+  the frame named this site's address alone, and any OP project may name any address as its site: someone of another
+  studio, with a project of theirs pointed here, would have been given the drafts. The signature now names the Sanity
+  project too (« v2 »), which OP System signs only for a project that keeps a key Sanity accepts for it; the site
+  checks it is its own and refuses the first version (src/utils/op-frame.ts, `frameCheck`'s « other »). Checked on a
+  machine: its own project signed; another project, another site, another key, an old one, v1: what is published.
+- 2026-12-12, Sam (the Studio's Presentation on B.Cycle, « Unable to connect », a grey frame): the Studio's frame,
+  asked without a good cookie, gets a few words saying the preview could not open and why, never the public page a
+  frame may not show (src/middleware.ts `studioNote`, src/utils/sanity-preview.ts `cookieRefusal`), as on B.Cycle.
+- 2026-12-12, Sam (« un bon ménage, review ce qui est bâti »): the Studio's draft-mode cookie is signed by the site (a
+  typed one read every draft: found on B.Cycle the same day, before this reached `main`), OP's frame shows drafts on OP
+  System's signature only, for who may edit; a field shown as HTML is kept to its `marks` (src/cms/marks.mjs).
+- 2026-12-12, Sam (« le starter OP, pour pas avoir besoin de refaire toutes les étapes comme B.Cycle »): the client's
+  content is in Sanity in every new site (docs/sanity.md): B.Cycle's machinery, made generic (the model empty, the
+  Studio, its column and its preview made from it, the project in op.config.json's « sanity »); OP's frame signed by
+  OP System (src/utils/op-frame.ts: no secret on the site); OP's former Contenu gone (src/live.config.ts,
+  content-loader, draft, `listMarks`). Checked: types, the static and live builds, the seed's check, the Studio's
+  schema and build (empty, and with B.Cycle's model).
 - 2026-12-08, Sam (« faudrait être sûr que ça arrive pas par la suite… quand on met le site dans l'app, faudrait que ça
   fonctionne »): B.CYCLE, moved into the app with an op.config.json that still said `starter: "pages"`, showed the
   app's empty states instead of its pages. The build now decides from what is built: once the site has a page of its

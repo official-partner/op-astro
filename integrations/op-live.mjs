@@ -1,5 +1,6 @@
 // The staging rendered on demand (OP_LIVE): every .astro page of src/pages/ but the 404 is rendered per request by
-// the Worker, so a page reads OP's working copy of the collections (src/live.config.ts) as it is now; endpoints
+// the Worker, so a page reads the client's content in Sanity as it is now, and its drafts in the Studio's preview
+// (docs/sanity.md); endpoints
 // (robots.txt) and the 404 stay prerendered. Without OP_LIVE the site is static, as main always is.
 //
 // What it does in a live build:
@@ -14,7 +15,6 @@
 // Without OP_LIVE, a live build's redirect of wrangler to its generated config (.wrangler/deploy/config.json) is removed
 // so a deploy stays assets-only.
 //
-// In every build, a Vite plugin lets src/live.config.ts read src/content.config.ts's collections (below).
 import { rm, readdir, copyFile, access, readFile, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -22,39 +22,6 @@ import path from "node:path";
 import { SECURE_HEADERS } from "./op-system.mjs";
 
 export const STATIC_DIR = ".op-static";
-
-// src/content.config.ts stays in the simple form OP System's « Contenu » reads and writes (one defineCollection per
-// collection, a glob() loader, a z.object() with its .describe() labels, `collections` exported): the app writes it.
-// src/live.config.ts builds the staging's live collections from that same `collections` export, so a collection added
-// in Contenu is live with no other edit. Imported as it is, content.config would bring its loaders (node's fs, in a
-// Worker) and astro:content (which imports the live config: a cycle). Read from the live config, its imports of
-// astro:content and astro/loaders are replaced by stand-ins: defineCollection returns its argument, glob() and file()
-// a description, reference() the id written as the files write it ({ collection, id } once read, as Astro gives it).
-const SCHEMAS = "?op-schemas";
-const STUB = "\0op-content-stub";
-const STUB_CODE = `import { z } from "astro/zod";
-export { z };
-export const defineCollection = (c) => c;
-export const glob = (o) => ({ op: "glob", ...o });
-export const file = (f, o) => ({ op: "file", file: f, ...o });
-export const reference = (collection) => z.string().transform((id) => ({ collection, id }));`;
-function schemasPlugin(root) {
-  const config = path.join(root, "src/content.config.ts");
-  return {
-    name: "op-live:schemas",
-    enforce: "pre",
-    resolveId(source, importer) {
-      if (source === STUB) return STUB;
-      if (importer && /src[\\/]live\.config\.[mc]?[jt]s$/.test(importer.split("?")[0]) && /(^|\/)content\.config(\.ts)?$/.test(source)) return config + SCHEMAS;
-    },
-    async load(id) {
-      if (id === STUB) return STUB_CODE;
-      if (id !== config + SCHEMAS) return;
-      const code = await readFile(config, "utf8").catch(() => "export const collections = {};");
-      return code.replace(/(import\s+(?!type\b)[^;]*?from\s*)["'](astro:content|astro\/loaders|astro\/content\/config)["']/g, `$1"${STUB}"`);
-    },
-  };
-}
 
 /* the headers of a page the Worker renders: those of dist/_headers (op-system.mjs), always noindex on the staging, but
    those the site's own public/_headers names */
@@ -74,7 +41,6 @@ export default function opLive({ live }) {
         const dir = fileURLToPath(config.root);
         updateConfig({
           vite: {
-            plugins: [schemasPlugin(dir)],
             define: { __OP_HEADERS__: JSON.stringify(live ? await stagingHeaders(dir) : []) },
           },
         });

@@ -1,0 +1,64 @@
+---
+/* OP's frame (docs/sanity.md, OP's Edit): the page OP's proxy asks for (`x-op-frame`) is rendered with Sanity's
+   invisible marks on its words (src/utils/cms.ts). Here, as the page is read and before any script of the site cuts a
+   text into pieces, each mark becomes the attribute `data-sanity` on the element its text is in (« id=pageHome;
+   type=pageHome;path=intro.en », the form Sanity's own overlays read), and leaves the words: what OP reads, copies,
+   comments and edits is the words alone, and OP's Edit writes a changed text to the field its element names
+   (op-system, worker/sanity.js). A mark in an attribute (an alt, a label) is taken out. Plain script, no import: it
+   runs where it is written, at the end of the page.
+   With the field, what its words may hold besides themselves (`data-sanity-marks`: « a », « strong em », or nothing),
+   from the site's model (src/cms/model.mjs, FIELD_MARKS): OP's Edit offers that and nothing more (Dec 12). */
+import { FIELD_MARKS, LANGUAGES } from "@/cms/model.mjs";
+const LANGS = LANGUAGES.map((l) => l.id);
+---
+
+<script is:inline define:vars={{ FIELD_MARKS, LANGS }}>
+  (() => {
+    /* « type=firstTimersGuide;path=items[_key=="a"].entries[_key=="b"].paragraphs[_key=="c"].en » → its model's key */
+    const marksOf = (field) => {
+      const type = (/(?:^|;)type=([^;]*)/.exec(field) || [])[1] || "", path = (/(?:^|;)path=([^;]*)/.exec(field) || [])[1] || "";
+      const parts = path.replace(/\[[^\]]*\]/g, "[]").split(".");
+      if (parts.length > 1 && LANGS.includes(parts[parts.length - 1])) parts.pop();
+      return (FIELD_MARKS[`${type}:${parts.join(".")}`] || []).join(" ");
+    };
+    const RUN = /[​‌‍﻿]{8,}/g;
+    const DIGIT = { "​": 0, "‌": 1, "‍": 2, "﻿": 3 };
+    /* a mark: four U+200B, then each byte of its JSON as four base-4 digits */
+    const decode = (run) => {
+      try {
+        if (!run.startsWith("​​​​") || (run.length - 4) % 4) return null;
+        const body = run.slice(4), bytes = new Uint8Array(body.length / 4);
+        for (let i = 0; i < bytes.length; i++) {
+          let n = 0;
+          for (let j = 0; j < 4; j++) n = n * 4 + DIGIT[body[i * 4 + j]];
+          bytes[i] = n;
+        }
+        const href = JSON.parse(new TextDecoder().decode(bytes)).href;
+        const q = new URL(href).searchParams, id = q.get("id"), type = q.get("type"), path = q.get("path");
+        return id && type && path ? `id=${id};type=${type};path=${path}` : null;
+      } catch {
+        return null;
+      }
+    };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const marked = [];
+    while (walker.nextNode()) if (RUN.test(walker.currentNode.nodeValue)) marked.push(walker.currentNode), (RUN.lastIndex = 0);
+    for (const node of marked) {
+      const runs = node.nodeValue.match(RUN) || [];
+      const field = runs.map(decode).find(Boolean);
+      const host = node.parentElement;
+      if (field && host && !host.closest("script, style, template") && !host.hasAttribute("data-sanity")) {
+        host.setAttribute("data-sanity", field);
+        host.setAttribute("data-sanity-marks", marksOf(field));
+      }
+      node.nodeValue = node.nodeValue.replace(RUN, "");
+    }
+    for (const el of document.querySelectorAll("[alt], [aria-label], [title]")) {
+      for (const name of ["alt", "aria-label", "title"]) {
+        const v = el.getAttribute(name);
+        if (v && RUN.test(v)) el.setAttribute(name, v.replace(RUN, ""));
+        RUN.lastIndex = 0;
+      }
+    }
+  })();
+</script>

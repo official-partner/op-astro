@@ -5,8 +5,8 @@
   // branch's preview (the review branch: review-<name>...).
   "name": "op-astro",
   "compatibility_date": "2026-08-13",
-  // AsyncLocalStorage, for the staging: a page OP System's frame asks for carries its draft proof for that request only
-  // (src/utils/draft.ts)
+  // AsyncLocalStorage, for the staging: a page asked in a preview (the Studio's draft mode, OP's frame) reads the drafts
+  // for that request only (src/utils/sanity-preview.ts)
   "compatibility_flags": ["nodejs_als"],
 
   // The built site. There is no `main`, so this deploys as an assets-only
@@ -23,9 +23,10 @@
   "preview_urls": true,
   "previews": {},
 
-  // The staging (branch review) reads OP's working copy of the collections with the Worker's secrets OP_CONTENT_URL and
-  // OP_CONTENT_TOKEN (CLAUDE.md, Content). Variables set in Cloudflare's dashboard (OP_PROJECT, OP_CONTENT_TTL) are kept
-  // when main deploys, since they are not written here.
+  // The staging (branch review) reads the drafts with the Worker's secret SANITY_TOKEN (a Viewer key of the site's
+  // Sanity project, set by OP System when it makes the site: docs/sanity.md). The review branch is a version of this
+  // Worker, not one of Cloudflare's Previews: it reads the Production secrets. Variables and secrets set in
+  // Cloudflare's dashboard are kept when main deploys, since they are not written here.
   "keep_vars": true,
 
   "observability": {
