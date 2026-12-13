@@ -65,6 +65,11 @@ const {
 const seo = clean(seoMarked);
 const [name, version, idea] = clean([nameMarked, versionMarked, ideaMarked]);
 const preview = currentPreview();
+/* in a preview (the Studio's draft mode or OP's frame) every page loads whole, without Astro's router (Sam, Dec 13, on
+   B.Cycle: « edit ne marche pas après une transition de page, autant sur Sanity Studio que sur l'app »): the router
+   swaps the body, and with it what marks the words for the Studio's overlays and OP's Edit; a page loaded whole is
+   marked again, and asked for with the draft mode's cookie or OP's header. The live site keeps its transition. */
+const routed = !preview;
 
 /* The finishing touches (src/utils/finishes.ts): the transition between pages and the smooth scroll, on in every site
    (the fade, the medium scroll) unless op.config.json says false; the loading screen, off until it turns it on. A
@@ -102,7 +107,7 @@ const { smoothScroll } = finish;
   <head>
     <BaseHead {...seo} />
     {loader && <Loader part="head" preset={loader} />}
-    {transition && <PageTransitions part="head" preset={transition} />}
+    {transition && routed && <PageTransitions part="head" preset={transition} />}
     {
       smoothScroll && (
         <SmoothScroll
@@ -115,7 +120,7 @@ const { smoothScroll } = finish;
   </head>
   <body>
     {loader && <Loader part="cover" preset={loader} />}
-    {transition && <PageTransitions part="body" preset={transition} />}
+    {transition && routed && <PageTransitions part="body" preset={transition} />}
     <SkipLink />
     <Nav overlap={overlap} translations={seo.translations} />
     <main id="main" tabindex="-1">
