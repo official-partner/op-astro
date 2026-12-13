@@ -62,6 +62,13 @@ export function htmlToBlocks(html) {
       continue;
     }
     const closing = m[1] === "/", name = m[2].toLowerCase();
+    if (!closing && (name === "script" || name === "style" || name === "template")) {
+      // what such a tag holds is never words: left out with it
+      const close = new RegExp(`</${name}\\s*>`, "gi");
+      close.lastIndex = tag.lastIndex;
+      tag.lastIndex = close.exec(html) ? close.lastIndex : html.length;
+      continue;
+    }
     if (name === "br") {
       text("\n");
     } else if (name === "ul" || name === "ol") {

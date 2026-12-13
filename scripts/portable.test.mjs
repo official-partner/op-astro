@@ -41,5 +41,5 @@ test("Sanity's invisible marks in a preview never reach a style or an address", 
 
 test("a script or an unsafe address typed in Sanity never reaches the page", () => {
   const html = blocksToHtml(htmlToBlocks("<p>a <a href=\"javascript:alert(1)\">b</a><script>x</script></p>"));
-  assert.equal(onlyMarks(html, richMarks()), "<p>a <a>b</a>x</p>");
+  assert.equal(onlyMarks(html, richMarks()), "<p>a <a>b</a></p>");
 });

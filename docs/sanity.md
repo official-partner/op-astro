@@ -62,9 +62,13 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   field's own path (« body.fr »), so OP's Edit and the Studio's overlays take the whole text: Enter a new paragraph,
   the format bar a link, bold and italic. OP's worker turns what Edit sends into blocks (op-system, worker/portable.js,
   a copy of portable.mjs: one is never changed without the other).
-- A field moved from another kind (a list of paragraphs, an HTML string) is a new field name (`paragraphs` → `body`):
-  the files are rewritten, and the client's documents in Sanity get the new field from the old one, the old one
-  removed after the pages read the new one (PROJECT.md says when).
+- A field moved from another kind (a list of paragraphs) is a new field name (`paragraphs` → `body`) with
+  `was: "paragraphs"` in the model: the files are rewritten, the pages read the old list while a document in Sanity
+  has not been moved, then the documents get the new field from the old one and the old one is removed (the Studio
+  deployed first, its schema knowing the new field), and `was` goes (PROJECT.md says when).
+- The Studio deploys itself from `review` when src/cms/ or studio/ changes (.github/workflows/studio.yml), with the
+  repository's secret SANITY_AUTH_TOKEN (a Sanity token with the « Deploy Studio » role, made by the team in Sanity and
+  pasted in GitHub, never in a conversation).
 
 ## How the build reads it
 - A project in `op.config.json` (or `SANITY_PROJECT_ID` / `SANITY_DATASET` in the build's environment): every document

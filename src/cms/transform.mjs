@@ -8,7 +8,8 @@
 
    A field with `marks` comes back from Sanity through onlyMarks() (marks.mjs): its allowed tags and no other.
    A rich text (`rich`, `lrich`) is HTML in the files and Portable Text in Sanity (portable.mjs), its paragraphs and
-   its marks only.
+   its marks only. One that replaces a list of paragraphs (`was: "paragraphs"`, an `lpars`) is read from that list while
+   a document has not been moved yet (docs/sanity.md, Rich text), so a build never shows it empty.
 
    Going there and back gives the file again, key for key: scripts/sanity-seed.mjs --check proves it on every list
    and every item before anything is imported. */
@@ -109,6 +110,11 @@ export function fromSanity(fields, doc, ctx) {
       }
       case "lrich":
         for (const lang of LANGUAGES) {
+          const old = v === undefined && fl.was && Array.isArray(doc?.[fl.was]) ? doc[fl.was] : null;
+          if (old) {
+            out[keyIn(fl.name, lang)] = onlyMarks(old.map((p) => `<p>${p?.[lang.id] ?? ""}</p>`).join(""), richMarks(fl.marks));
+            continue;
+          }
           const blocks = v?.[lang.id];
           const x = blocks === undefined || blocks === null ? ctx.blank : onlyMarks(blocksToHtml(blocks), richMarks(fl.marks));
           if (x !== undefined) out[keyIn(fl.name, lang)] = x;
