@@ -22,11 +22,11 @@ const { columns = 3, tiles = false, logos = false, class: className, ...rest } =
   @layer wf-parts {
     /* cards on the site's columns (Dec 1, Sam: « aligné sur la grille »): each spans --wf-span of them; a phone one a
        row (tiles two), a tablet two (tiles four), a computer `columns` a row. Five and seven do not divide twelve: six a
-       row, the rest on the next. --wf-cols is the columns of the area it sits in (a part of a row: WfSections) */
+       row, the rest on the next. --_cols is the columns of the area it sits in (a part of a row: WfSections) */
     .wf-grid {
-      --wf-span: var(--wf-cols, var(--wf-columns));
+      --wf-span: var(--_cols, var(--wf-columns));
       display: grid;
-      grid-template-columns: repeat(var(--wf-cols, var(--wf-columns)), minmax(0, 1fr));
+      grid-template-columns: repeat(var(--_cols, var(--wf-columns)), minmax(0, 1fr));
       gap: var(--wf-row-gap) var(--wf-gutter);
     }
     .wf-grid > * {

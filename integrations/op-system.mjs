@@ -655,9 +655,12 @@ export default function opSystem(site) {
         const styleFiles = [...files, ...await sourceFiles(path.join(root, "src"), /\.css$/)];
         const styleTexts = [...texts, ...await Promise.all(styleFiles.slice(files.length).map((f) => readFile(f, "utf8").catch(() => "")))];
         const otherGrids = new Map();
+        // a kit with its own tokens that says it is the site's grid (`--site-columns: var(--wf-columns)`, the wireframes)
+        // is the same grid under its own name: the Grille reads it through --site-columns
+        const aliases = new Set(styleTexts.flatMap((t) => [...t.matchAll(/--site-columns\s*:\s*var\((--[\w-]+)\)/g)].map((m) => m[1])));
         styleFiles.forEach((f, i) => {
           for (const m of styleTexts[i].matchAll(/grid-template-columns\s*:\s*repeat\(\s*var\((--[\w-]+)/g)) {
-            if (m[1] === "--site-columns" || m[1].startsWith("--_")) continue;
+            if (m[1] === "--site-columns" || m[1].startsWith("--_") || aliases.has(m[1])) continue;
             otherGrids.set(m[1], [...new Set([...(otherGrids.get(m[1]) || []), path.relative(root, f)])]);
           }
         });

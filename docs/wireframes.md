@@ -48,7 +48,7 @@ kit's values, boards K to R of OP · Canevas, Nov 30). Each size has two ends, a
   places itself on those columns: a section and its content, the cards (`--wf-span`: one a row on a phone, two on a
   tablet, `columns` a row on a computer; 5 and 7 go six a row), a row's label and value, a form's fields, the foot's
   groups (`span` in the map's footer, 2 by default; the brand over what is left). A part inside a part of the row says
-  its columns (`--wf-cols`): a form over six with its facts over the five at the end, a column apart.
+  its columns (`--_cols`, a component's own count, as Lumos names it): a form over six with its facts over the five at the end, a column apart.
 - Classes of the sheet: `.wf-text-title`, `.wf-text-body`, `.wf-text-strong`, `.wf-text-small` (the only type),
   `.wf-quiet`, `.wf-stack` (a column, close together), `.wf-acts` (a row of buttons or words), the marks
   `.wf-proposed`, `.wf-decide`, `.wf-write`, and `.wf-sr` (for a screen reader only).
