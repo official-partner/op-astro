@@ -98,7 +98,18 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   `onPage((signal) => { … })` (`src/utils/page.ts`), never at the top level or on `DOMContentLoaded`; `signal` goes on
   its listeners to `document`, `window` or a media query, and stops its timers and observers. Every component's script
   does it already. After a page change, focus goes to `<main>` and Astro announces the page's title. A link that must
-  load the page in full: `data-astro-reload`.
+  load the page in full: `data-astro-reload`. A page of another build (a deploy while the visit goes on) is loaded
+  whole, never through the router, which would keep the old scripts beside the new ones and run every script twice
+  (`src/components/system/SameBuild.astro`: each page says its build in `<meta name="op-build">`).
+- A row that slides sideways (a carousel) scrolls sideways only: `overflow-x: auto; overflow-y: hidden`. `overflow-x`
+  alone makes the other axis `auto` too, and a card's entrance, a shadow or a focus ring then lets a finger move the
+  row up and down (B.Cycle, Dec 9). `npm run rules` (carousel-axis) flags a rule that forgets it.
+- The focus ring is the keyboard's (`src/components/system/FocusRing.astro`, in the layout): `<html>` says how the
+  page was last used (`data-input="pointer"` or `"key"`), and after a pointer or a finger no ring is drawn, a field
+  one types in excepted. The browser's own guess (`:focus-visible`) draws one on a phone in Safari wherever a script
+  moves the focus: a dialog's first button as it opens, the button a closed dialog gives the focus back to. A site's
+  own ring is on `:focus-visible`, never `:focus` (`npm run rules`, focus-ring); the first key (Tab) brings the ring
+  back.
 - OP System's review points at an element in a slide with `op:reveal` (op-system's `docs/bridge.md`): the starter's
   Slider goes to the slide that holds it (`src/utils/op-reveal.ts`). A component of the site's that hides content (a
   carousel, custom tabs) does the same on its own root.

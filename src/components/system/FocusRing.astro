@@ -1,0 +1,38 @@
+---
+/* The focus ring is the keyboard's (Official Partner, Dec 9, from B.Cycle: on a phone, a black box on a panel's close
+   button as the panel opened, and on the card it was opened from once it closed). The browser draws the ring on
+   :focus-visible by its own guess, and Safari guesses a ring wherever a script moves the focus: a dialog's first
+   button, the button a closed dialog gives the focus back to. This part tells <html> how the page was last used:
+   data-input="pointer" after a pointer or a finger, "key" after a key. After a pointer there is no ring, a field one
+   types in excepted; the first key (Tab) brings it back. The layout renders it once.
+   A site's own ring is drawn on :focus-visible, never on :focus (npm run rules, focus-ring). */
+---
+
+<script>
+  // a module: run once per page load, kept across the router's page changes (which give <html> the new page's
+  // attributes: the last input is written again after each)
+  const root = document.documentElement;
+  let kind = "";
+  const set = (next: string) => {
+    kind = next;
+    if (root.dataset.input !== next) root.dataset.input = next;
+  };
+  addEventListener("pointerdown", () => set("pointer"), { capture: true, passive: true });
+  addEventListener(
+    "keydown",
+    (event) => {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey) set("key");
+    },
+    { capture: true },
+  );
+  document.addEventListener("astro:after-swap", () => {
+    if (kind) root.dataset.input = kind;
+  });
+</script>
+
+<style is:global>
+  /* not in a layer: above every component's own ring */
+  html[data-input="pointer"] :focus-visible:not(input, textarea, select, [contenteditable]) {
+    outline: none;
+  }
+</style>

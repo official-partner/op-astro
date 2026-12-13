@@ -27,8 +27,9 @@ Read once before the first change, then when a check's result is not clear.
   - `npm run rules`: the rules a site holds to stay one system, on its sources. No CSS in a page; no text style
     outside the system; a place across the grid is a rail and a span, never a column number; no copied block; each
     global class of project.css used in 3 places, 15 at most, none under a name Lumos uses; no raw px, hex, duration
-    or z-index; no `!important`; no fact (an email, a phone, a postal code, an outside link) written in two files;
-    every component with its sample. It reads project.css and the components made or changed for the site: the
+    or z-index; no `!important`; a row that scrolls sideways scrolls sideways only; a ring on `:focus-visible`, never
+    `:focus`; no fact (an email, a phone, a postal code, an outside link) written in two files; every component with
+    its sample. It reads project.css and the components made or changed for the site: the
     starter's library as it came is not the site's to fix.
   - `npm run measure -- <page>`: each element tied to the design (`data-figma="<node id>"`) against the design
     corrected by the system, at the design's width: 2 px for a place, 1 px for a text's size. review/README.md says

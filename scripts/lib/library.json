@@ -80,14 +80,16 @@
   "src/components/interactive/Slider.astro": [
    "c0d2a6831fd74077",
    "55d25c27e279b949",
-   "948ddb1530813997"
+   "948ddb1530813997",
+   "71c8acb1abd8766c"
   ],
   "src/components/interactive/TabLink.astro": [
    "ac30c8c34fee10f3"
   ],
   "src/components/interactive/Tabs.astro": [
    "8de8dda4a644bc64",
-   "22b44daac8bac357"
+   "22b44daac8bac357",
+   "9399bdee80d76e10"
   ],
   "src/components/item/Card.astro": [
    "27008ac0fbd88e6f"
@@ -115,6 +117,9 @@
   "src/components/system/CopyCase.astro": [
    "976f11eea490e132"
   ],
+  "src/components/system/FocusRing.astro": [
+   "7ff5e2aa517f503d"
+  ],
   "src/components/system/Loader.astro": [
    "80d8f869998fa1ec",
    "39d820b888f10a2a",
@@ -127,6 +132,9 @@
   "src/components/system/PageTransitions.astro": [
    "7bbe6d1fc9350b21",
    "4ca976934d5de9e6"
+  ],
+  "src/components/system/SameBuild.astro": [
+   "e993737e71f85d5f"
   ],
   "src/components/system/SmoothScroll.astro": [
    "243e8622ba40b0c2",
@@ -255,7 +263,9 @@
    "8c157ec4f569fde3",
    "90c1751e87f0335f",
    "a6104414628c2efb",
-   "55026ce345320ce1"
+   "55026ce345320ce1",
+   "c23c42c680c7c5c3",
+   "0383231f1f114117"
   ],
   "src/layouts/WireframeLayout.astro": [
    "59184914fa318820"

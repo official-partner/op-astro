@@ -1,0 +1,25 @@
+---
+/* A page the router brings from another build loads whole (Official Partner, Dec 9, from B.Cycle: after a deploy,
+   its menu stopped opening). The router keeps the scripts of the page it started on and adds those of the pages it brings: a page
+   of a newer build brings its own copies, and every script then ran twice (the menu's button opened and closed on
+   one tap; any component's script does the same). Each page says its build (meta op-build); when the page the router has fetched says another, the browser
+   loads that page whole instead. The layout renders it in the head where the router is. */
+import { BUILD } from "@/utils/build.ts";
+---
+
+<meta name="op-build" content={BUILD} />
+<script>
+  const stamp = (doc: Document) => doc.querySelector<HTMLMetaElement>('meta[name="op-build"]')?.content ?? "";
+  document.addEventListener("astro:before-preparation", (event) => {
+    const prepared = event as Event & { loader: () => Promise<void>; newDocument: Document; to: URL };
+    const load = prepared.loader;
+    prepared.loader = async () => {
+      await load();
+      const next = stamp(prepared.newDocument);
+      if (!next || next === stamp(document)) return;
+      // another build: the whole page, and the router waits for it
+      location.assign(prepared.to.href);
+      await new Promise(() => {});
+    };
+  });
+</script>
