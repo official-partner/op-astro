@@ -42,7 +42,7 @@ Read before turning one on, changing one, making a custom one, or writing a comp
     its symbol before its name) is a `"custom"` loader, the team's words in the request.
 - The loading screen covers the page from its first paint (its styles and a short script inline in the head, before
   the stylesheets), holds until the fonts are loaded and the first image in view and shown is decoded (an image in a
-  closed menu is not waited for; 600 ms at least, 2.5 s at most: `MIN` and `MAX` in its script; the logo's reveal ends
+  closed menu is not waited for; 600 ms at least, or the system's `--loader-min` when a screen needs its time, 2.5 s at most: `MIN` and `MAX` in its script; the logo's reveal ends
   first; the counter reaches 100 then), then leaves. Once per tab session; `?op-loader`
   in the address plays it every time (to look at it again, and for `npm run shot -- … --loader`). With reduced motion it does not play, unless asked with
   `?op-loader` (then it cuts). Without JS it never shows; if its script fails, its CSS takes it away after 3.5 s. While

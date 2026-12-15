@@ -127,6 +127,13 @@ const logo = (() => {
   return { svg, parts: shapes.length };
 })();
 
+/* How long the screen stays at least: the system's --loader-min when it has one (a custom screen that needs its
+   time: Soma's five monograms pass once, Dec 15), else 600 ms; read from base.css at the build */
+const least = (() => {
+  const m = /--loader-min:\s*([\d.]+)(ms|s)\b/.exec(baseCss);
+  return m ? Math.round(parseFloat(m[1]) * (m[2] === "s" ? 1000 : 1)) : 600;
+})();
+
 /* The mark preset: the site's mark (src/assets/logo/mark.svg), else its favicon (scripts/favicon.mjs) */
 const [mark] = Object.values(
   import.meta.glob<string>("/src/assets/logo/mark.svg", {
@@ -325,7 +332,7 @@ const SCRIPT = String.raw`
      and the first image in view is decoded (and, for the logo, its reveal has ended and held HOLD),
      then leaves. The counter counts toward 90 while it waits, then to 100 once the page is ready, and
      leaves at 100. */
-  const MIN = 600;
+  const MIN = __MIN__;
   const MAX = 2500;
   const HOLD = 150;
   const PRESET = "__PRESET__";
@@ -445,7 +452,9 @@ const compact = (code: string) =>
       <style is:inline set:html={compact(CSS)} />
       <script
         is:inline
-        set:html={compact(SCRIPT).replace("__PRESET__", preset)}
+        set:html={compact(SCRIPT)
+          .replace("__PRESET__", preset)
+          .replace("__MIN__", String(least))}
       />
     </Fragment>
   )
