@@ -30,6 +30,8 @@
 //   roles          a relation the design repeats, pointing at a step: { "space-media": { "ref": "space-3",
 //                  "job": "an image and its first text", "phone": "space-2" } }.
 //   groups         a site's own tokens, as written: [{ "title": "Tones", "set": { "tone-muted": "50%" } }].
+//                  A token whose phone value differs says it: "band-air": { "value": "40svh", "phone": "6rem" }
+//                  (written under the tablet, with the roles that change there).
 //   themes         each theme: its selectors, its colour scheme, its roles in groups.
 //   decisions      what the team decided, each with its date and who: kept here, not written in the CSS.
 //
@@ -245,13 +247,20 @@ export function generate(system, reset) {
   w();
 
   const phoneRoles = roles.filter(([, r]) => r.phone);
-  if (phoneRoles.length) {
+  // a site's own token with a value of its own on a phone
+  const phoneSet = (system.groups ?? []).flatMap((group) =>
+    Object.entries(group.set ?? {}).filter(
+      ([, v]) => v !== null && typeof v === "object" && !Array.isArray(v) && v.phone !== undefined,
+    ),
+  );
+  if (phoneRoles.length || phoneSet.length) {
     w(
-      "/* A phone: the role tokens that point at another step under the tablet */",
+      "/* A phone: the role tokens that point at another step under the tablet, and the site's tokens of its own there */",
     );
     w("@media (width < 48rem) {");
     w("  :root {");
     for (const [k, r] of phoneRoles) w(`    --${k}: var(--${r.phone});`);
+    for (const [k, v] of phoneSet) w(`    --${k}: ${v.phone};`);
     w("  }");
     w("}");
     w();

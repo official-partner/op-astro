@@ -48,6 +48,8 @@ reference, computed by the command, never typed. Below 1024, the phone's value g
 - `roles`: a relation the design repeats, pointing at a step of the scale:
   `"space-media": { "ref": "space-3", "job": "an image and its first text", "phone": "space-2" }`.
 - `groups`: a site's own tokens, as written: `[{ "title": "Tones", "set": { "tone-muted": "50%" } }]`.
+  A token whose value differs on a phone says it: `"band-air": { "value": "40svh", "phone": "var(--space-section)" }`,
+  written under 48rem with the roles that change there (B.Cycle, Dec 15).
 - `themes`: each theme's `selectors`, its `scheme` and its `roles`, in groups.
 - `decisions`: `[{ "date": "2026-11-10", "who": "Sam", "what": "buttons' text at 14" }]`. Not written in the CSS.
 
