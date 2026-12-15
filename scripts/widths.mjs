@@ -348,7 +348,8 @@ for (const name of names) {
       );
     }
     const orphans = r.headings.filter(
-      (h) => h.lines.length > 1 && h.lines.at(-1).split(" ").length === 1,
+      // two words held by a no-break space are two words (\s: any space)
+      (h) => h.lines.length > 1 && h.lines.at(-1).trim().split(/\s+/).length === 1,
     );
     if (orphans.length) parts.push(`one-word last lines ${orphans.length}`);
     if (verbose)

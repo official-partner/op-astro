@@ -1,4 +1,5 @@
 import { SITE_LOCALE, SITE_LOCALES } from "../consts.ts";
+import { typeset } from "../cms/typeset.mjs";
 import translations from "../data/translations.json";
 
 /** A language's folder and short name: `en-CA` is `en`. */
@@ -63,8 +64,13 @@ export const homeOf = (locale: string) => (locale === SITE_LOCALE ? "/" : `/${la
 const dictionaries = import.meta.glob<Record<string, Record<string, string>>>("/src/data/words.json", { eager: true, import: "default" });
 const dictionary: Record<string, Record<string, string>> = Object.values(dictionaries)[0] || {};
 
-/** The site's shared words in a language (docs/languages.md): `words(locale).menu`. */
+/** The site's shared words in a language (docs/languages.md): `words(locale).menu`, each set by the rules of its
+ *  language as the build reads it (src/cms/typeset.mjs), never in the visitor's browser. */
 export function words(locale: string): Record<string, string> {
   const own = dictionary[languageCode(SITE_LOCALE)] || Object.values(dictionary)[0] || {};
-  return { ...own, ...(dictionary[languageCode(locale)] || {}) };
+  const mine = dictionary[languageCode(locale)] || {};
+  const lang = (key: string) => (key in mine ? locale : SITE_LOCALE);
+  return Object.fromEntries(
+    Object.entries({ ...own, ...mine }).map(([key, value]) => [key, typeset(value, lang(key))]),
+  );
 }

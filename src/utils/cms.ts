@@ -12,11 +12,17 @@
    - Neither: the files, as before. A document Sanity does not have yet is read from its file too, with a warning.
    On the staging (an OP_LIVE build, rendered per request) Sanity is read again every few seconds (FRESH), so a
    publish shows without a build; and a request in the Studio's draft mode (src/utils/sanity-preview.ts) reads the
-   drafts, with the token and Sanity's invisible marks on its words, for that request only. */
+   drafts, with the token and Sanity's invisible marks on its words, for that request only.
+   Either way each text field of the model comes set by the rules of its language (src/cms/typeset.mjs: no-break
+   spaces, curly quotes, the language's punctuation; Dec 15), at the build or on the staging's server, never in the
+   visitor's browser: what the client stored stays theirs, the page shows it set. */
 import { SANITY_TOKEN } from "astro:env/server";
 import { COLLECTIONS, LISTS, PAGES, TYPES, UNMARKED as NOT_WORDS } from "../cms/model.mjs";
 import { DATASET as SANITY_DATASET, PROJECT_ID as SANITY_PROJECT_ID, STUDIO_URL } from "./sanity-config.ts";
 import { fromSanity, listFromSanity } from "../cms/transform.mjs";
+import { typesetFields } from "../cms/typeset.mjs";
+import { LANGUAGES } from "../cms/model.mjs";
+import { SITE_LOCALES } from "../consts.ts";
 import type { RemotePicture } from "./content.ts";
 import { currentPreview, type Preview } from "./sanity-preview.ts";
 
@@ -72,6 +78,24 @@ async function fromSanityApi(): Promise<Snapshot> {
    code compares (a footer group, a studio of an instructor), the <head>'s words (and src/utils/sanity-preview.ts's
    clean() for the rest of the head). */
 const UNMARKED = new Set<string>(NOT_WORDS);
+
+/* the model's languages with their locale (« fr » → « fr-CA »), for the rules each text is set by */
+const LOCALES = LANGUAGES.map((lang) => ({
+  ...lang,
+  locale: SITE_LOCALES.find((l) => l.split("-")[0].toLowerCase() === lang.id) ?? lang.id,
+}));
+type Field = { name: string; kind: string; marks?: string[]; of?: Field[] };
+/** An object in the files' shape with its text fields set by the rules of their language (src/cms/typeset.mjs). */
+const typeset = <T>(fields: Field[], data: T): T => typesetFields(fields, data, LOCALES, NOT_WORDS) as T;
+const typesetList = <T>(fields: Field[], data: T): T => {
+  const items = (data as { items?: unknown[] })?.items;
+  return Array.isArray(items) ? ({ ...data, items: items.map((it) => typeset(fields, it)) } as T) : data;
+};
+/** A collection's item's data with its text fields set (src/utils/content.ts: Sanity's items and the files' alike). */
+export function typesetItem<D>(collection: string, data: D): D {
+  const model = COLLECTIONS.find((c) => c.collection === collection);
+  return model ? typeset(model.fields as Field[], data) : data;
+}
 async function fromSanityDrafts(preview: Preview): Promise<Snapshot> {
   if (!SANITY_TOKEN && preview.perspective !== "published") throw new Error("the Studio's draft mode needs SANITY_TOKEN (a Viewer token, the Worker's secret)");
   const { createClient } = await import("@sanity/client/stega");
@@ -160,37 +184,37 @@ async function seedPath(value: SanityImage, base: string): Promise<string | unde
 /** A list of src/data/ (its file's name: « care »), from Sanity when the build reads it, else `file` (the file's own
  *  import, which is also the shape given back). */
 export async function list<T>(name: string, file: T): Promise<T> {
-  if (!CMS) return file;
   const model = LISTS.find((l) => l.file === name);
+  if (!CMS) return model ? typesetList(model.fields as Field[], file) : file;
   if (!model) throw new Error(`src/cms/model.mjs has no list « ${name} »`);
   const { docs, assets, seed } = await read();
   const doc = docs.find((d) => d._id === model.type);
   if (!doc) {
     console.warn(`[sanity] no document « ${model.type} » yet: src/data/${name}.json is read`);
-    return file;
+    return typesetList(model.fields as Field[], file);
   }
   const pictures = new Map<SanityImage, string | RemotePicture | undefined>();
   if (seed) for (const v of imagesIn(doc)) pictures.set(v, await seedPath(v, "src/assets"));
   const image = (v: SanityImage) => (seed ? pictures.get(v) : remote(v, assets));
-  return listFromSanity(model, doc, { blank: "", image }) as T;
+  return typesetList(model.fields as Field[], listFromSanity(model, doc, { blank: "", image }) as T);
 }
 
 /** A page's words and pictures (src/data/page-<name>.json: « page-home »), from Sanity when the build reads it, else
  *  `file`, the file's own import. */
 export async function page<T>(name: string, file: T): Promise<T> {
-  if (!CMS) return file;
   const model = PAGES.find((p) => p.file === name);
+  if (!CMS) return model ? typeset(model.fields as Field[], file) : file;
   if (!model) throw new Error(`src/cms/model.mjs has no page « ${name} »`);
   const { docs, assets, seed } = await read();
   const doc = docs.find((d) => d._id === model.type);
   if (!doc) {
     console.warn(`[sanity] no document « ${model.type} » yet: src/data/${name}.json is read`);
-    return file;
+    return typeset(model.fields as Field[], file);
   }
   const pictures = new Map<SanityImage, string | RemotePicture | undefined>();
   if (seed) for (const v of imagesIn(doc)) pictures.set(v, await seedPath(v, "src/assets"));
   const image = (v: SanityImage) => (seed ? pictures.get(v) : remote(v, assets));
-  return fromSanity(model.fields, doc, { blank: "", image }) as T;
+  return typeset(model.fields as Field[], fromSanity(model.fields, doc, { blank: "", image }) as T);
 }
 
 /** A collection's items from Sanity, as { id, data } with each picture as the files give it (a path from the item's

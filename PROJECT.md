@@ -2,6 +2,17 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-15, Simon and Sam (Simon's typography skill, first run on Soma; Sam: « oui… ça doit marcher avec du contenu
+  Sanity, idéalement le moins de JS possible »): the words are set by the rules of their language as the build reads
+  them, never in the visitor's browser: src/cms/typeset.mjs (English, Quebec's French by the OQLF, France's), given
+  each text field of the model by src/utils/cms.ts (pages, lists) and content.ts (collections), Sanity's and the
+  files' alike, and the shared words by i18n.ts. What the client stores stays as typed; Sanity's invisible marks stay
+  whole; set twice is set once. Every build runs `npm run typo` on its pages for what was typed in the code, as the
+  SEO check (stops on a machine, warns on Cloudflare, a baseline). Its tests: `npm run test:typeset`. Built and
+  checked on a copy of the starter: a page read from its file and from Sanity's seed gives the same HTML. The 404's
+  words set by hand; the starter's placeholder home says `data-typo="off"`. `npm run widths` counts two words held by
+  a no-break space as two. Not checked: the Studio's preview (drafts with Sanity's marks) on a real project, Safari.
+
 - 2026-12-13, Sam (« suite du plan »): the Studio easier to read, as on B.Cycle: rows named by their words, three tabs
   (Words, Pictures, For Google), `max`, `readOnly` and `hidden` in the model; the Studio's workflow installs the site's
   packages too and runs when it changes. A site's words the client may change (a footer's, a button's) go in a « Site
