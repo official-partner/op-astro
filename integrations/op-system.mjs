@@ -18,6 +18,7 @@ import path from "node:path";
 import { finishes } from "../src/utils/finishes.ts";
 import { checkRules } from "../scripts/rules.mjs";
 import { checkSeo } from "../scripts/seo.mjs";
+import { checkTypo } from "../scripts/typo.mjs";
 
 const FR = {
   home: "Accueil",
@@ -787,6 +788,17 @@ export default function opSystem(site) {
           Object.assign(system, { seo: { pages: seo.pages, failures: seo.fresh.length, known: seo.known.length, notes: seo.notes.length, checked: today,
             list: seo.fresh.slice(0, 60).map(({ rule, page, detail }) => ({ rule, page, detail })) } });
         }
+        // the words of the pages set by the rules of their language (scripts/typo.mjs, npm run typo; Dec 15, OP's skill
+        // op-typo): the client's come set by the build (src/cms/typeset.mjs), so what it finds was typed in the code.
+        // Same modes as the SEO: on a machine the build stops on a new failure, on Cloudflare it warns; site.json
+        // carries the count. OP_TYPO=warn builds anyway, OP_TYPO=off skips the check.
+        const typoMode = ["off", "warn", "fail"].includes(process.env.OP_TYPO) ? process.env.OP_TYPO : process.env.WORKERS_CI_BRANCH ? "warn" : "fail";
+        let typo = null;
+        if (typoMode !== "off") {
+          typo = checkTypo(root, { dir: htmlDir, system: conf.systemPages || [] });
+          Object.assign(system, { typo: { pages: typo.pages, failures: typo.fresh.length, known: typo.known.length, notes: typo.notes.length, checked: today,
+            list: typo.fresh.slice(0, 60).map(({ page, detail }) => ({ page, detail })) } });
+        }
         await writeFile(path.join(out, "site.json"), JSON.stringify(manifest, null, 1) + "\n");
         // out of search engines until the site is live, and always on a branch other than main; the secure headers on
         // every build, but those the site's own _headers names (public/_headers, copied into dist/ by the build)
@@ -856,6 +868,20 @@ export default function opSystem(site) {
             throw error;
           }
           if (seo.fresh.length) logger.warn(`${said} (npm run seo)\n${shown}`);
+          else logger.info(said);
+        }
+        if (typo) {
+          const said = `typo: ${typo.pages} pages, ${typo.fresh.length} failure${typo.fresh.length === 1 ? "" : "s"}${typo.known.length ? `, ${typo.known.length} known` : ""}${typo.notes.length ? `, ${typo.notes.length} note${typo.notes.length === 1 ? "" : "s"}` : ""}`;
+          const shown = typo.fresh.slice(0, 12).map((f) => `  ${f.page}: ${f.detail}`).join("\n");
+          if (typo.fresh.length && typoMode === "fail") {
+            const error = new Error(`${said}. The build stops here on a machine (never on Cloudflare).\n${shown}${typo.fresh.length > 12 ? `\n  and ${typo.fresh.length - 12} more: npm run typo` : ""}`);
+            error.hint = "Words typed in the code, not set by the rules of their language (OP's skill op-typo, get_skill): fix each where it is typed, "
+              + "with the character itself (a no-break space, ’, …); the client's words come set by the build. One the team accepts goes in "
+              + "review/data/typo-baseline.json with its reason (npm run typo -- --accept). To build anyway while fixing: OP_TYPO=warn npm run build.";
+            error.stack = "";
+            throw error;
+          }
+          if (typo.fresh.length) logger.warn(`${said} (npm run typo)\n${shown}`);
           else logger.info(said);
         }
         logger.info(`site.json: ${pages.length} pages, ${collections.reduce((n, c) => n + c.variables.length, 0)} variables, ${themeList.length} themes (branch ${branch}${indexed ? "" : ", noindex"})`);

@@ -83,6 +83,12 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   focus is a new crop, never a focal point in code). `<Img>` takes it as it takes an import, and Astro downloads and
   optimises it at the build (`image.domains: ["cdn.sanity.io"]`): visitors are served by Cloudflare. A page's share
   image is asked of Sanity's CDN at 1200 wide.
+- Each text field comes set by the rules of its language (src/cms/typeset.mjs, Dec 15: OP's skill op-typo): what the
+  client stored stays as they typed it, the page shows it with its no-break spaces, curly quotes and punctuation, at
+  the build or on the staging's server, never in the visitor's browser. The files' words go through the same, so a
+  site built from Sanity and one built from its files stay the same page for page. Never a field the model's UNMARKED
+  names, nor a link, an id or a choice; a rich text's words only, never its tags; Sanity's invisible marks kept whole.
+  Set twice is set once, so a text OP's Edit writes back, already set, comes out the same.
 - A document Sanity does not have yet is read from its file, with a `[sanity]` warning in the build.
 - Videos never go to Sanity (no streaming): a field keeps only their id.
 - The staging (`review`, rendered per request) reads what is published again every 5 seconds (`FRESH`), so a publish

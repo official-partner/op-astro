@@ -64,6 +64,16 @@ Read once before the first change, then when a check's result is not clear.
 - Same modes as the rules: on a machine the build stops on a new failure, on Cloudflare it warns and site.json carries
   the count (`system.seo`); `OP_SEO=warn npm run build` builds anyway while fixing. A failure the team accepts goes in
   `review/data/seo-baseline.json` with its reason (`npm run seo -- --accept`); the list only shrinks.
+- The words are set by the rules of their language (OP's skill op-typo, Dec 15): the client's as the build reads them
+  (src/cms/typeset.mjs through src/utils/cms.ts, content.ts and i18n.ts: no-break spaces where a line must not break,
+  curly quotes and apostrophes, one ellipsis, the punctuation and numbers of English, Quebec's French or France's), at
+  the build or on the staging's server, never a script in the visitor's browser. Every build also runs `npm run typo`
+  (scripts/typo.mjs) on the pages it wrote (not the wireframes, the components page, the team's own pages): a text
+  the rules would set otherwise was typed in the code (a component's label, a page's words in its .astro file); fix it
+  where it is typed, with the character itself (a no-break space, ’, …: in a prop's string always the character, in
+  the text between tags `&nbsp;` works too). An element whose words stay as typed says `data-typo="off"` (a code
+  sample, a brand's own spelling, the starter's placeholder home). Its notes never stop a build: an em dash. Same modes
+  as the SEO (`system.typo`, `OP_TYPO=warn`, `review/data/typo-baseline.json`, `npm run typo -- --accept`).
 - Structured data: BaseHead writes the site's own on the home (Organization and WebSite, from SITE_NAME, SITE_URL and
   src/data/organization.json, where the social profiles, the email and the phone the site shows live once); a page adds
   its own with the layout's `structuredData` prop, built with src/utils/structured.ts (`breadcrumb`, `itemList`,

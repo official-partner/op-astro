@@ -2,7 +2,7 @@ import { SITE_LOCALE, SITE_LOCALES } from "../consts.ts";
 import { getCollection, type CollectionEntry, type CollectionKey } from "astro:content";
 import { imageConfig } from "astro:assets";
 import { isRemoteAllowed } from "astro/assets/utils";
-import { collectionItems } from "./cms";
+import { collectionItems, typesetItem } from "./cms";
 import { COLLECTIONS } from "../cms/model.mjs";
 
 /* How a page reads a collection: getItems("team"), getItem("team", "lea"). The client's content in Sanity when the
@@ -141,7 +141,11 @@ export async function getItems<C extends CollectionKey>(
       ) as Data<C>,
     }));
   }
-  const all = (items ?? (await files(collection))).filter(shown).sort(byOrder);
+  // each text field set by the rules of its language (src/cms/typeset.mjs), Sanity's items and the files' alike
+  const all = (items ?? (await files(collection)))
+    .map((i) => ({ id: i.id, data: typesetItem(collection, i.data) }))
+    .filter(shown)
+    .sort(byOrder);
   if (!locale || !all.some((i) => itemLocale(i.data) !== SITE_LOCALE)) return all;
   return all.filter((i) => itemLocale(i.data) === locale);
 }

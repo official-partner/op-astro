@@ -39,7 +39,8 @@ cover. How to build with Lumos: AGENTS.md, below.
   page gets its critique pass first), op-wireframes (a wireframe: made, added to or corrected), op-seo (a new page, a
   new collection with pages or a new item, pictures added, a page whose words or sections change what it is about,
   the launch: its title, description, share image, h1, alts and structured data in the same commit), op-sanity (a page,
-  a list or a collection: the client's content in Sanity, the model, the Studio, the import).
+  a list or a collection: the client's content in Sanity, the model, the Studio, the import), op-typo (the words set by
+  the rules of their language: a typography pass, words typed in the code, a failure of `npm run typo`).
 
 ## Branches: review, then live
 - `main` is the live site. Cloudflare builds and deploys it on every push: never push work to `main` directly.
@@ -109,6 +110,10 @@ cover. How to build with Lumos: AGENTS.md, below.
 - Every build checks the SEO of the built pages (`npm run seo`, docs/checks.md): it stops on a machine on a page
   without its title, description, share image, h1 or alts, a dead link or broken structured data. Fix it in the same
   commit, never by turning the check off; one the team accepts goes in `review/data/seo-baseline.json` with its reason.
+- Every build checks the words of the built pages too (`npm run typo`, docs/checks.md): the client's come set by the
+  build itself (src/cms/typeset.mjs); a failure is a text typed in the code that the rules of its language would set
+  otherwise (a no-break space after « à » or « a », a straight apostrophe): fix it where it is typed, in the same
+  commit; one the team accepts goes in `review/data/typo-baseline.json` with its reason.
 - Four checks close a step, each exits 1 on a failure:
   `npm run rules` (the rules of one system, on the sources; every build runs it and stops on a machine),
   `npm run measure -- <page>` (each `data-figma` element against the design corrected by the system),

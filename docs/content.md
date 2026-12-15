@@ -40,6 +40,8 @@ Read before adding or changing a collection, a field, a list, or anything of the
 - The page reads the list through Sanity's reader, which gives the file's own shape: `import careFile from
   "@/data/care.json"`, `const care = await list("care", careFile)` (src/utils/cms.ts), then `care.items.map((it) => …)`
   in the page, each text shown from its item. Nothing else stands between the page and the data (Read as written).
+  The reader gives each text set by the rules of its language (src/cms/typeset.mjs, docs/sanity.md): the page never
+  sets words itself.
 - The list is a document of `src/cms/model.mjs` (`LISTS`: its `type`, `file`, `title`, `item`, `pages`, `fields`), so
   the client changes its items in Sanity: docs/sanity.md, A page's words in Sanity. A page's own words go the same way
   (`src/data/page-<name>.json`, `PAGES`, `page()`).
