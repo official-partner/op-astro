@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SITE_NAME } from "@/consts.ts";
 import type { LoaderPreset } from "@/utils/finishes.ts";
+import siteConfig from "../../../op.config.json";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -37,14 +38,21 @@ const clean = (svg: string) =>
 
 /* The ground of the logo and the curtain: the theme that carries the logo on the brand's colour. op.config.json
    "loaderTheme" names it; else `.theme-brand`; else the theme whose background is the swatch of "brandColor"; else
-   `.theme-dark`. Only a theme src/styles/base.css defines. */
+   `.theme-dark`. Only a theme src/styles/base.css defines. A custom screen stands on it too (Soma, Dec 15). Both files
+   are part of the build (imported, never read from the disk when the page is made): the staging makes its pages in the
+   Worker, where there is no disk, and its cover had no ground (Soma, Dec 15). */
+const [baseCss = ""] = Object.values(
+  import.meta.glob<string>("/src/styles/base.css", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  }),
+);
 const ground = (() => {
-  if (part !== "cover" || !["logo", "curtain"].includes(preset)) return "";
-  const css = read("src", "styles", "base.css");
-  let config: Record<string, unknown> = {};
-  try {
-    config = JSON.parse(read("op.config.json") || "{}");
-  } catch {}
+  if (part !== "cover" || !["logo", "curtain", "custom"].includes(preset))
+    return "";
+  const css = baseCss;
+  const config = siteConfig as Record<string, unknown>;
   const has = (theme: unknown) =>
     typeof theme === "string" &&
     new RegExp(`\\.theme-${theme}\\s*[,{]`).test(css);
