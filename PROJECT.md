@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-15, Sam (Soma: « le loading joue pas ici », its staging): the loading screen's ground came from base.css and
+  op.config.json read from the disk when the page is made; the staging makes its pages in the Worker, which has no
+  disk, so every staging's cover had no ground (a logo loader too). Loader.astro imports both into the build now, and
+  gives a custom screen the same ground (`loaderTheme` first). Left: the `mark` preset still reads public/favicon.svg
+  from the disk (no site uses it yet).
+
 - 2026-12-15, Simon and Sam (Simon's typography skill, first run on Soma; Sam: « oui… ça doit marcher avec du contenu
   Sanity, idéalement le moins de JS possible »): the words are set by the rules of their language as the build reads
   them, never in the visitor's browser: src/cms/typeset.mjs (English, Quebec's French by the OQLF, France's), given

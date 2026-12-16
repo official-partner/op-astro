@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { SITE_NAME } from "@/consts.ts";
 import type { LoaderPreset } from "@/utils/finishes.ts";
+import siteConfig from "../../../op.config.json";
 
 interface Props {
   /** Set to `false` to omit the component. */
@@ -37,14 +38,21 @@ const clean = (svg: string) =>
 
 /* The ground of the logo and the curtain: the theme that carries the logo on the brand's colour. op.config.json
    "loaderTheme" names it; else `.theme-brand`; else the theme whose background is the swatch of "brandColor"; else
-   `.theme-dark`. Only a theme src/styles/base.css defines. */
+   `.theme-dark`. Only a theme src/styles/base.css defines. A custom screen stands on it too (Soma, Dec 15). Both files
+   are part of the build (imported, never read from the disk when the page is made): the staging makes its pages in the
+   Worker, where there is no disk, and its cover had no ground (Soma, Dec 15). */
+const [baseCss = ""] = Object.values(
+  import.meta.glob<string>("/src/styles/base.css", {
+    eager: true,
+    query: "?raw",
+    import: "default",
+  }),
+);
 const ground = (() => {
-  if (part !== "cover" || !["logo", "curtain"].includes(preset)) return "";
-  const css = read("src", "styles", "base.css");
-  let config: Record<string, unknown> = {};
-  try {
-    config = JSON.parse(read("op.config.json") || "{}");
-  } catch {}
+  if (part !== "cover" || !["logo", "curtain", "custom"].includes(preset))
+    return "";
+  const css = baseCss;
+  const config = siteConfig as Record<string, unknown>;
   const has = (theme: unknown) =>
     typeof theme === "string" &&
     new RegExp(`\\.theme-${theme}\\s*[,{]`).test(css);
@@ -117,6 +125,13 @@ const logo = (() => {
     return `<${tag}${withClass} style="--i: ${i};${style ? ` ${style[1]}` : ""}"${end ? " /" : ""}>`;
   });
   return { svg, parts: shapes.length };
+})();
+
+/* How long the screen stays at least: the system's --loader-min when it has one (a custom screen that needs its
+   time: Soma's five monograms pass once, Dec 15), else 600 ms; read from base.css at the build */
+const least = (() => {
+  const m = /--loader-min:\s*([\d.]+)(ms|s)\b/.exec(baseCss);
+  return m ? Math.round(parseFloat(m[1]) * (m[2] === "s" ? 1000 : 1)) : 600;
 })();
 
 /* The mark preset: the site's mark (src/assets/logo/mark.svg), else its favicon (scripts/favicon.mjs) */
@@ -317,7 +332,7 @@ const SCRIPT = String.raw`
      and the first image in view is decoded (and, for the logo, its reveal has ended and held HOLD),
      then leaves. The counter counts toward 90 while it waits, then to 100 once the page is ready, and
      leaves at 100. */
-  const MIN = 600;
+  const MIN = __MIN__;
   const MAX = 2500;
   const HOLD = 150;
   const PRESET = "__PRESET__";
@@ -437,7 +452,9 @@ const compact = (code: string) =>
       <style is:inline set:html={compact(CSS)} />
       <script
         is:inline
-        set:html={compact(SCRIPT).replace("__PRESET__", preset)}
+        set:html={compact(SCRIPT)
+          .replace("__PRESET__", preset)
+          .replace("__MIN__", String(least))}
       />
     </Fragment>
   )
