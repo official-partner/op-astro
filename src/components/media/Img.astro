@@ -14,8 +14,9 @@ type Base = Omit<
 > & {
   /** Set to `false` to omit the component. */
   render?: boolean;
-  /** Image source. Imports are optimized; `public/` files are served as-is. */
-  src: ImageMetadata | string;
+  /** Image source. Imports are optimized; `public/` files are served as-is. A remote picture with its size
+   *  (`{ src, width, height }`: Sanity's, docs/sanity.md) is optimized at the build like an import. */
+  src: ImageMetadata | string | { src: string; width?: number; height?: number };
   /** Alt text. Omit for decorative images. */
   alt?: string;
   /** Image width. The other dimension is inferred.
@@ -62,11 +63,11 @@ type AllProps = Base & {
 
 const {
   render = true,
-  src,
+  src: given,
   alt: altProp,
   variant = "full-width",
-  width,
-  height,
+  width: widthProp,
+  height: heightProp,
   sizes,
   quality = "high",
   transparent = false,
@@ -77,6 +78,12 @@ const {
 } = Astro.props as AllProps;
 
 const alt = altProp ?? "";
+
+// a remote picture given with its size (Sanity's, docs/sanity.md): its address, and its size unless one is asked
+const remotePicture = given && typeof given === "object" && !("format" in given) ? given : undefined;
+const src: ImageMetadata | string = remotePicture ? remotePicture.src : (given as ImageMetadata | string);
+const width = widthProp ?? remotePicture?.width;
+const height = heightProp ?? remotePicture?.height;
 
 if (import.meta.env.DEV && !src) {
   console.warn("[lumos] <Img> rendered without a `src`; nothing was output.");
@@ -124,7 +131,8 @@ if (
 }
 
 const variantSpecified = (Astro.props as AllProps).variant !== undefined;
-const unoptimizedRemote = isFetchable && !variantSpecified;
+// a remote picture given with its size (Sanity's) is optimised like an import, whatever the variant
+const unoptimizedRemote = isFetchable && !variantSpecified && !remotePicture;
 
 if (import.meta.env.DEV && isFetchable && variantSpecified && !remoteAllowed) {
   console.warn(
@@ -188,7 +196,10 @@ const srcset =
             layout: variant,
             ...(cropsToRatio
               ? { widths: withinLimit([width, width * 2]) }
-              : {}),
+              : remotePicture && widthLimit !== undefined
+                ? // never wider than the picture itself, as an import's widths stop at its own width
+                  { widths: withinLimit(BREAKPOINTS) }
+                : {}),
           };
 
 const classes = [
