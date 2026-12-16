@@ -81,8 +81,13 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   of the model is read once per build, published only, and turned back into the files' shape.
 - A picture from Sanity is `{ src, width, height }`, cropped as the client cropped it (the frame stays centred: a new
   focus is a new crop, never a focal point in code). `<Img>` takes it as it takes an import, and Astro downloads and
-  optimises it at the build (`image.domains: ["cdn.sanity.io"]`): visitors are served by Cloudflare. A page's share
-  image is asked of Sanity's CDN at 1200 wide.
+  optimises it at the build (`image.domains: ["cdn.sanity.io"]`): visitors are served by Cloudflare. The static build
+  fetches it as lossless PNG (cms.ts, `FETCHED`): asked as it is, the CDN compresses it again and Astro's compression
+  comes on top (Muze, Dec 16: 42 dB where one compression gives 46). The staging hands the CDN's picture through
+  as it is, so it asks for WebP (a pose: 75 kB, 742 kB as the PNG the CDN gives a fetch that does not ask). Img
+  optimises a sized Sanity picture whether it is given whole or spread (`<Img {...img(pic)} />`), never offering it
+  wider than itself. Resized on one side, `img(picture, { height })`: the other side follows its proportions. A page's
+  share image is asked of Sanity's CDN at 1200 wide, as a JPEG; an item's, `sharePicture` (src/utils/content.ts).
 - Each text field comes set by the rules of its language (src/cms/typeset.mjs, Dec 15: OP's skill op-typo): what the
   client stored stays as they typed it, the page shows it with its no-break spaces, curly quotes and punctuation, at
   the build or on the staging's server, never in the visitor's browser. The files' words go through the same, so a

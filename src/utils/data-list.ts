@@ -60,5 +60,10 @@ export const pictureSource = z.union([
 export async function shareImage(source: Source, file: string): Promise<{ src: string }> {
   const pic = picture(source, file);
   if ("format" in pic) return { src: (await getImage({ src: pic, width: 1200, format: "jpg" })).src };
-  return { src: `${pic.src}${pic.src.includes("?") ? "&" : "?"}w=1200&fm=jpg` };
+  /* the address as it is, but the format the build fetches with (cms.ts, FETCHED): a share image is a JPEG */
+  const url = new URL(pic.src);
+  url.searchParams.delete("fm");
+  url.searchParams.set("w", "1200");
+  url.searchParams.set("fm", "jpg");
+  return { src: url.toString() };
 }

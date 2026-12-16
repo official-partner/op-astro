@@ -2,6 +2,23 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (« oui, update le starter », after Muze's first build from Sanity): **Sanity's pictures as good as
+  the files'**. Found by `npm run compare` between Muze built from its files and from its Sanity project:
+  - Sanity's CDN compresses a picture again when asked as it is (a JPEG to a fetch that does not ask for WebP), then
+    Astro compresses it: 42 dB against the original where one compression gives 46. The static build asks for the
+    lossless PNG (cms.ts, `FETCHED`): Muze's full-size pictures came out byte for byte the same as from its files. The
+    staging, which hands the CDN's picture through as it is, asks for WebP (742 kB to 75 kB for a pose);
+  - `img(picture, { height })`: a Sanity picture resized on one side keeps its proportions (Muze's poses were
+    stretched, 438 wide where 321 is right);
+  - Img optimises a sized Sanity picture also when it is spread (`<Img {...img(pic)} />`, the way docs/content.md
+    writes it): #26 did it only for the object form, so the spread form without a variant handed the browser the CDN's
+    address (now the PNG) and, with a variant, offered widths wider than the picture;
+  - `sharePicture`: an item's share image a JPEG 1200 wide at most, from the files or from Sanity (Muze's creator
+    pages passed the picture's own address: a WebP, or from Sanity the PNG); a page's (`shareImage`) no longer
+    carries two `fm`.
+  Checked here: the starter's own build before and after (no Sanity project, so the pictures are the files'); the
+  Sanity path on Muze (PROJECT.md there, Dec 16). Left: B.Cycle and Soma take it at their next starter update.
+
 - 2026-12-15, Sam (Soma: « le loading joue pas ici », its staging): the loading screen's ground came from base.css and
   op.config.json read from the disk when the page is made; the staging makes its pages in the Worker, which has no
   disk, so every staging's cover had no ground (a logo loader too). Loader.astro imports both into the build now, and

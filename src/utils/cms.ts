@@ -161,17 +161,25 @@ function currentPublished(): Promise<Snapshot> {
 
 type SanityImage = { asset?: { _ref?: string }; crop?: { top: number; bottom: number; left: number; right: number }; _sanityAsset?: string };
 
+/* What the static build asks Sanity's CDN for. Unasked, the CDN compresses the picture again (a JPEG to a fetch that
+   does not say it takes WebP), then Astro compresses that: on Muze's portraits 42 dB against the original where one
+   compression gives 46 (Dec 16). Lossless PNG is the picture's own pixels, so Astro compresses once, as from a file:
+   about 1 to 3 MB a picture, at the build only. The staging hands the CDN's picture through as it is (passthrough,
+   which says nothing of WebP): asked for WebP, a pose is 75 kB where it came as a 742 kB PNG. */
+const FETCHED = __OP_LIVE__ ? ["fm=webp"] : ["fm=png"];
+
 /** A Sanity picture as the site reads it: { src, width, height }, cropped as the client cropped it in the Studio. */
 function remote(value: SanityImage, assets: Map<string, Asset>): RemotePicture | undefined {
   const asset = value.asset?._ref ? assets.get(value.asset._ref) : undefined;
   if (!asset) return undefined;
+  const address = (params: string[]) => (params.length ? `${asset.url}?${params.join("&")}` : asset.url);
   const c = value.crop;
-  if (!c || c.top + c.bottom + c.left + c.right === 0) return { src: asset.url, width: asset.w, height: asset.h };
+  if (!c || c.top + c.bottom + c.left + c.right === 0) return { src: address(FETCHED), width: asset.w, height: asset.h };
   const x = Math.round(c.left * asset.w);
   const y = Math.round(c.top * asset.h);
   const w = Math.round(asset.w * (1 - c.left - c.right));
   const h = Math.round(asset.h * (1 - c.top - c.bottom));
-  return { src: `${asset.url}?rect=${x},${y},${w},${h}`, width: w, height: h };
+  return { src: address([`rect=${x},${y},${w},${h}`, ...FETCHED]), width: w, height: h };
 }
 
 /** A picture of the seed back to its path from `base` (a list's: from src/assets/; an item's: from its file). */

@@ -1,6 +1,6 @@
 import { SITE_LOCALE, SITE_LOCALES } from "../consts.ts";
 import { getCollection, type CollectionEntry, type CollectionKey } from "astro:content";
-import { imageConfig } from "astro:assets";
+import { getImage, imageConfig } from "astro:assets";
 import { isRemoteAllowed } from "astro/assets/utils";
 import { collectionItems, typesetItem } from "./cms";
 import { COLLECTIONS } from "../cms/model.mjs";
@@ -33,14 +33,36 @@ declare const __OP_STAGING__: boolean;
 /** True where a draft shows: the staging, and `npm run dev`. False in the live site's build. */
 export const STAGING: boolean = __OP_STAGING__ || import.meta.env.DEV;
 
-/** <Img>'s src, width and height for a picture: `<Img {...img(data.photo)} alt="…" />`. */
-export function img(picture: Picture): {
+/** <Img>'s src, width and height for a picture: `<Img {...img(data.photo)} alt="…" />`. With a size
+    (`getImage(img(pose, { height: 1100 }))`), the side not given follows the picture's own proportions: a picture from
+    Sanity carries its whole width and height, so one side changed alone would stretch it (Muze, Dec 16). */
+export function img(
+  picture: Picture,
+  size: { width?: number; height?: number } = {},
+): {
   src: ImageMetadata | string;
   width?: number;
   height?: number;
 } {
-  if ("format" in picture) return { src: picture };
-  return { src: picture.src, width: picture.width, height: picture.height };
+  if ("format" in picture) return { src: picture, ...size };
+  const { width, height } = picture;
+  if (size.height && !size.width && width && height)
+    return { src: picture.src, width: Math.round((size.height * width) / height), height: size.height };
+  if (size.width && !size.height && width && height)
+    return { src: picture.src, width: size.width, height: Math.round((size.width * height) / width) };
+  return { src: picture.src, width, height, ...size };
+}
+
+/** An item's share image from one of its pictures: a JPEG 1200 wide at most, made at the build from a committed
+    picture, or asked of Sanity's CDN at that size (never the PNG the build fetches to optimise: cms.ts, FETCHED). */
+export async function sharePicture(picture: Picture | undefined): Promise<string | undefined> {
+  if (!picture) return undefined;
+  if ("format" in picture) return (await getImage({ src: picture, width: Math.min(1200, picture.width), format: "jpg" })).src;
+  const url = new URL(picture.src);
+  url.searchParams.delete("fm");
+  url.searchParams.set("w", String(Math.min(1200, picture.width ?? 1200)));
+  url.searchParams.set("fm", "jpg");
+  return url.toString();
 }
 
 const committed = import.meta.glob<ImageMetadata>(

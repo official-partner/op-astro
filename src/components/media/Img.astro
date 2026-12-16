@@ -131,8 +131,11 @@ if (
 }
 
 const variantSpecified = (Astro.props as AllProps).variant !== undefined;
-// a remote picture given with its size (Sanity's) is optimised like an import, whatever the variant
-const unoptimizedRemote = isFetchable && !variantSpecified && !remotePicture;
+// a remote picture given with its size (Sanity's, as an object or spread by img(): `<Img {...img(pic)} />`) from a host
+// the site may optimise is optimised like an import, whatever the variant: never its address handed to the browser,
+// which in a static build is the lossless PNG it was fetched as (src/utils/cms.ts, FETCHED; Muze, Dec 16)
+const sizedRemote = !!remotePicture || (isFetchable && remoteAllowed && hasBothDimensions);
+const unoptimizedRemote = isFetchable && !variantSpecified && !sizedRemote;
 
 if (import.meta.env.DEV && isFetchable && variantSpecified && !remoteAllowed) {
   console.warn(
@@ -196,7 +199,7 @@ const srcset =
             layout: variant,
             ...(cropsToRatio
               ? { widths: withinLimit([width, width * 2]) }
-              : remotePicture && widthLimit !== undefined
+              : sizedRemote && widthLimit !== undefined
                 ? // never wider than the picture itself, as an import's widths stop at its own width
                   { widths: withinLimit(BREAKPOINTS) }
                 : {}),
