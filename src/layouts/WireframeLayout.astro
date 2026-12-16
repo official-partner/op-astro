@@ -65,6 +65,18 @@ const { title, bar = "site", footer = true, kind = "page", id, option, template,
     -->
     <script is:inline>
       (() => {
+        // inside OP System's frame the app fades the stage itself between two pages: the wireframes' own page fade
+        // would run under it and show the page left once more before the new one (Sam, Dec 16: « un double fade »).
+        // Framed, no page fade of our own: the page that leaves gives none, the page that comes takes none
+        if (window.top !== window.self) {
+          const none = (e) => {
+            try {
+              e.viewTransition?.skipTransition();
+            } catch {}
+          };
+          addEventListener("pageswap", none);
+          addEventListener("pagereveal", none);
+        }
         const at = (u) => `wf-at:${u}`;
         const keep = () => {
           try {

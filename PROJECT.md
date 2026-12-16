@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (a screen recording of a page change in OP System: « un double fade lagué… la page réapparaît »; « le
+  kit, je l'enlèverai complètement de la liste des pages… appliquer ça au starter aussi »): inside OP System's frame the
+  wireframes give no page fade of their own, the app fades the stage itself (the layout's head script skips the
+  transition on `pageswap` and `pagereveal` when framed; opened on their own, the fade stays). The kit (/wf/kit) is
+  out of the pages OP System lists: the team's reference, reached by its address (site.json `wireframes.kit`).
+
 - 2026-12-16, Sam (after Moja's wireframes: « ces genres de changements-là, tu peux les mettre dans le starter pour être
   sûr qu'on les construit comme ça pour les prochains »): the wireframe kit, 1.2.0 (docs/wireframes.md).
   - A form's confirmation lives in its form (`sent`), shown in the form's place when its button is pressed

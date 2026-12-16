@@ -61,6 +61,8 @@ const rank = (p) => {
   return i >= 0 ? i : p.wireframe.kind === "kit" ? 1e4 : 1e3;
 };
 const wfPages = manifest.pages.filter((p) => p.wireframe).sort((a, b) => rank(a) - rank(b));
+// the kit is not one of the pages OP System lists: its address is the map's own (`wireframes.kit`)
+if (manifest.wireframes?.kit) wfPages.push({ path: manifest.wireframes.kit, wireframe: { kind: "kit", id: "kit" } });
 const urlOf = (p) => `/${p.path.replace(/\/?$/, "/")}`;
 const order = [...wfPages.filter((p) => p.wireframe.kind !== "kit"), ...wfPages.filter((p) => p.wireframe.kind === "kit")];
 // the first page that has what a scenario needs

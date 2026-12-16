@@ -229,6 +229,10 @@ wireframe, in the same collection the site will read, and carry their own `pendi
 
 One movement, the fade; the care goes to the paths. The browser's own scroll, no Lenis.
 
+- Inside OP System's frame the app fades the stage between two pages, so the wireframes give no page fade of their
+  own there (the layout's head script skips the transition on `pageswap` and `pagereveal` when the page is framed;
+  Sam, Dec 16: the two fades ran one under the other and the page left showed again). The fade below is the staging's,
+  opened on its own.
 - A change of page: the browser's cross-document transitions (`@view-transition { navigation: auto; }` in
   wireframe.css). No router: each page is a real page, back brings back its scroll by itself, a new page opens at its
   top. The page fades out, then the next fades in (`--wf-page-out` on `--wf-ease-in`, then `--wf-page-in`; Dec 1, Sam:
@@ -297,7 +301,9 @@ Each /wf/ page is in `pages`, its `group` « Wireframes », with no `seo`, and a
                  "source": "src/data/wf/work-item.json", "pending": { "proposed": 3, "decide": 0, "write": 1 } } }
 ```
 
-- `kind`: `page` (a page of the map), `item` (a template's item), `kit` (/wf/kit, the team's).
+- `kind`: `page` (a page of the map), `item` (a template's item). The kit (/wf/kit) is not in `pages`: it is the
+  team's reference, never a page of the project (Sam, Dec 16), so OP System lists it nowhere; it opens by its address,
+  kept in `wireframes.kit`.
 - `id`: the data file's id (the template's, for an item); `option`: the page it is an option of; `folder`: its folder
   of the list (the map's page `folder`); `template`,
   `collection`, `item`: a template's item; `source`: the file its sections are written in.

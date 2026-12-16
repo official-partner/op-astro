@@ -286,6 +286,7 @@ export default function opSystem(site) {
 
         // the pages, as they were built
         const pages = [];
+        let wfKit = "";   // the wireframe kit's address, kept out of the pages (below)
         // each collection whose items have pages: its template's name for the team (`templates` in site.json)
         const templates = {};
         const sheets = new Set();
@@ -364,7 +365,10 @@ export default function opSystem(site) {
               const v = attr(htmlTag, name);
               if (v) wf[key] = v;
             }
-            if (wfKind !== "kit") wf.pending = { proposed: count("proposed"), decide: count("decide"), write: count("write") };
+            // the kit (/wf/kit) is the team's reference, never a page of the project (Sam, Dec 16: « on dirait que c'est une
+            // page qui fait partie du projet »): out of the pages OP System lists, its address kept in `wireframes.kit`
+            if (wfKind === "kit") { wfKit = route; continue; }
+            wf.pending = { proposed: count("proposed"), decide: count("decide"), write: count("write") };
             pages.push({ id, title: own || id, path: route, group: t.wireframes, wireframe: wf });
             continue;
           }
@@ -746,6 +750,7 @@ export default function opSystem(site) {
             templates: (wfMap.templates || []).map((tp) => ({ id: tp.id, collection: tp.collection, path: `wf/${tp.path}`, title: tp.title,
               items: pages.filter((pg) => pg.wireframe?.template === tp.id).map((pg) => pg.wireframe.item) })),
             shared: { pending: shared },
+            ...(wfKit ? { kit: wfKit } : {}),
           };
         }
         if (dataLists.length) manifest.dataLists = dataLists;
