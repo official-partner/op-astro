@@ -5,7 +5,11 @@
    - Close (data-wf-back): back to the last page, at the place it was left (WireframeLayout's head script), else the home;
    - the filters: keep what carries the chosen group, the address keeps it (?group=), read again at load;
    - the video view: filled from the card that plays it;
-   - a copy of a fact; a form that sends nothing; a choice picked from the address (?service=events);
+   - a copy of a fact; a choice picked from the address (?service=events);
+   - a form: it sends nothing; its confirmation shows in its own place (?sent=<its name> shows it at load), or its
+     button leads to its `to`;
+   - the toast (WfToast): a link that leaves the site is never followed, a button or a form with nothing behind it
+     does nothing, and one line at the foot of the screen says so;
    - Media (OP System's island sets data-op-media on the page; ?media=1 and ?media=0 outside it): each picture's place
      shows its real picture or its film's poster (WfVisual, src/data/wf-media.json), one with none says « Missing ». */
 import { onPage } from "@/utils/page";
@@ -147,9 +151,60 @@ onPage((signal) => {
   const on = (type: string, handler: (e: Event) => void) =>
     document.addEventListener(type, handler, { signal });
 
+  // the toast: one line at the foot of the screen, over the menu and the video view too (shown again, it comes back
+  // on top of the top layer), gone by itself after --wf-toast
+  const toast = document.getElementById("wf-toast");
+  let toastTimer = 0;
+  const say = (kind: "outside" | "nothing", host = "") => {
+    if (!toast) return;
+    toast.textContent = (
+      toast.dataset[kind === "outside" ? "wfOutside" : "wfNothing"] ?? ""
+    ).replace("{host}", host);
+    try {
+      if (toast.matches(":popover-open")) toast.hidePopover();
+      toast.showPopover();
+    } catch {
+      return;
+    }
+    clearTimeout(toastTimer);
+    // the browser gives a time back in seconds or in milliseconds
+    const time = getComputedStyle(toast).getPropertyValue("--wf-toast").trim();
+    const stay = (parseFloat(time) || 0) * (time.endsWith("ms") ? 1 : 1000);
+    toastTimer = window.setTimeout(() => {
+      try {
+        toast.hidePopover();
+      } catch {}
+    }, stay);
+  };
+  signal.addEventListener("abort", () => clearTimeout(toastTimer));
+  // a form's confirmation, in the form's own place
+  const showSent = (form: HTMLFormElement) => {
+    const sent = form.querySelector<HTMLElement>("[data-wf-sent]");
+    if (!sent) return false;
+    form.classList.add("is-sent");
+    sent.hidden = false;
+    return true;
+  };
+
   on("click", (e) => {
     const at = e.target instanceof Element ? e.target : null;
     if (!at) return;
+
+    // a link that leaves the site (Order Now, a social network) is never followed: the toast says where it goes.
+    // While OP System's Edit or Comment picks on the page, the press is theirs
+    const out = at.closest<HTMLAnchorElement>("a[href]");
+    if (
+      out &&
+      /^https?:$/.test(out.protocol) &&
+      out.origin !== location.origin
+    ) {
+      e.preventDefault();
+      if (!document.documentElement.hasAttribute("data-op-pick"))
+        say("outside", out.hostname.replace(/^www\./, ""));
+      return;
+    }
+    // a button with nothing behind it yet
+    if (at.closest("[data-wf-nothing]")) return say("nothing");
 
     // the menu
     if (at.closest("[data-wf-menu-open]")) return menu?.showModal();
@@ -293,11 +348,27 @@ onPage((signal) => {
   signal.addEventListener("abort", () => watch.disconnect());
   drawMedia();
 
-  // a form shows what is asked and sends nothing
+  // a form shows what is asked and sends nothing: its confirmation takes its place (Sam, Dec 16), or its button leads
+  // to its `to` (the cart's drawer), or the toast says nothing happens
   on("submit", (e) => {
-    if ((e.target as Element | null)?.closest("[data-wf-form]"))
-      e.preventDefault();
+    const form = (e.target as Element | null)?.closest<HTMLFormElement>(
+      "[data-wf-form]",
+    );
+    if (!form) return;
+    e.preventDefault();
+    if (form.querySelector("[data-wf-sent]")) return fade(() => showSent(form));
+    const to = form.dataset.wfTo;
+    if (to) location.assign(rooted(to));
+    else say("nothing");
   });
+  // ?sent=<a form's name>: its confirmation at once (to show it, to comment on it)
+  const sentAt = params.get("sent");
+  if (sentAt)
+    document
+      .querySelectorAll<HTMLFormElement>("[data-wf-form]")
+      .forEach((form) => {
+        if (form.dataset.wfForm === sentAt) showSent(form);
+      });
 
   // the filters: what carries the group stays, under the filters
   const show = (group: string) => {

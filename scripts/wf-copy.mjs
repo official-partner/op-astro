@@ -75,7 +75,8 @@ for (const p of pages()) {
   look(p.file, texts(p.data.items, "items"));
   if (p.kind === "template") for (const it of items(p.collection)) if (it.data.visible !== false) look(it.file, texts(it.data, ""));
 }
-look("src/data/wf/site.json", texts({ nav: m.nav, menu: m.menu, footer: m.footer, logo: m.logo }, ""));
+look("src/data/wf/site.json", texts({ nav: m.nav, banner: m.banner, menu: m.menu, footer: m.footer, logo: m.logo,
+  buttons: [...(m.pages ?? []), ...(m.templates ?? [])].map((p) => p.button).filter(Boolean) }, ""));
 
 if (!sources.length) console.log("No copy in review/copy/ yet: every final text must be an interface word.");
 if (lost.length) {

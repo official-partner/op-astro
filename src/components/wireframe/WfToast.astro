@@ -1,0 +1,43 @@
+---
+/**
+ * The toast: one short line at the foot of the screen, written once in the layout, that says why a press did nothing
+ * (Sam, Dec 16). A link that leaves the site (Order Now, a social network) is never followed from a wireframe: the
+ * toast names where it goes. A button or a form with nothing behind it yet says so. It shows over the menu and the
+ * video view (a popover, in the top layer), fades as they do and goes by itself (--wf-toast).
+ */
+import { words } from "@/wireframe/data";
+---
+
+<div id="wf-toast" class="wf-toast wf-text-small" popover="manual" role="status" data-wf-outside={words.outside} data-wf-nothing={words.nothing}></div>
+
+<style is:global>
+  @layer wf-parts {
+    .wf-toast {
+      position: fixed;
+      inset: auto 0 var(--wf-space-6);
+      width: fit-content;
+      max-width: calc(100% - 2 * var(--wf-margin));
+      margin: 0 auto;
+      padding: var(--wf-space-2) var(--wf-space-4);
+      border: 0;
+      border-radius: var(--wf-radius-box);
+      background: var(--wf-ink);
+      color: var(--wf-ground);
+      text-align: center;
+      text-wrap: balance;
+      opacity: 0;
+      transition:
+        opacity var(--wf-fade) var(--wf-ease),
+        overlay var(--wf-fade) allow-discrete,
+        display var(--wf-fade) allow-discrete;
+    }
+    .wf-toast:popover-open {
+      opacity: 1;
+    }
+    @starting-style {
+      .wf-toast:popover-open {
+        opacity: 0;
+      }
+    }
+  }
+</style>

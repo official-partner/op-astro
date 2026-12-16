@@ -28,7 +28,7 @@ for (const p of pages()) {
     }
   }
 }
-add("The menu and the foot", "src/data/wf/site.json", texts({ menu: m.menu, footer: m.footer, nav: m.nav }, ""));
+add("The banner, the menu and the foot", "src/data/wf/site.json", texts({ banner: m.banner, menu: m.menu, footer: m.footer, nav: m.nav }, ""));
 
 if (process.argv.includes("--json")) {
   console.log(JSON.stringify(report, null, 1));

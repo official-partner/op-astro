@@ -12,6 +12,9 @@
 //   close     a page with Close (Contact) goes back to the exact place you came from
 //   filter    a filter keeps only its group, the address says ?group=, a reload keeps it
 //   video     a film opens the video view; Escape closes it at the same place
+//   sent      a form's button shows its confirmation in the form's place, on the same page
+//   outside   a link that leaves the site is not followed: the toast names where it goes
+//   nothing   a button with nothing behind it says so in the toast
 //   calm      with less motion asked: no fade (--wf-fade 0ms), no smooth scroll
 import { DIST, buildIfStale, serve, launch, stat, fail } from "./lib/site.mjs";
 import { map } from "./lib/wf.mjs";
@@ -239,6 +242,56 @@ try {
       await page.waitForTimeout(FADE);
       const closed = await page.evaluate(() => !document.getElementById("wf-player")?.open);
       check("video", open.open && !!open.title && closed && near(await y(page), at), `${url}: opened with « ${open.title} », closed ${closed}, at ${await y(page)} px (was ${at})`);
+    }
+    await context.close();
+  }
+
+  // sent: a form's confirmation takes the form's place, on the same page
+  {
+    const { context, page } = await fresh();
+    const url = await findPage(page, "main [data-wf-form]:has([data-wf-sent])");
+    if (!url) check("sent", true, "no form with a confirmation (nothing to play)");
+    else {
+      await go(page, url);
+      const form = page.locator("main [data-wf-form]:has([data-wf-sent])").first();
+      await form.scrollIntoViewIfNeeded();
+      const was = page.url();
+      await form.locator("button[type=submit]").click();
+      await page.waitForTimeout(FADE);
+      const r = await form.evaluate((f) => ({
+        sent: f.classList.contains("is-sent"),
+        shown: !!f.querySelector("[data-wf-sent]")?.offsetParent,
+        fields: !!f.querySelector(".wf-form-fields")?.offsetParent,
+      }));
+      check("sent", r.sent && r.shown && !r.fields && page.url() === was, `${url}: confirmation shown ${r.shown}, fields gone ${!r.fields}, same page ${page.url() === was}`);
+    }
+    await context.close();
+  }
+
+  // toast: a link that leaves the site is not followed and says where it goes; a button with nothing behind it says so
+  {
+    const { context, page } = await fresh();
+    const said = () => page.evaluate(() => { const t = document.getElementById("wf-toast"); return t && t.matches(":popover-open") ? t.textContent : ""; });
+    const out = await findPage(page, "main a[href^='http']:not([href*='localhost']):not([href*='127.0.0.1'])");
+    if (!out) check("outside", true, "no link that leaves the site (nothing to play)");
+    else {
+      await go(page, out);
+      const link = page.locator("main a[href^='http']:not([href*='localhost']):not([href*='127.0.0.1'])").first();
+      const host = await link.evaluate((a) => a.hostname.replace(/^www\./, ""));
+      const was = page.url();
+      await link.click();
+      await page.waitForTimeout(FADE);
+      const text = await said();
+      check("outside", page.url() === was && text.includes(host), `${out}: stayed ${page.url() === was}, toast « ${text} »`);
+    }
+    const none = await findPage(page, "main [data-wf-nothing]");
+    if (!none) check("nothing", true, "no button with nothing behind it (nothing to play)");
+    else {
+      await go(page, none);
+      await page.locator("main [data-wf-nothing]").first().click();
+      await page.waitForTimeout(FADE);
+      const text = await said();
+      check("nothing", !!text, `${none}: toast « ${text} »`);
     }
     await context.close();
   }

@@ -1,26 +1,39 @@
 ---
 /**
  * A form, as the site will ask it: its fields (a choice among a few, a text, an email, a date, a longer text) and its
- * button. It sends nothing yet: a wireframe shows what is asked. A choice's option is picked from the address
- * (`?<field id>=<option id>`: a service's button arrives with that service chosen).
+ * button. It sends nothing: a wireframe shows what is asked. With `sent`, its button shows the confirmation in the
+ * form's own place (Sam, Dec 16: never a page or a popup of its own); `?sent=<name>` in the address shows it at once.
+ * With `to`, its button leads elsewhere (Add to cart: the cart's drawer). With neither, the toast says nothing
+ * happens. A choice's option is picked from the address (`?<field id>=<option id>`: a service's button arrives with
+ * that service chosen).
  */
-import type { Field } from "@/wireframe/schema";
+import type { Field, Sent } from "@/wireframe/schema";
 import WfText from "./WfText.astro";
-import { stateOf } from "@/wireframe/fill";
+import WfButton from "./WfButton.astro";
+import { href, stateOf } from "@/wireframe/fill";
+import { facts } from "@/wireframe/data";
 
 interface Props {
   fields: Field[];
   submit: string;
+  /** the form's name in the address (`?sent=<name>`): its section's id */
+  name?: string;
+  /** what shows in the form's place once it is sent */
+  sent?: Sent;
+  /** the confirmation's lines in the small style (the foot's signup) */
+  small?: boolean;
+  /** where the button leads instead (the cart's drawer) */
+  to?: string;
   /** where Edit writes the fields' list */
   source?: string;
   [attribute: string]: unknown;
 }
 
-const { fields, submit, source, class: className, ...rest } = Astro.props;
+const { fields, submit, name, sent, small, to, source, class: className, ...rest } = Astro.props;
 const types = { text: "text", email: "email", phone: "tel", date: "text" } as const;
 ---
 
-<form class:list={["wf-form", className]} data-wf-form {...rest}>
+<form class:list={["wf-form", className]} data-wf-form={name ?? ""} data-wf-to={href(to, facts)} {...rest}>
   <div class="wf-form-fields" data-op-list={source ? "fields" : undefined} data-op-source={source}>
     {
       fields.map((f) =>
@@ -52,6 +65,23 @@ const types = { text: "text", email: "email", phone: "tel", date: "text" } as co
   <div class="wf-acts">
     <button type="submit" class="wf-button wf-text-strong">{submit}</button>
   </div>
+  {
+    sent && (
+      <div class="wf-form-sent wf-stack" data-wf-sent role="status" hidden>
+        <WfText as="p" class="wf-text-strong" text={sent.title} state={stateOf(sent, "title")} />
+        {(sent.text ?? []).map((t, i) => (
+          <WfText as="p" class={small ? "wf-text-small" : "wf-text-body"} text={t} state={stateOf(sent, `text.${i}`)} />
+        ))}
+        {sent.buttons?.length ? (
+          <div class="wf-acts">
+            {sent.buttons.map((b) => (
+              <WfButton button={b} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    )
+  }
 </form>
 
 <style is:global>
@@ -93,6 +123,16 @@ const types = { text: "text", email: "email", phone: "tel", date: "text" } as co
     }
     .wf-field .wf-tag {
       cursor: pointer;
+    }
+    /* sent: the confirmation alone, in the form's own place */
+    .wf-form.is-sent > :not(.wf-form-sent) {
+      display: none;
+    }
+    .wf-form-sent {
+      align-items: flex-start;
+    }
+    .wf-form-sent > .wf-acts {
+      margin-top: var(--wf-space-2);
     }
     @media (width >= 48rem) {
       .wf-form-fields {

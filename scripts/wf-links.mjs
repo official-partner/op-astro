@@ -34,6 +34,8 @@ let links = 0;
 for (const [route, html] of pages) {
   const hrefs = [
     ...[...html.matchAll(/<a\b[^>]*\shref="([^"]*)"/g)].map((x) => x[1]),
+    // where a form's button leads once it is sent (its confirmation)
+    ...[...html.matchAll(/data-wf-to="([^"]*)"/g)].map((x) => x[1]),
     ...[...html.matchAll(/data-wf-play="([^"]*)"/g)].map((x) => {
       try {
         return JSON.parse(x[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&")).byTo ?? null;

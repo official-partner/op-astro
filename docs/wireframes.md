@@ -38,7 +38,7 @@ kit's values, boards K to R of OP · Canevas, Nov 30). Each size has two ends, a
   line,weight}`; `--wf-space-1` to `-9`; `--wf-section-space`, `--wf-head-gap`, `--wf-row-gap`, `--wf-control` (36 on
   a phone, 30 on a computer), `--wf-tile`, `--wf-tag`, `--wf-visual-full`, `--wf-line-width`, `--wf-mark-width`,
   `--wf-mark-offset`; `--wf-radius-box`, `-round`, `-tiny`; `--wf-fade` (250 ms, inside a page), `--wf-page-out`,
-  `--wf-page-in`, `--wf-back-out`, `--wf-back-in`, `--wf-ease`, `--wf-ease-in`; `--wf-layer-nav`, `--wf-layer-dialog`;
+  `--wf-page-in`, `--wf-back-out`, `--wf-back-in`, `--wf-toast` (how long the toast stays), `--wf-ease`, `--wf-ease-in`; `--wf-layer-nav`, `--wf-layer-dialog`;
   `--wf-nav-height`.
 - The grid (Dec 1, Sam: « tout aligné avec la grille »): the site's own, read from system/site.json (`layout`:
   columns, margin and gutter, on the site's `scale`), so a wireframe sits on the columns OP System's Grille draws.
@@ -62,13 +62,15 @@ kit's values, boards K to R of OP · Canevas, Nov 30). Each size has two ends, a
 
 | Part | Class | Given |
 | --- | --- | --- |
+| `WfBanner` | `.wf-banner` | the map's `banner`, over the bar on every page with the site's bar: a line and a link (a promotion turned on and off) |
 | `WfNav` | `.wf-nav`, `.is-sticky` | the bar: logo, the map's `nav.button`, Menu; or Logo and Close (`bar: "close"`) |
 | `WfMenu` | `#wf-menu` | the map's `menu`: groups of links at the title's size, a line of contact |
-| `WfFooter` | `.wf-footer` | the map's `footer` |
+| `WfFooter` | `.wf-footer`, `.wf-footer-signup` | the map's `footer`; its `signup` (a newsletter) on top, `#newsletter` |
 | `WfDialog` | `.wf-dialog` | a full-screen `<dialog>` (the menu, the video view) |
 | `WfPlayer` | `#wf-player` | the video view: filled from the card that plays it |
+| `WfToast` | `#wf-toast`, `.wf-toast` | one line at the foot of the screen, written once in the layout: why a press did nothing (a link that leaves the site, a button or a form with nothing behind it; Sam, Dec 16) |
 | `WfSection` | `.wf-section`, `-head`, `-body` | a section's head (label, title, texts, buttons, filters) and its content |
-| `WfButton` | `.wf-button`, `.is-line` | a button: to a page, a section, a fact, back; or a copy |
+| `WfButton` | `.wf-button`, `.is-line` | a button: to a page, a section, a fact, back; or a copy; with nothing behind it, a press says so (the toast) |
 | `WfLink` | `.wf-link` | a link in words |
 | `WfVisual` | `.wf-visual`, `.is-tall`, `.is-square`, `.is-full` | what a picture will show, in words |
 | `WfGrid` | `.wf-grid`, `.is-1` to `.is-7`, `.is-tiles`, `.is-logos` | columns on a computer; one on a phone, two on a tablet (tiles: two, three) |
@@ -80,7 +82,7 @@ kit's values, boards K to R of OP · Canevas, Nov 30). Each size has two ends, a
 | `WfTags` | `.wf-tags`, `.wf-tag` | a few words as tags |
 | `WfFilters` | (`.wf-acts` of `.wf-button`) | All, then each group; keeps `?group=` |
 | `WfPager` | (a `WfGrid` of two cards) | the way on |
-| `WfForm` | `.wf-form`, `.wf-field`, `.wf-box` | the fields and the button; sends nothing |
+| `WfForm` | `.wf-form`, `.wf-field`, `.wf-box`, `.wf-form-sent` | the fields and the button; sends nothing. Its button shows its confirmation (`sent`) in the form's own place (Sam, Dec 16), or leads to its `to` (a cart's drawer), or says nothing happens (the toast) |
 | `WfText` | | any text with its state |
 
 ## The data
@@ -122,7 +124,7 @@ a card is copied, moved and deleted in its section's own list. Rows are `rows`, 
 | `stats` | numbers, then rows | `items` (`value`, `label`), `rows`, `columns` | `WfGrid`, `WfStat`, `WfRows` |
 | `details` | rows (the ask, the credits) | `rows` | `WfRows` |
 | `tags` | a few words | `items` (`text`) | `WfTags` |
-| `form` | a form, and rows beside it | `fields`, `submit`, `rows` | `WfForm`, `WfRows` |
+| `form` | a form, and rows beside it | `fields`, `submit`, `sent` (its confirmation: `{ "title", "text": [texts], "buttons", "pending" }`), `to` (a button that leads elsewhere instead: Add to cart, the cart's drawer), `rows` | `WfForm`, `WfRows` |
 
 A card: `id`, `visual` (what its picture shows; none without it), `shape` (`wide`, `tall`, `square`), `label`,
 `name`, `sub` (a small line under the name), `quiet` (a line in the quiet colour), `text` (a line in the ink), `link`
@@ -133,6 +135,12 @@ A field of a form: `id`, `label`, `kind` (`text`, `email`, `phone`, `date`, `are
 (`[{ "id", "text" }]` for a choice), `half` (two side by side on a computer). A choice is picked from the address:
 `?<field id>=<option id>` (`/wf/contact?service=events`).
 
+A form's confirmation is never a page or a popup of its own (Sam, Dec 16: « ça pourrait juste être un truc qui vit dans le
+formulaire… ça switch pour montrer la réception »): it is the form's `sent`, shown in the form's place when its button is
+pressed, the section's head and its rows staying. `?sent=<the form's section id>` in the address shows it at once
+(`/wf/catering?sent=request`; the foot's signup is `newsletter`): the link to give when the confirmation is what is
+looked at or commented.
+
 A type is added only when none of these carries the content (the skill's step 4), here, for every site: its
 `z.object` in schema.ts, its branch in WfSections.astro, its sample on /wf/kit, its row in this table.
 
@@ -140,6 +148,12 @@ A type is added only when none of these carries the content (the skill's step 4)
 
 `/wf/…` a page (`/wf/` the home), `#id` or `/wf/about#team` a section, `@email` or `@phone` a fact (mailto:, tel:),
 `back` (Close: the exact place you came from, the home when you came from nowhere in the wireframes), `https://…`.
+
+A link that leaves the site (`https://…`, or a fact that holds one: an ordering platform, a social network) is written
+with its real address and never followed from a wireframe (Sam, Dec 16: in OP System it broke the page shown): a press
+shows the toast, « This link leaves the site: order.example.com ». A button with no `to` and a form with neither `sent`
+nor `to` say « Nothing happens here in the wireframes. ». Both lines are interface words (`outside`, with `{host}`, and
+`nothing` in the map's `words`). mailto: and tel: open as they do on the site.
 
 ### Facts
 
@@ -179,11 +193,12 @@ its own `pending`, the same map.
 | `facts` | `{ "email": …, "phone": …, "address": … }` |
 | `words` | the interface's words in the site's language: `menu`, `close`, `all`, `video`… (English by default) |
 | `nav.button` | the bar's full button (Start a project) |
-| `pages` | `[{ "id", "path", "title", "option", "bar", "footer" }]`, in the map's order. `path` is under /wf/ (`""` the home); `option`: the id of the page it is an option of (`/wf/home-b`, grouped under `home`); `bar`: `site` (logo, button, Menu) or `close` (Logo and Close: a short stop such as Contact); `footer`: `false` to leave it out |
-| `templates` | `[{ "id", "collection", "path", "title", "bar", "footer" }]`: one page per item of the collection, `/wf/<path>/<slug>`, from `src/data/wf/<id>.json`; `title` with `{field}` |
+| `banner` | `{ "text", "link": { "text", "to" }, "pending" }`: a line over the bar on the pages with the site's bar (a promotion); none when left out |
+| `pages` | `[{ "id", "path", "title", "option", "bar", "footer", "folder", "button" }]`, in the map's order. `path` is under /wf/ (`""` the home); `option`: the id of the page it is an option of (`/wf/home-b`, grouped under `home`); `bar`: `site` (logo, button, Menu) or `close` (Logo and Close: a short stop such as Contact); `footer`: `false` to leave it out; `folder`: its folder in OP System's list of wireframes (« Shop », « Legal »: the pages of one part of the site kept together, each under its own short name, « Cart » and never « Shop: cart »; the address does not change; Sam, Dec 16); `button`: the bar's full button on that page, in place of `nav.button` (a shop's Cart) |
+| `templates` | `[{ "id", "collection", "path", "title", "bar", "footer", "button" }]`: one page per item of the collection, `/wf/<path>/<slug>`, from `src/data/wf/<id>.json`; `title` with `{field}` |
 | `cards` | `{ "<collection>": { mapping } }`: how an item of a collection is made a card when a section lists it |
 | `menu` | `{ "groups": [{ "id", "label", "links": [{ "id", "text", "to" }] }], "line": [ links ] }` |
-| `footer` | `{ "brand": [texts], "columns": [ groups ], "note": text }` |
+| `footer` | `{ "brand": [texts], "columns": [ groups ], "note": text, "signup": { "title", "text": [texts], "label", "submit", "sent", "pending" } }`: `signup` a newsletter on every page's foot, its `sent` the thank-you shown in its place (Dec 16) |
 
 A link of the menu or the foot without `to` is a text (a social network whose address nobody gave yet).
 
@@ -231,6 +246,10 @@ One movement, the fade; the care goes to the paths. The browser's own scroll, no
   read whole (`rel=expect` on `#wf-end`), takes its place back before its first frame and again once its type is in,
   and fades slower (the view transition's type `wf-back`: `--wf-back-out`, `--wf-back-in`). The home when nothing is
   behind. A whole address, not /wf/ alone: in OP System's frame the pages sit under the proxy's path.
+- A form's button shows its confirmation in the form's place, in a fade (`.is-sent` on the form, its `[data-wf-sent]`
+  shown); nothing leaves the page.
+- The toast (`#wf-toast`, a popover: over the menu and the video view too) fades as they do and goes by itself after
+  `--wf-toast`.
 - A filter keeps what carries its group (`data-wf-group`, a section's `group` or a card's `groups`), in a fade
   (`startViewTransition`, where there is one), the address keeps it (`?group=`), a reload reads it again.
 - Less motion asked: `--wf-fade` is 0, no page fade, no smooth scroll (one rule each in wireframe.css).
@@ -279,7 +298,8 @@ Each /wf/ page is in `pages`, its `group` « Wireframes », with no `seo`, and a
 ```
 
 - `kind`: `page` (a page of the map), `item` (a template's item), `kit` (/wf/kit, the team's).
-- `id`: the data file's id (the template's, for an item); `option`: the page it is an option of; `template`,
+- `id`: the data file's id (the template's, for an item); `option`: the page it is an option of; `folder`: its folder
+  of the list (the map's page `folder`); `template`,
   `collection`, `item`: a template's item; `source`: the file its sections are written in.
 - `pending`: how many texts of the page itself (its `<main>`) are proposed, to decide, to write.
 
@@ -295,7 +315,7 @@ pages: `id`, `path`, `title`, `option`), `templates` (`id`, `collection`, `path`
 | `npm run rules` | wf-value, wf-link, system-file (wireframe.css), and the site's rules | a value typed, a link to /wf/ from the site |
 | `npm run wf-copy` | every final text comes from review/copy/ or is an interface word | a text from nowhere |
 | `npm run wf-links` | every link of /wf/ (pages, #sections, ?group=, ?field=, a film's director) | a link to nowhere |
-| `npm run wf-flow` | the paths in a browser: page, back (2 px), menu, section under the bar, Close, filter and reload, video, less motion | a path that does not hold |
+| `npm run wf-flow` | the paths in a browser: page, back (2 px), menu, section under the bar, Close, filter and reload, video, a form's confirmation in its place, the toast (a link that leaves, a button with nothing), less motion | a path that does not hold |
 | `npm run wf-pending` | what the client writes or decides, and what we propose, page by page (`--json`) | never |
 | `npm run shot -- wf/<page> 1440 390` | the pages, at both widths: Read them | |
 

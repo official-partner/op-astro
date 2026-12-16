@@ -7,7 +7,7 @@ import { listed, ruleOf } from "@/utils/lists";
 import { cardsOf, fillObject, itemCtx } from "./fill";
 import mediaData from "@/data/wf-media.json";
 import { mediaFile, type MediaItem } from "./schema";
-import { page as pageSchema, section as sectionSchema, site as siteSchema, said, type PageEntry, type Section, type Site, type TemplateEntry } from "./schema";
+import { page as pageSchema, section as sectionSchema, site as siteSchema, said, type Button, type PageEntry, type Section, type Site, type TemplateEntry } from "./schema";
 
 declare const __OP_WIREFRAMES__: boolean;
 /** Whether this build has the wireframes: every build but the live site's (main, op.config.json live). */
@@ -32,6 +32,9 @@ export const words: Record<string, string> = {
   video: "Video",
   missing: "Missing",
   play: "Play",
+  // the toast: a link that leaves the site ({host} its address's name), a button or a form with nothing behind it
+  outside: "This link leaves the site: {host}",
+  nothing: "Nothing happens here in the wireframes.",
   ...(site.words ?? {}),
 };
 
@@ -56,6 +59,10 @@ export type Resolved = {
   source: string;
   option?: string;
   template?: { id: string; collection: string; item: string };
+  /** the bar's full button on this page, in place of the map's (a shop's Cart) */
+  button?: Button;
+  /** its folder in OP System's list of wireframes */
+  folder?: string;
 };
 
 /** The sections of a data file as written, each checked. */
@@ -198,6 +205,8 @@ export async function resolve(address: string): Promise<Resolved | null> {
       sections,
       source: fileOf(entry.id),
       ...(entry.option ? { option: entry.option } : {}),
+      ...(entry.button ? { button: entry.button } : {}),
+      ...(entry.folder ? { folder: entry.folder } : {}),
     };
   }
   const t: TemplateEntry | undefined = (site.templates ?? []).find((x) => at.startsWith(`${pathOf(x.path)}/`));
@@ -218,6 +227,7 @@ export async function resolve(address: string): Promise<Resolved | null> {
     sections,
     source: fileOf(t.id),
     template: { id: t.id, collection: t.collection, item: item.id },
+    ...(t.button ? { button: t.button } : {}),
   };
 }
 

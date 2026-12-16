@@ -25,6 +25,8 @@ if (!found) return new Response(null, { status: 404, statusText: "Not found" });
   option={found.option}
   template={found.template}
   source={found.source || undefined}
+  button={found.button}
+  folder={found.folder}
 >
   {found.kind === "kit" ? <WfKit /> : <WfSections sections={found.sections} source={found.source} template={!!found.template} />}
 </WireframeLayout>

@@ -1,0 +1,36 @@
+---
+/**
+ * The banner over the bar (the map's `banner`): one line and a link, on every page with the site's bar. It says a
+ * promotion the client turns on and off; a map with no banner shows none. It scrolls away with the page, the bar
+ * stays.
+ */
+import WfText from "./WfText.astro";
+import WfLink from "./WfLink.astro";
+import { site } from "@/wireframe/data";
+import { stateOf } from "@/wireframe/fill";
+
+const banner = site.banner;
+---
+
+{
+  banner && (
+    <div class="wf-banner wf-text-small" data-wf-banner>
+      <WfText text={banner.text} state={stateOf(banner, "text")} />
+      {banner.link && <WfLink link={banner.link} />}
+    </div>
+  )
+}
+
+<style is:global>
+  @layer wf-parts {
+    .wf-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--wf-space-1) var(--wf-space-3);
+      padding: var(--wf-space-2) var(--wf-margin);
+      background: var(--wf-fill);
+      text-align: center;
+    }
+  }
+</style>

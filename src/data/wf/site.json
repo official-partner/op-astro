@@ -13,7 +13,9 @@
     "copied": "Copié",
     "send": "Envoyer",
     "all": "Tout",
-    "video": "Vidéo"
+    "video": "Vidéo",
+    "outside": "Ce lien sort du site : {host}",
+    "nothing": "Rien ne se passe ici dans les wireframes."
   },
   "nav": {},
   "pages": [],

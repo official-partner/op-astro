@@ -24,6 +24,8 @@ export function href(to: string | undefined, facts: Record<string, string>): str
   const m = /^@([a-zA-Z]+)$/.exec(to);
   if (!m) return to;
   const value = facts[m[1]] ?? "";
+  // an outside address kept as a fact (a social network's page): as written, even with an @ in it (tiktok.com/@name)
+  if (/^https?:\/\//.test(value)) return value;
   if (/@/.test(value)) return `mailto:${value}`;
   if (/^[\d\s().+-]{7,}$/.test(value)) return `tel:${value.replace(/[^\d+]/g, "")}`;
   return value;

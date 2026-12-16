@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "about": "The wireframes' system (docs/wireframes.md): the same on every OP site, from the kit validated on OP · Canevas (boards K to R, Nov 30). npm run system writes src/styles/wireframe.css from it; a value lives here and nowhere else. A size is [at the phone, at the computer]; between the two it slides with the screen.",
   "scale": {
     "phone": 390,
@@ -243,6 +243,10 @@
       "value": 640,
       "job": "Close: the page you left showing again, at the place you left it"
     },
+    "toast": {
+      "value": 4000,
+      "job": "how long the toast stays before it goes by itself"
+    },
     "ease": {
       "value": "cubic-bezier(0.23, 1, 0.32, 1)",
       "job": "OP's --ease-out, the same curve as the site's"
@@ -260,7 +264,8 @@
     "2026-11-30, Sam: one family (Geist), four text styles, one light theme, grey and one orange. Values from the canvas kit (wireframes.css, boards K to R).",
     "2026-11-30, Sam (Q1): two marks only. The orange ground for lorem ipsum alone (state write); a dotted underline in the waiting orange for everything suggested (states proposed and decide).",
     "2026-11-30, Sam: motion is fades only, --wf-fade; reduced motion turns them off.",
-    "2026-12-01, Sam: every part on the site's grid (its columns, margin and gutter, read from system/site.json), so the wireframe sits on the columns OP System's Grille draws. A page fades out then in, more visibly; Close fades slower and lands where you left, with no scroll seen."
+    "2026-12-01, Sam: every part on the site's grid (its columns, margin and gutter, read from system/site.json), so the wireframe sits on the columns OP System's Grille draws. A page fades out then in, more visibly; Close fades slower and lands where you left, with no scroll seen.",
+    "2026-12-16, Sam: a form's confirmation shows in the form's own place, never a page or a popup. A toast at the foot of the screen says why a press did nothing: a link that leaves the site (never followed from a wireframe), a button or a form with nothing behind it."
   ],
   "grid": {
     "from": "system/site.json, layout and scale: the site's own grid, the one OP System's Grille draws",

@@ -2,6 +2,20 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (after Moja's wireframes: « ces genres de changements-là, tu peux les mettre dans le starter pour être
+  sûr qu'on les construit comme ça pour les prochains »): the wireframe kit, 1.2.0 (docs/wireframes.md).
+  - A form's confirmation lives in its form (`sent`), shown in the form's place when its button is pressed
+    (`?sent=<its name>` shows it at once); never a page or a popup of its own.
+  - The toast (WfToast): a link that leaves the site is never followed from a wireframe, the toast says where it
+    goes; a button or a form with nothing behind it says nothing happens. Its words are the map's (`outside`,
+    `nothing`).
+  - A page's `folder` in the map: the pages of one part of the site (a shop, the legal pages) in a folder of OP
+    System's list of wireframes, each under its own name (site.json `wireframe.folder`).
+  - What Moja's kit had and the starter did not, brought with it: the map's `banner`, a page's or a template's own
+    bar `button`, the foot's `signup`, a form's `to`, an outside address kept as a fact.
+  - wf-flow plays three more paths (sent, outside, nothing). Not played here: the starter has no wireframe page, so
+    the kit was checked on Moja (13 of 13 paths); here the build, the types and the rules pass.
+
 - 2026-12-16, Sam (« oui, update le starter », after Muze's first build from Sanity): **Sanity's pictures as good as
   the files'**. Found by `npm run compare` between Muze built from its files and from its Sanity project:
   - Sanity's CDN compresses a picture again when asked as it is (a JPEG to a fetch that does not ask for WebP), then

@@ -6,14 +6,17 @@
  */
 import WfButton from "./WfButton.astro";
 import { site, words } from "@/wireframe/data";
+import type { Button } from "@/wireframe/schema";
 
 interface Props {
   /** site: button and Menu; close: Close (back); menu: button and Close (the menu's); player: Close (the video's) */
   bar?: "site" | "close" | "menu" | "player";
+  /** the page's own full button (a shop's Cart), in place of the map's `nav.button` */
+  button?: Button;
 }
 
 const { bar = "site" } = Astro.props;
-const button = site.nav?.button;
+const button = Astro.props.button ?? site.nav?.button;
 const Tag = bar === "site" || bar === "close" ? "header" : "div";
 ---
 

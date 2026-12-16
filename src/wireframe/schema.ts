@@ -119,6 +119,13 @@ export const field = z
   .strict();
 export type Field = z.infer<typeof field>;
 
+/** What a form shows in its own place once it is sent (Sam, Dec 16: « ça switch pour montrer la réception »): a line in
+ *  strong, paragraphs, buttons. Never a page or a popup of its own. */
+export const sent = z
+  .object({ title: z.string().optional(), text: z.array(z.string()).optional(), buttons: z.array(button).optional(), pending: pending.optional() })
+  .strict();
+export type Sent = z.infer<typeof sent>;
+
 /* Every section: its head on top (a label, the title, paragraphs, buttons, filters), its content under it. */
 const head = {
   id,
@@ -154,7 +161,10 @@ export const section = z.discriminatedUnion("type", [
   z.object({ type: z.literal("stats"), ...head, columns, items: z.array(stat), rows: z.array(row).optional() }).strict(),
   z.object({ type: z.literal("details"), ...head, rows: z.array(row) }).strict(),
   z.object({ type: z.literal("tags"), ...head, items: z.array(tag) }).strict(),
-  z.object({ type: z.literal("form"), ...head, fields: z.array(field), submit: z.string(), rows: z.array(row).optional() }).strict(),
+  /* `sent`: the form's confirmation, shown in the form's own place once its button is pressed (Sam, Dec 16), never a
+     page of its own. `to`: a button that leads elsewhere instead (Add to cart: the cart's drawer). Neither: the form
+     sends nothing, and says so */
+  z.object({ type: z.literal("form"), ...head, fields: z.array(field), submit: z.string(), sent: sent.optional(), to: to.optional(), rows: z.array(row).optional() }).strict(),
 ]);
 export type Section = z.infer<typeof section>;
 export type SectionType = Section["type"];
@@ -179,6 +189,9 @@ export const site = z
     words: z.record(z.string(), z.string()).optional(),
     /** the bar's full button (Start a project) */
     nav: z.object({ button: button.optional() }).strict().optional(),
+    /** a line over the bar on every page with the site's bar (a promotion the client turns on and off): its words and
+     *  a link; left out, no banner */
+    banner: z.object({ text: z.string(), link: link.optional(), pending: pending.optional() }).strict().optional(),
     pages: z.array(
       z
         .object({
@@ -191,6 +204,11 @@ export const site = z
           /** the bar: the site's (logo, button, Menu), or Logo and Close for a short stop (Contact) */
           bar: z.enum(["site", "close"]).optional(),
           footer: z.boolean().optional(),
+          /** its folder in OP System's list of wireframes (« Shop »): the pages of one part of the site kept together,
+           *  each under its own short name; its address does not change */
+          folder: z.string().max(40).optional(),
+          /** the bar's full button on this page, in place of the map's `nav.button` (a shop's Cart) */
+          button: button.optional(),
         })
         .strict(),
     ),
@@ -206,6 +224,8 @@ export const site = z
             title: z.string(),
             bar: z.enum(["site", "close"]).optional(),
             footer: z.boolean().optional(),
+            /** the bar's full button on its items' pages, in place of the map's `nav.button` */
+            button: button.optional(),
           })
           .strict(),
       )
@@ -214,7 +234,24 @@ export const site = z
     cards: z.record(z.string(), z.record(z.string(), z.unknown())).optional(),
     menu: z.object({ groups: z.array(linkGroup), line: z.array(navLink).optional() }).strict(),
     footer: z
-      .object({ brand: z.array(z.string()).optional(), columns: z.array(linkGroup), note: z.string().optional() })
+      .object({
+        brand: z.array(z.string()).optional(),
+        columns: z.array(linkGroup),
+        note: z.string().optional(),
+        /** a signup on every page's foot (a newsletter): its title, its lines, the email's label and the button */
+        signup: z
+          .object({
+            title: z.string().optional(),
+            text: z.array(z.string()).optional(),
+            label: z.string(),
+            submit: z.string(),
+            /** what the signup shows in its place once the email is sent (its thank-you) */
+            sent: sent.optional(),
+            pending: pending.optional(),
+          })
+          .strict()
+          .optional(),
+      })
       .strict(),
   })
   .strict();

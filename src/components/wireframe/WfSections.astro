@@ -120,7 +120,7 @@ const cards = (s: Section): Card[] => ("items" in s && Array.isArray(s.items) ? 
         case "form":
           return (
             <WfSection section={s} level={level} {...item}>
-              <WfForm class="wf-split-main" fields={s.fields} submit={s.submit} source={marked ? `${source}#${s.id}.fields` : undefined} />
+              <WfForm class="wf-split-main" fields={s.fields} submit={s.submit} name={s.id} sent={s.sent} to={s.to} source={marked ? `${source}#${s.id}.fields` : undefined} />
               {s.rows?.length ? <WfRows class="wf-split-side" rows={s.rows} {...inner(s, "rows")} /> : null}
             </WfSection>
           );

@@ -1,4 +1,4 @@
-/* The wireframes' system, version 1.1.0: written from system/wireframe.json by npm run system, never by hand.
+/* The wireframes' system, version 1.2.0: written from system/wireframe.json by npm run system, never by hand.
    Loaded by src/layouts/WireframeLayout.astro only: a wireframe never wears the site's look (docs/wireframes.md). */
 
 @font-face {
@@ -91,6 +91,7 @@
   --wf-page-in: 420ms;
   --wf-back-out: 360ms;
   --wf-back-in: 640ms;
+  --wf-toast: 4000ms;
   --wf-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --wf-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
 

@@ -1,8 +1,8 @@
 ---
 /**
  * A button: full (the default) or outlined (`line`). It goes to a page, a section or a fact (`to`), goes back where
- * you came from (`to: "back"`, Close), or copies a fact (`copy: "@email"`). Without either it is a button that does
- * nothing yet.
+ * you came from (`to: "back"`, Close), or copies a fact (`copy: "@email"`). Without either it is a button with nothing
+ * behind it yet: a press says so in the toast (`data-wf-nothing`).
  */
 import type { Button } from "@/wireframe/schema";
 import WfText from "./WfText.astro";
@@ -30,7 +30,7 @@ const state = stateOf(button, "text");
       <WfText text={button.text} state={state} />
     </a>
   ) : (
-    <button type="button" class:list={classes} {...rest}>
+    <button type="button" class:list={classes} data-wf-nothing {...rest}>
       <WfText text={button.text} state={state} />
     </button>
   )

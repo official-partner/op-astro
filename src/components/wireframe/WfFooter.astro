@@ -1,16 +1,33 @@
 ---
-/** The foot of every page, written once in the map: the brand's lines, the columns of links, the small line. */
+/** The foot of every page, written once in the map: a signup (a newsletter) when the map has one, the brand's lines,
+ *  the columns of links, the small line. The signup is #newsletter, so a button anywhere can land on it. */
 import WfText from "./WfText.astro";
+import WfForm from "./WfForm.astro";
 import { site, facts } from "@/wireframe/data";
 import { href, stateOf } from "@/wireframe/fill";
 
-const { brand = [], columns, note } = site.footer;
+const { brand = [], columns, note, signup } = site.footer;
 // on the site's grid (Dec 1, Sam): each group over its `span` of the columns on a computer, the brand over what is left
 const used = columns.reduce((n, c) => n + (c.span ?? 2), 0);
 const brandSpan = used < 12 ? 12 - used : 12;
 ---
 
 <footer class="wf-footer" style={`--wf-brand-span: ${brandSpan}`}>
+  {
+    signup && (
+      <div id="newsletter" class="wf-stack wf-footer-signup">
+        <WfText as="p" class="wf-text-strong" text={signup.title} state={stateOf(signup, "title")} />
+        {(signup.text ?? []).map((t, i) => <WfText as="p" class="wf-text-small" text={t} state={stateOf(signup, `text.${i}`)} />)}
+        <WfForm
+          fields={[{ id: "newsletter-email", label: signup.label, kind: "email", ...(signup.pending?.label ? { pending: { label: signup.pending.label } } : {}) }]}
+          submit={signup.submit}
+          name="newsletter"
+          sent={signup.sent}
+          small
+        />
+      </div>
+    )
+  }
   <div class="wf-stack wf-footer-brand">
     <a class="wf-text-strong" href="/wf/">{site.logo}</a>
     {brand.map((b) => <WfText class="wf-quiet" text={b} />)}
@@ -55,8 +72,14 @@ const brandSpan = used < 12 ? 12 - used : 12;
       min-width: 0;
     }
     .wf-footer-brand,
-    .wf-footer-note {
+    .wf-footer-note,
+    .wf-footer-signup {
       grid-column: 1 / -1;
+    }
+    /* the signup over half the columns on a computer, with a rule under it */
+    .wf-footer-signup {
+      padding-bottom: var(--wf-space-7);
+      border-bottom: var(--wf-line-width) solid var(--wf-hair);
     }
     .wf-footer-group {
       grid-column: span 2;
@@ -67,6 +90,9 @@ const brandSpan = used < 12 ? 12 - used : 12;
       }
     }
     @media (width >= 64rem) {
+      .wf-footer-signup > * {
+        max-width: 50%;
+      }
       .wf-footer-brand {
         grid-column: span var(--wf-brand-span);
       }

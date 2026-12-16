@@ -442,7 +442,7 @@ export function generateWireframe(wf, site = null) {
   w("  /* Motion: fades only, on OP's curves */");
   const motion = wf.motion ?? {};
   w(`  --wf-fade: ${num(valueOf(motion.fade) ?? 250)}ms;`);
-  for (const k of ["page-out", "page-in", "back-out", "back-in"]) if (motion[k]) w(`  --wf-${k}: ${num(valueOf(motion[k]))}ms;`);
+  for (const k of ["page-out", "page-in", "back-out", "back-in", "toast"]) if (motion[k]) w(`  --wf-${k}: ${num(valueOf(motion[k]))}ms;`);
   w(`  --wf-ease: ${valueOf(motion.ease) ?? "ease-out"};`);
   if (motion["ease-in"]) w(`  --wf-ease-in: ${valueOf(motion["ease-in"])};`);
   w();

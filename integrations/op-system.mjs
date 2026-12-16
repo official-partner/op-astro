@@ -360,7 +360,7 @@ export default function opSystem(site) {
             const main = (/<main\b[\s\S]*<\/main>/.exec(html) || [""])[0];
             const count = (state) => (main.match(new RegExp(`data-wf-state="${state}"`, "g")) || []).length;
             const wf = { kind: wfKind, id: attr(htmlTag, "data-wf-id") || id };
-            for (const [key, name] of [["option", "data-wf-option"], ["template", "data-wf-template"], ["collection", "data-wf-collection"], ["item", "data-wf-item"], ["source", "data-wf-source"]]) {
+            for (const [key, name] of [["option", "data-wf-option"], ["template", "data-wf-template"], ["collection", "data-wf-collection"], ["item", "data-wf-item"], ["source", "data-wf-source"], ["folder", "data-wf-folder"]]) {
               const v = attr(htmlTag, name);
               if (v) wf[key] = v;
             }
@@ -738,11 +738,11 @@ export default function opSystem(site) {
           const wfSystem = (() => { try { return JSON.parse(readFileSync(path.join(root, "system/wireframe.json"), "utf8")); } catch { return {}; } })();
           const shared = { proposed: 0, decide: 0, write: 0 };
           const tally = (o) => { if (Array.isArray(o)) o.forEach(tally); else if (o && typeof o === "object") { for (const st of Object.values(o.pending || {})) if (st in shared) shared[st] += 1; Object.entries(o).forEach(([k, v]) => k !== "pending" && tally(v)); } };
-          tally([wfMap.menu, wfMap.footer]);
+          tally([wfMap.banner, wfMap.menu, wfMap.footer]);
           manifest.wireframes = {
             base: conf.wireframes || "wf",
             version: wfSystem.version || "",
-            order: (wfMap.pages || []).map((pg) => ({ id: pg.id, path: `wf/${pg.path}`.replace(/\/$/, ""), title: pg.title, ...(pg.option ? { option: pg.option } : {}) })),
+            order: (wfMap.pages || []).map((pg) => ({ id: pg.id, path: `wf/${pg.path}`.replace(/\/$/, ""), title: pg.title, ...(pg.option ? { option: pg.option } : {}), ...(pg.folder ? { folder: pg.folder } : {}) })),
             templates: (wfMap.templates || []).map((tp) => ({ id: tp.id, collection: tp.collection, path: `wf/${tp.path}`, title: tp.title,
               items: pages.filter((pg) => pg.wireframe?.template === tp.id).map((pg) => pg.wireframe.item) })),
             shared: { pending: shared },
