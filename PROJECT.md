@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (Muze, 20:07: « pour commenter, je toucherai pas aux animations, juste pour le mode edit »): **only
+  Edit has the texts whole; Comment leaves the motion as it is**. `src/utils/op-edit.ts` (`unlessEditing`) takes the
+  place of op-pick.ts (`unlessPicking`, which also answered Comment): it steps aside while `data-op-pick` says « text »
+  and sets itself up again for what is below the view when it says anything else or goes. Checked on Muze (its home,
+  À propos, Services, a creator): Comment on, the motion as it was; Edit on, 0 pieces left and every text's markup as
+  written; Edit to Comment, then off, the texts in view unchanged and those below coming in again.
 - 2026-12-16, Sam (Muze, in OP System: « en mode edit, on kill les animations de texte… si on quitte le mode edit, on
   peut recap les animations… mettre ça dans le starter… pour tous nos sites »): **texts whole while OP's tools pick**.
   `src/utils/op-pick.ts` (`unlessPicking`): a script that cuts texts (SplitText) or hides them until they are reached

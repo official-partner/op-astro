@@ -125,23 +125,25 @@ Read before turning one on, changing one, making a custom one, or writing a comp
 - Nothing left: a line in the list's place says so (« No … match these filters. »), never an empty block.
 
 
-## OP's tools: texts whole while Edit or Comment picks (Sam, Dec 16)
+## OP's Edit: texts whole while it is on (Sam, Dec 16)
 - In OP's frame the site plays its motion as anywhere else: a reviewer sees what a visitor sees. While one of OP's
   tools picks on the page, OP's bridge writes `data-op-pick` on `<html>` (« text » for Edit, « comment » for
-  Comment) and takes it away when the tool stops (op-system, src/bridge-edit.js setInspect).
-- A text cut into pieces would be changed piece by piece (Edit types into the words a script wrapped, and could save
-  them) and a comment would land on a piece that is gone at the next visit. So a script that cuts texts (SplitText:
-  lines, words) or hides texts until they are reached sets itself up through `unlessPicking(arm)`
-  (src/utils/op-pick.ts):
+  Comment) and takes it away when the tool stops (op-system, src/bridge-edit.js setInspect). Only Edit changes the
+  motion (Sam, 20:07: « pour commenter, je toucherai pas aux animations, juste pour le mode edit »).
+- A text cut into pieces would be changed piece by piece: Edit types into the words a script wrapped, and could save
+  them. So a script that cuts texts (SplitText: lines, words) or hides texts until they are reached sets itself up
+  through `unlessEditing(arm)` (src/utils/op-edit.ts):
   - `arm` sets up what is below the view (what is in view or above it shows as it is, as when the page opens) and
     gives back what undoes it all;
-  - when a tool starts picking, that undo runs at once, in the microtask after the bridge writes the attribute, before
-    the tool's first click: every cut undone, every text shown, nothing of the motion left on it (no inline style, the
-    markup as written);
-  - when the tool stops, `arm` runs again: nothing in view changes (it was read), what is below comes in as the reader
-    reaches it.
-- In a script on `withMotion`: `withMotion(signal, () => unlessPicking(() => { …; return () => { … }; }))`, the
+  - when Edit starts, that undo runs at once, in the microtask after the bridge writes the attribute, before Edit's
+    first click: every cut undone, every text shown, nothing of the motion left on it (no inline style, the markup as
+    written);
+  - when Edit ends, or gives way to Comment (the attribute's value changes, it stays), `arm` runs again: nothing in
+    view changes (it was read), what is below comes in as the reader reaches it.
+- In a script on `withMotion`: `withMotion(signal, () => unlessEditing(() => { …; return () => { … }; }))`, the
   undo also being what reduced motion and leaving the page call. Check it: the page with `data-preview="op"`, a text
-  rising, `data-op-pick` set on `<html>` (no piece left, the markup as written, every text shown), then taken away
-  (the screen the same, pixel for pixel; what is below hidden again and coming in as the page scrolls).
+  rising; `data-op-pick="comment"` (nothing changes); `data-op-pick="text"` (no piece left, the markup as written,
+  every text shown); then « comment » again and the attribute taken away (the texts in view the same, in place and
+  shown; what is below hidden again and coming in as the page scrolls). Compare the texts in view, not pixels, on a
+  page whose ground moves by itself.
 - Outside OP's frame nothing writes the attribute: `arm` runs once, as before.
