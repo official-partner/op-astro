@@ -2,6 +2,18 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (Muze, in OP System: « en mode edit, on kill les animations de texte… si on quitte le mode edit, on
+  peut recap les animations… mettre ça dans le starter… pour tous nos sites »): **texts whole while OP's tools pick**.
+  `src/utils/op-pick.ts` (`unlessPicking`): a script that cuts texts (SplitText) or hides them until they are reached
+  sets itself up only while no tool of OP's app picks (`data-op-pick` on `<html>`, written by OP's bridge for Edit and
+  Comment); when one starts, every text is whole and shown at once; when it stops, what is below the view is set up
+  again, nothing in view changing (docs/finishes.md, OP's tools; CLAUDE.md, Every component). In OP's frame the motion
+  otherwise plays as on the site. Checked on Muze, its reveal on the helper: picking, 0 pieces left, 18 of 18 texts'
+  markup as written, every text shown; picking ended, the screen the same pixel for pixel, the texts below coming in
+  again. Also: OpFrameMarks takes a mark out of an attribute however a page's code broke it (eight of its characters or
+  more; Muze's founder alt had kept short runs); a page waits for Sanity 4 s at most on the staging and in OP's frame
+  (src/utils/cms.ts `WAIT`, then the last content read, else the files; the published words for the drafts; a build 30
+  s), and says its time in `Server-Timing` (render, sanity) (docs/sanity.md, How long a page waits for Sanity).
 - 2026-12-16, Sam (a screen recording of a page change in OP System: « un double fade lagué… la page réapparaît »; « le
   kit, je l'enlèverai complètement de la liste des pages… appliquer ça au starter aussi »): inside OP System's frame the
   wireframes give no page fade of their own, the app fades the stage itself (the layout's head script skips the

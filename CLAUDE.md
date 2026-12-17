@@ -66,6 +66,11 @@ cover. How to build with Lumos: AGENTS.md, below.
 ## Every component
 - Its script runs in `onPage((signal) => { … })` (`src/utils/page.ts`), never at the top level: with the page
   transitions a module runs once per visit, not once per page (docs/finishes.md).
+- A script that cuts texts into pieces (SplitText: lines, words) or hides texts until they are reached runs through
+  `unlessPicking` (`src/utils/op-pick.ts`, Sam, Dec 16): while a tool of OP's app picks on the page (Edit, Comment:
+  `data-op-pick` on `<html>`), every text is whole and shown at once, so Edit changes the words as written and a
+  comment lands on the text; when it stops, what is below the view is set up again and nothing in view changes
+  (docs/finishes.md, OP's tools). In OP's frame the motion otherwise plays as on the site.
 - A phone is a touch screen or a window under 48rem (Sam, Dec 10): what the site does on a phone, it does in a
   computer's browser at that width too. Hovers and motion drawn from the scroll under `(hover: hover) and (width >=
   48rem)`, the phone's version under `(hover: none), (width < 48rem)`, a fingertip's room under `(pointer: coarse),

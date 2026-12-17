@@ -123,3 +123,25 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   real `<button>`s with `aria-pressed`, in a `role="group"` named for what it filters, and the whole line of a choice
   is its button (a dot or a mark beside the words is inside it, never a part that cannot be clicked).
 - Nothing left: a line in the list's place says so (« No … match these filters. »), never an empty block.
+
+
+## OP's tools: texts whole while Edit or Comment picks (Sam, Dec 16)
+- In OP's frame the site plays its motion as anywhere else: a reviewer sees what a visitor sees. While one of OP's
+  tools picks on the page, OP's bridge writes `data-op-pick` on `<html>` (« text » for Edit, « comment » for
+  Comment) and takes it away when the tool stops (op-system, src/bridge-edit.js setInspect).
+- A text cut into pieces would be changed piece by piece (Edit types into the words a script wrapped, and could save
+  them) and a comment would land on a piece that is gone at the next visit. So a script that cuts texts (SplitText:
+  lines, words) or hides texts until they are reached sets itself up through `unlessPicking(arm)`
+  (src/utils/op-pick.ts):
+  - `arm` sets up what is below the view (what is in view or above it shows as it is, as when the page opens) and
+    gives back what undoes it all;
+  - when a tool starts picking, that undo runs at once, in the microtask after the bridge writes the attribute, before
+    the tool's first click: every cut undone, every text shown, nothing of the motion left on it (no inline style, the
+    markup as written);
+  - when the tool stops, `arm` runs again: nothing in view changes (it was read), what is below comes in as the reader
+    reaches it.
+- In a script on `withMotion`: `withMotion(signal, () => unlessPicking(() => { …; return () => { … }; }))`, the
+  undo also being what reduced motion and leaving the page call. Check it: the page with `data-preview="op"`, a text
+  rising, `data-op-pick` set on `<html>` (no piece left, the markup as written, every text shown), then taken away
+  (the screen the same, pixel for pixel; what is below hidden again and coming in as the page scrolls).
+- Outside OP's frame nothing writes the attribute: `arm` runs once, as before.

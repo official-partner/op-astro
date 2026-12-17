@@ -70,11 +70,13 @@ const LANGS = LANGUAGES.map((l) => l.id);
       }
       node.nodeValue = node.nodeValue.replace(RUN, "");
     }
+    /* in an attribute, a mark's characters wherever they are: a page's code that tidied the words (spaces folded)
+       broke its run into short ones (the founder's alt, Dec 16); eight of them or more is a mark, never a word's */
+    const STRAY = /[​‌‍﻿]/g;
     for (const el of document.querySelectorAll("[alt], [aria-label], [title]")) {
       for (const name of ["alt", "aria-label", "title"]) {
         const v = el.getAttribute(name);
-        if (v && RUN.test(v)) el.setAttribute(name, v.replace(RUN, ""));
-        RUN.lastIndex = 0;
+        if (v && (v.match(STRAY) || []).length >= 8) el.setAttribute(name, v.replace(STRAY, "").replace(/\s+/g, " ").trim());
       }
     }
   })();

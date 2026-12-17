@@ -25,7 +25,7 @@ export const STUDIO_ORIGINS = [STUDIO_URL, "https://www.sanity.io", "https://san
  *  why in the Studio's frame). `frame`: OP's frame (OP's proxy asks with `x-op-frame`): its words marked so OP's Edit
  *  knows which field of Sanity each text is (OpFrameMarks.astro); the drafts Edit wrote when the header is OP System's
  *  signature for this site (src/utils/op-frame.ts), else what is published. `signed`, `why`: whether it was, and why not. */
-export type Preview = { perspective: string[] | "drafts" | "published"; error?: string; frame?: boolean; signed?: boolean; why?: string };
+export type Preview = { perspective: string[] | "drafts" | "published"; error?: string; frame?: boolean; signed?: boolean; why?: string; took?: number };
 const store = new AsyncLocalStorage<Preview>();
 
 /* The cookie is signed (Dec 12, the review of the chain: it was the bare word « drafts », which anyone could type and

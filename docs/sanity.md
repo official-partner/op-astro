@@ -100,6 +100,14 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   shows there without a build. Publishing rebuilds `main` through a Sanity webhook to the Worker's deploy hook (at the
   launch: docs/op-system.md).
 
+## How long a page waits for Sanity (Sam, Dec 16)
+- On the staging and in OP's frame a page waits for Sanity 4 s at most (src/utils/cms.ts, `WAIT`): past it, the
+  published read shows the last content it read (else the files), the drafts' read the published words (the reason in
+  the logs and, in the Studio, on the page). A build waits 30 s, then stops. A page never waits on a slow Sanity until
+  OP's proxy gives up on it.
+- Each page the staging renders says its time in `Server-Timing` (src/middleware.ts): `render` (the whole page), and
+  `sanity` (the drafts' read, in OP's frame or the Studio). The browser's Network panel shows them under Timing.
+
 ## OP's Edit
 - OP System's proxy asks each page with `x-op-frame`. For someone who may change the content of an OP project that
   keeps a key Sanity accepts for this site's Sanity project, its value is OP System's signature for this site's own

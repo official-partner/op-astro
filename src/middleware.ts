@@ -61,7 +61,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const r = await next();
     return new Response(await r.arrayBuffer(), r);
   };
+  const began = Date.now();
   let response = preview ? await withPreview(preview, whole) : await next();
+  const rendered = Date.now() - began;
   // the Studio's frame: a draft, and the endpoint that turns the draft mode on or off (src/sanity/draft-mode.ts)
   const framed = Boolean(preview) || context.url.pathname.startsWith("/api/draft-mode/");
   const write = () => {
@@ -71,6 +73,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     if (framed) response.headers.set("Content-Security-Policy", `frame-ancestors 'self' ${STUDIO_ORIGINS.join(" ")}`);
     response.headers.set("Cache-Control", "private, no-store");
+    // how long the page took here, and Sanity within it (the drafts' read): seen in the browser's Network panel and by
+    // OP's proxy, so a page slow to come says where its time went (Sam, Dec 16)
+    response.headers.set("Server-Timing", [`render;dur=${rendered}`, ...(preview?.took !== undefined ? [`sanity;dur=${preview.took}`] : [])].join(", "));
     // OP's frame: what it was given, said to whoever looks: « drafts » (OP System's signature, good), « published »
     // (none, or not good: src/utils/op-frame.ts), « … error » (the drafts could not be read: its reason in the logs)
     if (preview?.frame) response.headers.set("X-OP-Frame", `${preview.perspective}${preview.signed || !preview.why ? "" : ` (${preview.why})`}${preview.error ? " error" : ""}`);

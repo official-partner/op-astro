@@ -40,6 +40,10 @@ export const CMS: boolean = Boolean(SANITY_PROJECT_ID || SEED);
 declare const __OP_LIVE__: boolean;
 /* how long the staging keeps what it read of the published content, in ms */
 const FRESH = 5000;
+/* how long a page waits for Sanity, in ms (Sam, Dec 16: « des fois les pages loadent juste pas »): on the staging and
+   in OP's frame, past it the page shows what it has (the last content read, else the files; the published words in
+   place of the drafts) rather than wait on; a build waits longer, then stops (better no deploy than old words) */
+const WAIT = __OP_LIVE__ ? 4000 : 30000;
 
 let snapshot: Promise<Snapshot> | undefined;
 let lastGood: Snapshot | undefined;
@@ -65,9 +69,9 @@ async function fromSanityApi(): Promise<Snapshot> {
   url.searchParams.set("query", QUERY);
   url.searchParams.set("$types", JSON.stringify(TYPES));
   url.searchParams.set("perspective", "published");
-  let res = await fetch(url, { headers: SANITY_TOKEN ? { Authorization: `Bearer ${SANITY_TOKEN}` } : {} });
+  let res = await fetch(url, { headers: SANITY_TOKEN ? { Authorization: `Bearer ${SANITY_TOKEN}` } : {}, signal: AbortSignal.timeout(WAIT) });
   // a token Sanity no longer knows (deleted, rotated): a public dataset is read without it
-  if (res.status === 401 && SANITY_TOKEN) res = await fetch(url);
+  if (res.status === 401 && SANITY_TOKEN) res = await fetch(url, { signal: AbortSignal.timeout(WAIT) });
   if (!res.ok) throw new Error(`Sanity answered ${res.status} for project ${SANITY_PROJECT_ID}, dataset ${SANITY_DATASET}: ${await res.text()}`);
   const { result } = (await res.json()) as { result: { docs: Doc[]; assets: Asset[] } };
   return { docs: result.docs, assets: new Map(result.assets.map((a) => [a._id, a])), seed: false };
@@ -117,7 +121,9 @@ async function fromSanityDrafts(preview: Preview): Promise<Snapshot> {
         props.filterDefault(props),
     },
   });
-  const result = await client.fetch<{ docs: Doc[]; assets: Asset[] }>(QUERY, { types: TYPES });
+  const asked = Date.now();
+  const result = await client.fetch<{ docs: Doc[]; assets: Asset[] }>(QUERY, { types: TYPES }, { signal: AbortSignal.timeout(WAIT) });
+  preview.took = Date.now() - asked; // said on the page's answer (src/middleware.ts, Server-Timing)
   return { docs: result.docs, assets: new Map(result.assets.map((a) => [a._id, a])), seed: false };
 }
 
