@@ -2,6 +2,12 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (Sani, 21:05: « les transitions entre les pages ne fonctionnent plus comme avant… tu pourrais
+  appliquer la même et l'intégrer dans le starter »): **OP's frame keeps the router**, as Muze has had since Dec 15.
+  BaseLayout.astro `routed` is true in OP's frame (OP's proxy sends its header with the router's request, the next
+  page's OpFrameMarks runs at the swap, OP's bridge puts itself back at astro:page-load); only the Studio's draft
+  mode loads every page whole. Also in Sani, Soma and B.Cycle. Checked: check 0 errors, build; on Sani's on-demand
+  build, a page asked with OP's header carries the router and the marks. Not verified in OP System itself.
 - 2026-12-16, Sam (Sani, 20:57: « il faudrait que tu fasses le changement dans le starter et dans nos sites qui
   utilisent Sanity », after his first try of OP's Edit and the Studio's Presentation on Sani): **a rich title is its
   own heading; « Open in Studio » opens a tab of its own.** OpFrameMarks.astro named a rich text's element by climbing

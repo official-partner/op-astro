@@ -71,7 +71,11 @@ const preview = currentPreview();
    B.Cycle: « edit ne marche pas après une transition de page, autant sur Sanity Studio que sur l'app »): the router
    swaps the body, and with it what marks the words for the Studio's overlays and OP's Edit; a page loaded whole is
    marked again, and asked for with the draft mode's cookie or OP's header. The live site keeps its transition. */
-const routed = !preview;
+/* OP's frame keeps the router (Sam, Dec 15, on Muze: « les transitions de page marche plus dans l'app »; Dec 16, on
+   Sani, for the starter and every site): OP's proxy sends its header with the router's own request, so the next page
+   comes marked; OpFrameMarks, inline in the body, runs again at the swap (Astro runs a new body's scripts); and OP's
+   bridge puts itself back at astro:page-load. The Studio's draft mode still loads every page whole. */
+const routed = !preview || !!preview.frame;
 
 /* The finishing touches (src/utils/finishes.ts): the transition between pages and the smooth scroll, on in every site
    (the fade, the medium scroll) unless op.config.json says false; the loading screen, off until it turns it on. A
