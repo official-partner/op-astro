@@ -5,7 +5,8 @@
    - a change in the Studio reloads the page a moment after the last keystroke, kept where it was scrolled to;
    - a page opened in the frame is named to the Studio, and the Studio's own navigation moves the frame (Astro's router);
    - the version the Studio shows (drafts, a release) is kept in the draft mode's cookie.
-   Out of the Studio's frame (the page opened alone with the cookie), the overlays open the field in a new tab.
+   Out of the Studio's frame (the page opened alone with the cookie), or in it before the overlays join the Studio, « Open in
+   Studio » opens the field in a new tab.
    `error`: the drafts could not be read (src/utils/cms.ts); the page shows what is published and says why, at its foot. */
 type Props = { error?: string };
 const { error } = Astro.props;
@@ -57,6 +58,30 @@ const { error } = Astro.props;
       addEventListener("load", to, { once: true });
     }
   } catch {}
+
+  /* « Open in Studio », the overlays' own link while they are not joined to the Studio (its frame still connecting, or
+     never joined): in a frame the overlays follow it in the frame itself, and the Studio opened inside its own preview
+     (Sam, Dec 16). In a frame it opens a tab of its own, as out of one. */
+  if (window.self !== window.top) {
+    addEventListener(
+      "click",
+      (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.composedPath().find((el): el is HTMLAnchorElement => el instanceof HTMLAnchorElement && !!el.href);
+        if (!link || link.target === "_blank") return;
+        let elsewhere = false;
+        try {
+          elsewhere = new URL(link.href).origin !== location.origin;
+        } catch {}
+        // only the overlays' own link (it lives in their element, <sanity-visual-editing>), never a link of the page
+        if (!elsewhere || !event.composedPath().some((el) => el instanceof Element && el.localName.startsWith("sanity-"))) return;
+        event.preventDefault();
+        event.stopPropagation();
+        window.open(link.href, "_blank", "noopener");
+      },
+      true,
+    );
+  }
 
   enableVisualEditing({
     zIndex: 2147483000,

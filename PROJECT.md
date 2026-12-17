@@ -2,6 +2,22 @@
 
 One line per decision: the date, who asked, what was decided and why. The newest at the top.
 
+- 2026-12-16, Sam (Sani, 20:57: « il faudrait que tu fasses le changement dans le starter et dans nos sites qui
+  utilisent Sanity », after his first try of OP's Edit and the Studio's Presentation on Sani): **a rich title is its
+  own heading; « Open in Studio » opens a tab of its own.** OpFrameMarks.astro named a rich text's element by climbing
+  from a span past every `p` and `h1` to the first box, as for Lumos's RichText: a title in two weights sits in the
+  page's own `h1`, so Sani's hero title took the hero's tag, lead and buttons with it and OP's Edit wrote them all into
+  the title. Now the element is the lowest one that holds every span of the field; a heading is the field itself; a
+  paragraph among neighbours is the field itself; a lone paragraph alone in its box still gives the box. Tried on Sani
+  with eight made-up cases in a browser (a tag, an h1, a lead, a button, an h2, a rich lead with a link, a RichText of
+  one paragraph, one of several blocks). SanityPreview.astro: in a frame, a click on a link of the overlays' own
+  element (`sanity-visual-editing`) to another origin opens a tab; Sanity's overlays follow it in the frame, and the
+  Studio opened inside its own preview while they were not joined to it. The same two files are in Sani, Soma, B.Cycle
+  and Muze (their PROJECT.md, Dec 16). Checked here: check 0 errors, build. Not verified: in OP System and a Studio.
+  Seen on Sani and not in the starter yet: a staging on Cloudflare's Previews keeps SANITY_TOKEN as the Preview
+  `review`'s own secret (`npx wrangler preview secret put`, the dashboard refuses it on a Worker of files only);
+  Sanity's pictures resized by Sanity's image service on the staging (Sani's src/utils/image-service-staging.ts); the
+  Studio's overlays take over 15 seconds to join on a first load (not explained).
 - 2026-12-16, Sam (Muze, 20:07: « pour commenter, je toucherai pas aux animations, juste pour le mode edit »): **only
   Edit has the texts whole; Comment leaves the motion as it is**. `src/utils/op-edit.ts` (`unlessEditing`) takes the
   place of op-pick.ts (`unlessPicking`, which also answered Comment): it steps aside while `data-op-pick` says « text »

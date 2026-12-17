@@ -10,7 +10,10 @@
    from the site's model (src/cms/model.mjs, FIELD_MARKS): OP's Edit offers that and nothing more (Dec 12).
    A rich text (Portable Text: a mark per span, « path=body.fr[_key=="b1"].children[_key=="b1s1"].text ») is one field:
    its element is the box around its paragraphs (Lumos's RichText), named by the field's own path (« body.fr »), so
-   OP's Edit and the Studio's overlays take the whole text, never one paragraph or one link of it (Dec 13). */
+   OP's Edit and the Studio's overlays take the whole text, never one paragraph or one link of it (Dec 13).
+   A rich text shown in one heading or one paragraph of the page's own (a title in two weights, a section's lead: no
+   box around it) is that element, never the box it shares with its neighbours (Sani, Dec 16: the hero's title took
+   the whole hero, its tag, lead and buttons with it, and Edit wrote them all into the title). */
 import { FIELD_MARKS, LANGUAGES } from "@/cms/model.mjs";
 const LANGS = LANGUAGES.map((l) => l.id);
 ---
@@ -45,34 +48,45 @@ const LANGS = LANGUAGES.map((l) => l.id);
     };
     /* a span of a rich text → the field (its path up to the blocks) and the box around its paragraphs */
     const INNER = "p, li, ul, ol, a, strong, em, b, i, br, span, h1, h2, h3, h4, h5, h6, blockquote";
-    const richOf = (field, node) => {
+    const INLINE = "a, strong, em, b, i, br, span";
+    const HEADING = "h1, h2, h3, h4, h5, h6";
+    const fieldOf = (field) => {
       const at = field.indexOf(".children[");
       if (at < 0) return null;
       const path = /(?:^|;)path=([^;]*)/.exec(field);
       const start = field.length - path[1].length;
       const own = field.slice(start, at).replace(/\[_key=="[^"]*"\]$/, "").replace(/\[\d+\]$/, "");
-      let box = node.parentElement;
-      while (box && box.matches(INNER) && box.parentElement && box.parentElement !== document.body) box = box.parentElement;
-      return { field: field.slice(0, start) + own, box };
+      return field.slice(0, start) + own;
+    };
+    /* the element that holds every span of a rich text and nothing of its neighbours: the lowest one they share, never
+       an inline one; a heading is the field itself (a title); a lone paragraph alone in its box gives the box (Lumos's
+       RichText with one paragraph, where a second may be written); several paragraphs share their box already */
+    const boxOf = (nodes) => {
+      let box = nodes[0].parentElement;
+      while (box && box.parentElement && box.parentElement !== document.body && (box.matches(INLINE) || !nodes.every((n) => box.contains(n)))) box = box.parentElement;
+      if (!box || box.matches(HEADING)) return box;
+      if (box.matches(INNER) && box.parentElement && box.parentElement !== document.body && box.parentElement.children.length === 1) return box.parentElement;
+      return box;
     };
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const marked = [];
     while (walker.nextNode()) if (RUN.test(walker.currentNode.nodeValue)) marked.push(walker.currentNode), (RUN.lastIndex = 0);
-    for (const node of marked) {
-      const runs = node.nodeValue.match(RUN) || [];
-      let field = runs.map(decode).find(Boolean);
-      let host = node.parentElement;
-      const rich = field && richOf(field, node);
-      if (rich) ({ field, box: host } = rich);
-      if (field && host && !host.closest("script, style, template") && !host.hasAttribute("data-sanity")) {
-        host.setAttribute("data-sanity", field);
-        host.setAttribute("data-sanity-marks", marksOf(field));
+    /* each marked text with its field; a rich text's spans gathered under their field */
+    const read = marked.map((node) => {
+      const field = (node.nodeValue.match(RUN) || []).map(decode).find(Boolean) || null;
+      return { node, field, rich: field ? fieldOf(field) : null };
+    });
+    const spans = new Map();
+    for (const r of read) if (r.rich) spans.set(r.rich, [...(spans.get(r.rich) || []), r.node]);
+    for (const { node, field, rich } of read) {
+      const name = rich || field;
+      const host = rich ? boxOf(spans.get(rich)) : node.parentElement;
+      if (name && host && !host.closest("script, style, template") && !host.hasAttribute("data-sanity")) {
+        host.setAttribute("data-sanity", name);
+        host.setAttribute("data-sanity-marks", marksOf(name));
       }
-      node.nodeValue = node.nodeValue.replace(RUN, "");
     }
-    /* in an attribute, a mark's characters wherever they are: a page's code that tidied the words (spaces folded)
-       broke its run into short ones (the founder's alt, Dec 16); eight of them or more is a mark, never a word's */
-    const STRAY = /[​‌‍﻿]/g;
+    for (const { node } of read) node.nodeValue = node.nodeValue.replace(RUN, "");
     for (const el of document.querySelectorAll("[alt], [aria-label], [title]")) {
       for (const name of ["alt", "aria-label", "title"]) {
         const v = el.getAttribute(name);
