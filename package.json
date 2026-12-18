@@ -33,6 +33,7 @@
     "test:seo": "node --test scripts/seo.test.mjs",
     "test:typeset": "node --test scripts/typeset.test.mjs",
     "test:portable": "node --test scripts/portable.test.mjs",
+    "test:transform": "node --test scripts/transform.test.mjs",
     "sanity:seed": "node scripts/sanity-seed.mjs"
   },
   "dependencies": {

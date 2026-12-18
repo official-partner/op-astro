@@ -84,57 +84,137 @@ export function toSanity(fields, json, ctx, typeName) {
   return out;
 }
 
+/* A value of another sort than its field asks for never reaches a page (Dec 18: a draft held a list of one string
+   where a text was, written by OP's Edit, and B.CYCLE's home, which wanted a string, answered 500 in OP's frame for an
+   hour). Sanity checks a type in the Studio only: what an API wrote comes as it was written. So each value is read as
+   its field's kind or not at all: a text held in a list of one is that text, a number where a text is is its figures,
+   anything else is the field left empty, said once in the logs (`ctx.warn`, else console.warn). The page shows the
+   rest. */
+const sortOf = (x) => (x === null ? "null" : Array.isArray(x) ? "list" : typeof x);
+function reader(ctx) {
+  const said = new Set();
+  const warn = (field, x, want) => {
+    const line = `[sanity] « ${field} » holds a ${sortOf(x)} where a ${want} is asked: read as empty`;
+    if (said.has(line)) return;
+    said.add(line);
+    (ctx.warn ?? console.warn)(line);
+  };
+  /** a text, or undefined */
+  const text = (field, x) => {
+    if (x === undefined || x === null || typeof x === "string") return x ?? undefined;
+    if (Array.isArray(x) && x.length === 1 && typeof x[0] === "string") return x[0];
+    if (typeof x === "number" || typeof x === "boolean") return String(x);
+    warn(field, x, "text");
+    return undefined;
+  };
+  /** an object (a localized field, a picture), or undefined */
+  const object = (field, x) => {
+    if (x === undefined || x === null) return undefined;
+    if (typeof x === "object" && !Array.isArray(x)) return x;
+    warn(field, x, "group of fields");
+    return undefined;
+  };
+  /** a list of objects (a list's items, a rich text's blocks), the others left out; a rich text held in a list of one */
+  const objects = (field, x) => {
+    if (x === undefined || x === null) return undefined;
+    if (!Array.isArray(x)) {
+      warn(field, x, "list");
+      return undefined;
+    }
+    const inner = x.length === 1 && Array.isArray(x[0]) ? x[0] : x;
+    const kept = inner.filter((o) => o && typeof o === "object" && !Array.isArray(o));
+    if (kept.length !== inner.length) warn(`${field}[]`, inner.find((o) => !(o && typeof o === "object" && !Array.isArray(o))), "group of fields");
+    return kept;
+  };
+  return { text, object, objects, warn };
+}
+
 export function fromSanity(fields, doc, ctx) {
   const out = {};
   const blank = (x) => (x === undefined || x === null ? ctx.blank : x);
+  const as = reader(ctx);
+  if (doc !== undefined && doc !== null && (typeof doc !== "object" || Array.isArray(doc))) doc = undefined;
   for (const fl of fields) {
     const v = doc?.[fl.name];
     // a field shown as HTML (its `marks`) holds those tags and no other, whatever was typed in Sanity (marks.mjs)
     const safe = (x) => (fl.marks && typeof x === "string" ? onlyMarks(x, fl.marks) : x);
     switch (fl.kind) {
       case "lstr":
-      case "ltxt":
+      case "ltxt": {
+        const loc = as.object(fl.name, v);
         for (const lang of LANGUAGES) {
-          const x = safe(blank(v?.[lang.id]));
+          const x = safe(blank(as.text(`${fl.name}.${lang.id}`, loc?.[lang.id])));
           if (x !== undefined) out[keyIn(fl.name, lang)] = x;
         }
         break;
-      case "lpars":
-        for (const lang of LANGUAGES) out[keyIn(fl.name, lang)] = (v ?? []).map((p) => safe(p?.[lang.id] ?? ""));
+      }
+      case "lpars": {
+        const pars = as.objects(fl.name, v) ?? [];
+        for (const lang of LANGUAGES) out[keyIn(fl.name, lang)] = pars.map((p) => safe(as.text(`${fl.name}[].${lang.id}`, p[lang.id]) ?? ""));
         break;
+      }
       // a rich text: its blocks as HTML, kept to the paragraphs and the marks its field allows
       case "rich": {
-        const x = v === undefined || v === null ? ctx.blank : onlyMarks(blocksToHtml(v), richMarks(fl.marks));
+        const blocks = typeof v === "string" ? htmlToBlocks(v) : as.objects(fl.name, v);
+        const x = blocks === undefined ? ctx.blank : onlyMarks(blocksToHtml(blocks), richMarks(fl.marks));
         if (x !== undefined) out[fl.name] = x;
         break;
       }
-      case "lrich":
+      case "lrich": {
+        const loc = as.object(fl.name, v);
         for (const lang of LANGUAGES) {
           const old = v === undefined && fl.was && Array.isArray(doc?.[fl.was]) ? doc[fl.was] : null;
           if (old) {
-            out[keyIn(fl.name, lang)] = onlyMarks(old.map((p) => `<p>${p?.[lang.id] ?? ""}</p>`).join(""), richMarks(fl.marks));
+            out[keyIn(fl.name, lang)] = onlyMarks(old.map((p) => `<p>${as.text(`${fl.was}[].${lang.id}`, p?.[lang.id]) ?? ""}</p>`).join(""), richMarks(fl.marks));
             continue;
           }
-          const blocks = v?.[lang.id];
-          const x = blocks === undefined || blocks === null ? ctx.blank : onlyMarks(blocksToHtml(blocks), richMarks(fl.marks));
+          const held = loc?.[lang.id];
+          const blocks = typeof held === "string" ? htmlToBlocks(held) : as.objects(`${fl.name}.${lang.id}`, held);
+          const x = blocks === undefined ? ctx.blank : onlyMarks(blocksToHtml(blocks), richMarks(fl.marks));
           if (x !== undefined) out[keyIn(fl.name, lang)] = x;
         }
         break;
+      }
       case "img": {
-        const pic = v ? ctx.image(v) : undefined;
+        const held = as.object(fl.name, v);
+        const pic = held ? ctx.image(held) : undefined;
         if (pic !== undefined) out[fl.name] = pic;
         else if (ctx.blank !== undefined) out[fl.name] = ctx.blank;
         break;
       }
       case "objs":
-        out[fl.name] = (v ?? []).map((o) => ({ id: o._key, ...fromSanity(fl.of, o, ctx) }));
+        out[fl.name] = (as.objects(fl.name, v) ?? []).map((o) => ({ id: o._key, ...fromSanity(fl.of, o, ctx) }));
         break;
       case "str":
       case "txt": {
-        const x = safe(blank(v));
+        const x = safe(blank(as.text(fl.name, v)));
         if (x !== undefined) out[fl.name] = x;
         break;
       }
+      case "enum": {
+        const x = as.text(fl.name, v);
+        if (x !== undefined) out[fl.name] = x;
+        break;
+      }
+      case "tags": {
+        if (v === undefined || v === null) break;
+        if (!Array.isArray(v)) {
+          as.warn(fl.name, v, "list of words");
+          break;
+        }
+        out[fl.name] = v.filter((w) => typeof w === "string");
+        break;
+      }
+      case "num": {
+        const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v;
+        if (typeof n === "number" && Number.isFinite(n)) out[fl.name] = n;
+        else if (v !== undefined && v !== null) as.warn(fl.name, v, "number");
+        break;
+      }
+      case "bool":
+        if (typeof v === "boolean") out[fl.name] = v;
+        else if (v !== undefined && v !== null) as.warn(fl.name, v, "yes or no");
+        break;
       default:
         if (v !== undefined && v !== null) out[fl.name] = v;
     }
@@ -154,5 +234,6 @@ export function listToSanity(list, json, ctx) {
 
 /** A list's file shape from its document: what `import data from "@/data/<file>.json"` gives. */
 export function listFromSanity(list, doc, ctx) {
-  return { items: (doc?.items ?? []).map((it) => ({ id: it._key, ...fromSanity(list.fields, it, ctx) })) };
+  const items = reader(ctx).objects("items", doc && typeof doc === "object" ? doc.items : undefined) ?? [];
+  return { items: items.map((it) => ({ id: it._key, ...fromSanity(list.fields, it, ctx) })) };
 }
