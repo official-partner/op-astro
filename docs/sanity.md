@@ -83,8 +83,11 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   focus is a new crop, never a focal point in code). `<Img>` takes it as it takes an import, and Astro downloads and
   optimises it at the build (`image.domains: ["cdn.sanity.io"]`): visitors are served by Cloudflare. The static build
   fetches it as lossless PNG (cms.ts, `FETCHED`): asked as it is, the CDN compresses it again and Astro's compression
-  comes on top (Muze, Dec 16: 42 dB where one compression gives 46). The staging hands the CDN's picture through
-  as it is, so it asks for WebP (a pose: 75 kB, 742 kB as the PNG the CDN gives a fetch that does not ask). Img
+  comes on top (Muze, Dec 16: 42 dB where one compression gives 46). The staging, rendered per request where
+  nothing is resized, asks the CDN for each picture at the size its place needs, in AVIF or WebP as the browser takes
+  it (src/utils/staging-images.ts, Dec 18: before, every picture went through the Worker at full size; B.CYCLE's home
+  on a phone, 8.3 MB before the first scroll, now 1.9). A picture of the code (src/assets/) is sent there as its
+  file: keep it light, WebP at its frame's size. Img
   optimises a sized Sanity picture whether it is given whole or spread (`<Img {...img(pic)} />`), never offering it
   wider than itself. Resized on one side, `img(picture, { height })`: the other side follows its proportions. A page's
   share image is asked of Sanity's CDN at 1200 wide, as a JPEG; an item's, `sharePicture` (src/utils/content.ts).
