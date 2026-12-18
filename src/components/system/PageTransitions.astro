@@ -96,6 +96,45 @@ document.addEventListener("astro:after-swap", () => {
     }
   };
 
+  /* A click that waits (Sam, Dec 18: « je clique sur une page, puis il n'y a rien qui se passe »). A transition that
+     shows both pages (the fade, the slide, a site's own) cannot start before the next page is there, so until then
+     the site says it heard: the link followed keeps its pressed look (`a[data-page-going]`, for a site to style) and
+     the pointer says the page works (html[data-page-loading]); past half a second a fine line runs at the screen's
+     top (html[data-page-waiting]); a page that came sooner never shows it. Past eight seconds the browser loads the
+     page itself instead of waiting on. All of it is gone before the transition starts: the transition is the site's,
+     untouched. The curtain needs none of the line (it leaves at the click, below). The pages are fetched ahead as a
+     link is pointed at or touched (Astro's router), so most clicks wait for nothing. */
+  const WAIT_LINE = 500;
+  const WAIT_MOST = 8000;
+  document.addEventListener("astro:before-preparation", (event) => {
+    const prep = event as TransitionBeforePreparationEvent;
+    const link = prep.sourceElement instanceof Element ? prep.sourceElement.closest("a") : null;
+    const load = prep.loader;
+    link?.setAttribute("data-page-going", "");
+    root.setAttribute("data-page-loading", "");
+    const line = setTimeout(() => root.setAttribute("data-page-waiting", ""), WAIT_LINE);
+    const over = () => {
+      clearTimeout(line);
+      link?.removeAttribute("data-page-going");
+      root.removeAttribute("data-page-loading");
+      root.removeAttribute("data-page-waiting");
+    };
+    prep.loader = async () => {
+      let most: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const late = new Promise<"late">((done) => (most = setTimeout(() => done("late"), WAIT_MOST)));
+        if ((await Promise.race([load(), late])) === "late") {
+          // the browser's own load, which shows its own progress; this change never ends
+          location.assign(prep.to.href);
+          await new Promise(() => undefined);
+        }
+      } finally {
+        clearTimeout(most);
+        over();
+      }
+    };
+  });
+
   document.addEventListener("astro:before-preparation", (event) => {
     const prep = event as TransitionBeforePreparationEvent;
     const el = curtain();
@@ -247,6 +286,52 @@ document.addEventListener("astro:after-swap", () => {
         *
       ) {
       animation: none;
+    }
+
+    /* a click that waits: the pointer, then (past half a second) a fine line at the screen's top, the reverse
+       of what is under it, running across and back; reduced motion: the line, still */
+    html[data-page-loading],
+    html[data-page-loading] a {
+      cursor: progress;
+    }
+
+    html[data-page-waiting]::after {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 999;
+      height: calc(var(--border-width) * 2);
+      /* seen on any ground: the reverse of what is under it */
+      background-color: white;
+      mix-blend-mode: difference;
+      transform-origin: 0 50%;
+      animation: page-wait calc(var(--page-arrive-duration) * 2) var(--ease-travel) infinite alternate;
+      pointer-events: none;
+      /* never in a page change's picture of the page */
+      view-transition-name: none;
+    }
+
+    html[data-page-transition="curtain"][data-page-waiting]::after {
+      content: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html[data-page-waiting]::after {
+        animation: none;
+        opacity: 0.5;
+      }
+    }
+
+    @keyframes page-wait {
+      from {
+        scale: 0.1 1;
+        opacity: 0.4;
+      }
+
+      to {
+        scale: 0.85 1;
+        opacity: 1;
+      }
     }
 
     .page-curtain_wrap {
