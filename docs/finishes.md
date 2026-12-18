@@ -118,7 +118,8 @@ Read before turning one on, changing one, making a custom one, or writing a comp
 
 A transition that shows both pages (the fade, the slide, a site's own) cannot start before the next page is there. Until
 then the site says it heard the click (PageTransitions.astro): the link followed carries `data-page-going` (a site may
-give it its pressed look), the pointer says the page works (`html[data-page-loading]`), and past half a second a fine
+give it its pressed look, and keeps its hover look on it), the pointer says the page works and the page takes no
+other hover or click (`html[data-page-loading]`: the wheel and the keys still scroll), and past half a second a fine
 line runs at the screen's top (`html[data-page-waiting]`); a page that came sooner never shows it. Past eight seconds
 the browser loads the page itself. All of it is gone before the transition starts, which plays as it always does.
 The smooth scroll stops when the change starts to show, not at the click (src/utils/smooth-scroll.ts). The curtain
