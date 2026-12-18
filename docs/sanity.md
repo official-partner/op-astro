@@ -100,6 +100,17 @@ facile que plein de blocs textes individuels. Prioriser un bloc texte seul rich 
   shows there without a build. Publishing rebuilds `main` through a Sanity webhook to the Worker's deploy hook (at the
   launch: docs/op-system.md).
 
+## A value of another sort than its field (Dec 18)
+
+Sanity checks a field's type in the Studio only: what an API writes comes as it was written. On Dec 18 a draft held a
+list of one string where a text was (OP's Edit had written it) and a home page that wanted a string answered 500 in
+OP's frame for an hour. Since then `fromSanity` (src/cms/transform.mjs) reads each value as its field's kind or not at
+all: a text held in a list of one is that text, a number where a text is is its figures, anything else is the field
+left empty and said once in the logs (« [sanity] « text.en » holds a list where a text is asked »). A list's items
+that are no objects are left out. The page shows the rest. `npm run test:transform` gives every kind of field every
+sort of thing and asks that nothing throws and that the files' sorts come out. A page's own code still reads what the
+model promises: a field the model does not name is not guarded.
+
 ## How long a page waits for Sanity (Sam, Dec 16)
 - On the staging and in OP's frame a page waits for Sanity 4 s at most (src/utils/cms.ts, `WAIT`): past it, the
   published read shows the last content it read (else the files), the drafts' read the published words (the reason in
