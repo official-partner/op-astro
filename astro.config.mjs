@@ -36,11 +36,13 @@ export default defineConfig({
   ...(i18n ? { i18n: /** @type {any} */ (i18n) } : {}),
   ...(cloudflare
     ? {
-        // images: the build's own files as they are on the staging (no Images binding); main optimizes them
-        adapter: cloudflare({ imageService: "passthrough" }),
+        // images: no Images binding on the staging, so nothing is resized there; Sanity's pictures are asked of its
+        // image CDN at the size each place needs, the code's are their files (src/utils/staging-images.ts, Dec 18:
+        // « passthrough » sent every picture at full size through the Worker). main optimizes them all at its build
+        adapter: cloudflare({ imageService: "custom" }),
         // no sessions: no KV namespace to provision for the staging
         session: false,
-        image: { domains: ["cdn.sanity.io"] },
+        image: { domains: ["cdn.sanity.io"], service: { entrypoint: "./src/utils/staging-images.ts" } },
       }
     : { image: { domains: ["cdn.sanity.io"] } }),
   // the client's content (docs/sanity.md). « secret » is astro:env's runtime kind (a « public » server variable would
