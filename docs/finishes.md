@@ -114,6 +114,17 @@ Read before turning one on, changing one, making a custom one, or writing a comp
   Slider goes to the slide that holds it (`src/utils/op-reveal.ts`). A component of the site's that hides content (a
   carousel, custom tabs) does the same on its own root.
 
+## A click that waits (Sam, Dec 18)
+
+A transition that shows both pages (the fade, the slide, a site's own) cannot start before the next page is there. Until
+then the site says it heard the click (PageTransitions.astro): the link followed carries `data-page-going` (a site may
+give it its pressed look), the pointer says the page works (`html[data-page-loading]`), and past half a second a fine
+line runs at the screen's top (`html[data-page-waiting]`); a page that came sooner never shows it. Past eight seconds
+the browser loads the page itself. All of it is gone before the transition starts, which plays as it always does.
+The smooth scroll stops when the change starts to show, not at the click (src/utils/smooth-scroll.ts). The curtain
+leaves at the click and needs no line. Astro's router fetches a page as its link is pointed at or touched, so on the
+live site most clicks wait for nothing; the staging's pages are never kept by a cache, so there each click fetches.
+
 ## A list that changes: a filter (Sam, Dec 10)
 - A filter, a sort or another page of results changes its list in place with `swapList` (`src/utils/swap-list.ts`),
   the starter's way for every site unless its design says otherwise: the whole list fades out on `--hover-duration`,

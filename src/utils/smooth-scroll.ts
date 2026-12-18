@@ -81,19 +81,26 @@ export function syncLenis(lenis: Lenis): () => void {
   else if (found.gsap?.ticker && found.ScrollTrigger)
     handTo([found.gsap, found.ScrollTrigger]);
 
-  /* Astro's router: no glide while the page changes; the new page measured, from where the router put it */
-  const leaving = () => lenis.stop();
+  /* Astro's router: no glide while the page changes; the new page measured, from where the router put it. The glide
+     stops when the change starts to show, never at the click (Sam, Dec 18: while the next page loaded, the scroll was
+     frozen and nothing moved): once the next page is there, or at the click under the curtain, which leaves then */
+  const leaving = (event: Event) => {
+    const curtain = document.documentElement.dataset.pageTransition === "curtain";
+    if ((event.type === "astro:before-preparation") === curtain) lenis.stop();
+  };
   const arrived = () => {
     lenis.resize();
     lenis.start();
   };
 
   document.addEventListener("astro:before-preparation", leaving);
+  document.addEventListener("astro:after-preparation", leaving);
   document.addEventListener("astro:after-swap", arrived);
   waiting.forEach((use) => use(lenis));
 
   return () => {
     document.removeEventListener("astro:before-preparation", leaving);
+    document.removeEventListener("astro:after-preparation", leaving);
     document.removeEventListener("astro:after-swap", arrived);
     cancelAnimationFrame(frame);
     if (gsap && ticker) gsap.ticker.remove(ticker);
