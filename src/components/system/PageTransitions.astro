@@ -98,8 +98,8 @@ document.addEventListener("astro:after-swap", () => {
 
   /* A click that waits (Sam, Dec 18: « je clique sur une page, puis il n'y a rien qui se passe »). A transition that
      shows both pages (the fade, the slide, a site's own) cannot start before the next page is there, so until then
-     the site says it heard: the link followed keeps its pressed look (`a[data-page-going]`, for a site to style) and
-     the pointer says the page works (html[data-page-loading]); past half a second a fine line runs at the screen's
+     the site says it heard: the link followed keeps its pressed look (`a[data-page-going]`, for a site to style), the
+     pointer says the page works and the page takes no other hover or click (html[data-page-loading]); past half a second a fine line runs at the screen's
      top (html[data-page-waiting]); a page that came sooner never shows it. Past eight seconds the browser loads the
      page itself instead of waiting on. All of it is gone before the transition starts: the transition is the site's,
      untouched. The curtain needs none of the line (it leaves at the click, below). The pages are fetched ahead as a
@@ -290,9 +290,15 @@ document.addEventListener("astro:after-swap", () => {
 
     /* a click that waits: the pointer, then (past half a second) a fine line at the screen's top, the reverse
        of what is under it, running across and back; reduced motion: the line, still */
-    html[data-page-loading],
-    html[data-page-loading] a {
+    html[data-page-loading] {
       cursor: progress;
+    }
+
+    /* and the page takes no pointer while it waits (Sam, Dec 18: the link followed stays the one chosen; no other
+       link answers a hover or a click that the page change would only undo). The wheel and the keys still scroll. A
+       site keeps its hover look on the link followed with `a[data-page-going]` */
+    html[data-page-loading] body {
+      pointer-events: none;
     }
 
     html[data-page-waiting]::after {
